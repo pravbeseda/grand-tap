@@ -14,3 +14,5 @@ style:
   MaxLineLength:
     # ktlint owns line length, through .editorconfig.
     active: false
+  UnusedImport:
+    active: true
