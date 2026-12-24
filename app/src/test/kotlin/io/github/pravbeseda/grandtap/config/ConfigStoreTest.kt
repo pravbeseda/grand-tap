@@ -64,8 +64,8 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `keeps the settings written by a newer version of the app`() {
-        file.writeText("""{"theme":"WHITE","setupDone":true,"addedLater":42}""")
+    fun `keeps the settings after an update drops a field`() {
+        file.writeText("""{"theme":"WHITE","setupDone":true,"droppedField":42}""")
 
         assertEquals(LauncherConfig(theme = ThemeChoice.WHITE, setupDone = true), afterRestart { it.config.first() })
     }

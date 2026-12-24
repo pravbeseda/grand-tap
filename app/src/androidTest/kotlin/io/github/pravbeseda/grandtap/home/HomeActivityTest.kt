@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -22,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.pravbeseda.grandtap.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,16 +92,32 @@ class HomeActivityTest {
         automation.setRotation(UiAutomation.ROTATION_FREEZE_90)
         try {
             ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
-                scenario.onActivity { assertEquals(Configuration.ORIENTATION_PORTRAIT, it.resources.configuration.orientation) }
+                compose.waitUntil(TIMEOUT) { orientation(scenario) == Configuration.ORIENTATION_PORTRAIT }
             }
         } finally {
-            automation.setRotation(UiAutomation.ROTATION_FREEZE_0)
+            automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
         }
     }
 
     @Test
     fun hidesTheStatusBar() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            compose.waitUntil(TIMEOUT) { statusBarIsHidden(scenario) }
+        }
+    }
+
+    @Test
+    fun keepsTheStatusBarHiddenAfterAVisitToAnotherApp() {
+        val settings = Intent(Settings.ACTION_SETTINGS)
+        assumeTrue("This image has neither a Settings app nor a status bar", settings.resolveActivity(context.packageManager) != null)
+
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            shell("am start -W -a ${settings.action}")
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.CREATED }
+
+            shell("am start -W -n ${context.packageName}/${HomeActivity::class.java.name}")
+
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.RESUMED }
             compose.waitUntil(TIMEOUT) { statusBarIsHidden(scenario) }
         }
     }
@@ -112,6 +130,12 @@ class HomeActivityTest {
     }
 
     private fun clock() = headerState(LocalDateTime.now(), null, Locale.getDefault(), DateFormat.is24HourFormat(context)).time
+
+    private fun orientation(scenario: ActivityScenario<HomeActivity>): Int {
+        var orientation = Configuration.ORIENTATION_UNDEFINED
+        scenario.onActivity { orientation = it.resources.configuration.orientation }
+        return orientation
+    }
 
     private fun statusBarIsHidden(scenario: ActivityScenario<HomeActivity>): Boolean {
         // Before Android 11 the insets keep reporting a hidden status bar.

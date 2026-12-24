@@ -88,7 +88,7 @@ data class LauncherConfig(
 )
 ```
 
-- Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so versions can be mixed.
+- Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings.
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted or unreadable file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
 - Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
