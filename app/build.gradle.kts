@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
 }
 
@@ -54,13 +55,15 @@ detekt {
     parallel = true
 }
 
-// The coverage floor is for logic. Screens are covered by instrumented tests, which kover does not see.
+// The coverage floor is for logic that needs no Android. The rest runs in instrumented tests, which kover does not see.
 kover {
     reports {
         filters {
             excludes {
                 androidGeneratedClasses()
-                classes("*Activity", "*Activity\$*", "*ComposableSingletons*")
+                classes("*Activity", "*Activity\$*", "*ActivityKt", "*ComposableSingletons*")
+                classes("*.HomeScreenKt", "*.HeaderKt", "*.TileViewKt", "*.BigTextKt")
+                classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }
@@ -76,8 +79,19 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.serialization.json)
 
+    testImplementation(libs.junit)
+
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

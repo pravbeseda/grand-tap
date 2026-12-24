@@ -1,0 +1,165 @@
+package io.github.pravbeseda.grandtap.home
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.Locales
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.pravbeseda.grandtap.config.LauncherConfig
+import io.github.pravbeseda.grandtap.config.ThemeChoice
+import io.github.pravbeseda.grandtap.config.Tile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDateTime
+import java.util.Locale
+
+@RunWith(AndroidJUnit4::class)
+class HomeScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val images = TileImages(ApplicationProvider.getApplicationContext<Context>())
+    private val names = listOf("Аня", "Миша", "Лена", "Врач", "Камера", "Радио")
+    private val filled = LauncherConfig(tiles = names.map { Tile.Person(it, "555 0100") }, setupDone = true)
+
+    private var shown by mutableStateOf(Shown())
+
+    private data class Shown(
+        val config: LauncherConfig = LauncherConfig(),
+        val language: String = "en",
+        val size: DpSize = DpSize(412.dp, 915.dp),
+        val battery: Battery = Battery(percent = 100, charging = false),
+        val now: LocalDateTime = LocalDateTime.of(2026, 12, 23, 20, 58),
+    )
+
+    @Test
+    fun showsTheClockTheWeekdayTheBatteryAndSixTiles() {
+        show(Shown(filled, language = "ru"))
+
+        for (text in names + listOf("20:58", "Среда", "100%")) {
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun fitsEveryTextOnSmallAndLargePhonesWithTheLargestSystemFont() {
+        val monday = LocalDateTime.of(2026, 12, 21, 20, 58)
+        val wednesday = LocalDateTime.of(2026, 12, 23, 20, 58)
+        val cases =
+            listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp)).flatMap { size ->
+                ThemeChoice.entries.flatMap { theme ->
+                    listOf(Battery(100, charging = false), Battery(5, charging = false)).flatMap { battery ->
+                        listOf(
+                            Shown(filled.copy(theme = theme), "ru", size, battery, monday),
+                            Shown(filled.copy(theme = theme), "en", size, battery, wednesday),
+                        )
+                    }
+                }
+            }
+
+        for (case in cases) {
+            show(case)
+            val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            val texts = texts()
+            assertTrue("$case shows ${texts.size} texts", texts.size >= names.size + 2)
+            for (node in texts) {
+                val text = node.config[SemanticsProperties.Text]
+                assertEquals("$text is cut off in $case", false, layout(node).hasVisualOverflow)
+                assertTrue("$text leaves the screen in $case", screen.contains(node.boundsInRoot.topLeft))
+                assertTrue("$text leaves the screen in $case", node.boundsInRoot.bottom <= screen.bottom)
+            }
+        }
+    }
+
+    @Test
+    fun writesExtremelyLarge() {
+        show(Shown(filled, language = "ru"))
+
+        val sizes = texts().associate { it.config[SemanticsProperties.Text].single().text to lineHeight(layout(it)) }
+
+        assertTrue("$sizes", sizes.getValue("20:58") >= 120)
+        for (name in names) {
+            assertTrue("$name in $sizes", sizes.getValue(name) >= 40)
+        }
+    }
+
+    @Test
+    fun asksForTheChargerInsteadOfShowingTheWeekday() {
+        show(Shown(filled, language = "ru", battery = Battery(percent = 20, charging = false)))
+
+        compose.onNodeWithText("Зарядите телефон").assertIsDisplayed()
+        compose.onNodeWithText("20:58").assertIsDisplayed()
+        compose.onNodeWithText("Среда").assertDoesNotExist()
+    }
+
+    @Test
+    fun offersToFillEmptyTilesOnlyUntilSetupIsDone() {
+        show(Shown(LauncherConfig(setupDone = false)))
+        compose.onAllNodesWithContentDescription("Add").assertCountEquals(6)
+
+        show(Shown(LauncherConfig(setupDone = true)))
+        compose.onAllNodesWithContentDescription("Add").assertCountEquals(0)
+    }
+
+    private var started = false
+
+    private fun show(case: Shown) {
+        shown = case
+        if (!started) {
+            started = true
+            compose.setContent {
+                val override =
+                    DeviceConfigurationOverride.ForcedSize(shown.size) then
+                        DeviceConfigurationOverride.FontScale(2f) then
+                        DeviceConfigurationOverride.Locales(LocaleList(shown.language))
+                DeviceConfigurationOverride(override) {
+                    HomeScreen(
+                        config = shown.config,
+                        header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), is24Hour = true),
+                        images = images,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun texts(): List<SemanticsNode> =
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+
+    private fun lineHeight(layout: TextLayoutResult): Float =
+        with(layout.layoutInput.density) {
+            layout.size.height
+                .toDp()
+                .value
+        }
+
+    private fun layout(node: SemanticsNode): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.single()
+    }
+}

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Grand Tap</string>
+    <string name="add_tile">Add</string>
+    <string name="battery_level">Battery %1$d%%</string>
+    <string name="charge_phone">Charge the phone</string>
 </resources>

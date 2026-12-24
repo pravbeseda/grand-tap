@@ -38,13 +38,15 @@ Chosen as defaults, open to correction:
 - Text is sized to fill its space, not by the system font scale, so a system setting can never break the layout.
 - A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
 - Labels are editable, because "Anya" fits and a full contact name does not.
+- The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
 - A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored.
 - Before setup is finished, empty tiles show a "+" that opens the picker. Afterwards they are blank and inert.
 
 ### Header
 
 - Tapping the clock speaks the time and the battery level.
-- At 20% or less and not charging, the header turns red and shows "Charge the phone".
+- The battery icon stands upright: a lying one takes the width that a long weekday needs.
+- At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
 - If both happen, the row shows the missed call and the header is still red.
 - Tapping a missed call starts the normal call countdown.
@@ -86,7 +88,8 @@ data class LauncherConfig(
 )
 ```
 
-- Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted file falls back to defaults instead of crashing.
+- Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings.
+- Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted or unreadable file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
 - Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
 
@@ -141,7 +144,7 @@ Set up in step 1, taken from the owner's SpendControl project. There are no base
 | Code smells | detekt with type resolution | Any finding, including `!!` |
 | Compiler | Kotlin | Any warning |
 | Android rules | Android Lint | Any warning |
-| Coverage | Kover | Less than 80% of lines in logic; screens and activities are excluded |
+| Coverage | Kover | Less than 80% of lines in logic that needs no Android; the rest is left to the device tests |
 | Device tests | Emulators on API 26 and 36 | Any failure, or a run without a single test |
 | Secrets | gitleaks over the whole history | Any secret, including signing passwords |
 | Security | semgrep | Any finding |
@@ -164,11 +167,12 @@ Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they sta
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
 | `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileView.kt` | Home screen |
 | `home/HeaderState.kt` | Pure logic: what the header shows |
+| `home/DeviceStatus.kt`, `home/TileImages.kt` | Clock and battery updates; photos and app icons |
 | `call/CallCountdown.kt`, `call/CallScreen.kt`, `call/Caller.kt` | Countdown logic, screen, placing the call |
 | `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |
 | `speech/Speaker.kt` | Wrapper around `TextToSpeech` |
 | `settings/SettingsActivity.kt`, `settings/SettingsGate.kt`, `settings/TileEditor.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's screens |
-| `ui/Theme.kt` | Palettes and shared sizes |
+| `ui/Palette.kt`, `ui/BigText.kt` | Colours of both themes; text that fills its space |
 
 ## Testing Plan
 
