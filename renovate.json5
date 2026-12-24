@@ -1,0 +1,22 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['github>pravbeseda/renovate-config'],
+  customManagers: [
+    {
+      // The scanner versions are plain values in the workflow, which no built-in manager reads.
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['GITLEAKS_VERSION:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'gitleaks/gitleaks',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.*)$',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['SEMGREP_VERSION:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'semgrep/semgrep',
+      datasourceTemplate: 'docker',
+    },
+  ],
+}

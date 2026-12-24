@@ -1,0 +1,102 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+android {
+    namespace = "io.github.pravbeseda.grandtap"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.pravbeseda.grandtap"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = true
+        checkTestSources = true
+        // These fire when a new version is released, not when the code is wrong. Renovate handles updates.
+        disable += "AndroidGradlePluginVersion"
+        informational += listOf("GradleDependency", "NewerVersionAvailable")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        allWarningsAsErrors = true
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    parallel = true
+}
+
+// The coverage floor is for logic. Screens are covered by instrumented tests, which kover does not see.
+kover {
+    reports {
+        filters {
+            excludes {
+                androidGeneratedClasses()
+                classes("*Activity", "*Activity\$*", "*ComposableSingletons*")
+                annotatedBy("androidx.compose.runtime.Composable")
+            }
+        }
+        verify {
+            rule {
+                minBound(80)
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.foundation)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}
+
+// The plain `detekt` task runs without type resolution and silently skips rules such as the ban on `!!`.
+tasks.named("detekt") { enabled = false }
+
+tasks.named("check") {
+    dependsOn("detektDebug", "detektDebugUnitTest", "detektDebugAndroidTest", "koverVerify")
+}
+
+// A runner that crashes before its first test still ends in success, so an empty run has to fail here.
+tasks.matching { it.name.matches(Regex("connected\\w+AndroidTest")) }.configureEach {
+    val results = layout.buildDirectory.dir("outputs/androidTest-results/connected")
+    doLast {
+        val executed =
+            results.get().asFileTree.matching { include("**/*.xml") }.sumOf { file ->
+                Regex("""<testsuites[^>]*\btests="(\d+)"""").findAll(file.readText()).sumOf { it.groupValues[1].toInt() }
+            }
+        check(executed > 0) { "The instrumented run finished without executing a single test." }
+    }
+}
