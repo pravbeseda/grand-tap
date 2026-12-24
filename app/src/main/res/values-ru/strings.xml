@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_tile">Добавить</string>
+    <string name="battery_level">Заряд %1$d%%</string>
+    <string name="charge_phone">Зарядите телефон</string>
+</resources>
