@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 import java.io.IOException
 
 /**
@@ -39,9 +40,10 @@ class SettingsEditor(
     ) = enqueue { read()?.let { tile -> { config -> config.withTile(index) { tile } } } }
 
     private fun enqueue(prepare: suspend () -> ((LauncherConfig) -> LauncherConfig)?) {
-        // Undispatched, so that changes queue up in the order of the calls.
+        // Undispatched, so that changes queue up in the order of the calls; then off the caller's thread, which draws the screen.
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             turn.withLock {
+                yield()
                 try {
                     val edit = prepare()
                     if (edit == null) failed.tryEmit(Unit) else photos.deleteUnused(store.update(edit))

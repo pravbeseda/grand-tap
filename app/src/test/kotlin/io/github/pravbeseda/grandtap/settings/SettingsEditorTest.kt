@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -89,6 +90,20 @@ class SettingsEditorTest {
                 .orEmpty()
                 .toSet(),
         )
+    }
+
+    @Test
+    fun `reads a contact away from the thread that asked for it`() {
+        var reader: Thread? = null
+
+        after {
+            editor.fill(0) {
+                reader = Thread.currentThread()
+                anna()
+            }
+        }
+
+        assertNotEquals(Thread.currentThread(), reader)
     }
 
     @Test

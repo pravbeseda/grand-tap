@@ -1,5 +1,6 @@
 package io.github.pravbeseda.grandtap.settings
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +26,7 @@ import io.github.pravbeseda.grandtap.config.Tile
 import io.github.pravbeseda.grandtap.config.withTile
 import io.github.pravbeseda.grandtap.home.HOLD_MILLIS
 import io.github.pravbeseda.grandtap.home.HomeActivity
+import io.github.pravbeseda.grandtap.installedApps
 import io.github.pravbeseda.grandtap.shell
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -50,7 +52,6 @@ class SettingsActivityTest {
     @Test
     fun opensAfterHoldingTheClockAndTypingTheCode() {
         ActivityScenario.launch(HomeActivity::class.java).use {
-            val clock = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
             waitFor(clock)
             compose.onNode(clock).performTouchInput {
                 down(center)
@@ -73,13 +74,19 @@ class SettingsActivityTest {
     fun fallingAsleepReturnsToTheHomeScreen() {
         ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
             waitFor(showsTheCode)
-            try {
-                shell("input keyevent KEYCODE_SLEEP")
-                compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.DESTROYED }
-            } finally {
-                shell("input keyevent KEYCODE_WAKEUP")
-                shell("wm dismiss-keyguard")
-            }
+            sleepAndWakeUpAtHome(scenario)
+        }
+    }
+
+    @Test
+    fun fallingAsleepOnAScreenAboveTheSettingsReturnsToTheHomeScreen() {
+        val another = installedApps().first { it.packageName != app.packageName }
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+            waitFor(showsTheCode)
+            scenario.onActivity { it.startActivity(Intent().setComponent(another)) }
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.CREATED }
+
+            sleepAndWakeUpAtHome(scenario)
         }
     }
 
@@ -162,6 +169,17 @@ class SettingsActivityTest {
         }
     }
 
+    private fun sleepAndWakeUpAtHome(scenario: ActivityScenario<SettingsActivity>) {
+        try {
+            shell("input keyevent KEYCODE_SLEEP")
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.DESTROYED }
+        } finally {
+            shell("input keyevent KEYCODE_WAKEUP")
+            shell("wm dismiss-keyguard")
+        }
+        waitFor(clock)
+    }
+
     private fun waitFor(matcher: SemanticsMatcher) =
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
@@ -177,5 +195,6 @@ class SettingsActivityTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        val clock = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
     }
 }

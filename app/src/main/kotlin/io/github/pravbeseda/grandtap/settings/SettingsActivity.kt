@@ -3,7 +3,6 @@ package io.github.pravbeseda.grandtap.settings
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.PowerManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -23,12 +22,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import io.github.pravbeseda.grandtap.GrandTapApp
 import io.github.pravbeseda.grandtap.R
 import io.github.pravbeseda.grandtap.config.LauncherConfig
 import io.github.pravbeseda.grandtap.config.withTile
+import io.github.pravbeseda.grandtap.home.HomeActivity
 import io.github.pravbeseda.grandtap.home.TileView
 import io.github.pravbeseda.grandtap.ui.palette
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** The helper's screens. The gate comes first unless the helper is still filling empty tiles from the home screen. */
 class SettingsActivity : ComponentActivity() {
@@ -37,6 +40,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { goHomeWhenThePhoneFallsAsleep() }
         setContent {
             val config by app.configStore.config.collectAsStateWithLifecycle(initialValue = null)
             LaunchedEffect(Unit) { app.settingsEditor.failures.collect { say(R.string.not_saved) } }
@@ -44,10 +48,11 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    // A phone that fell asleep in settings has to wake up on the home screen: the user would be lost here.
-    override fun onStop() {
-        super.onStop()
-        if (!getSystemService(PowerManager::class.java).isInteractive) finish()
+    /** The user would be lost here, and also in the contact list on top of it, which going home closes too. */
+    private suspend fun goHomeWhenThePhoneFallsAsleep() {
+        app.deviceStatus.sleep.first()
+        startActivity(Intent(this, HomeActivity::class.java))
+        finish()
     }
 
     @Composable

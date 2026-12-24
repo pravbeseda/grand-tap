@@ -75,7 +75,7 @@ Chosen as defaults, open to correction:
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
 - A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS` is asked for first, for the photo alone, and the list opens whatever the answer.
 - Opening an app from the list closes the settings, so Back from it leads home.
-- Settings close when the phone falls asleep, so that it always wakes up on the home screen.
+- Settings close when the phone falls asleep, also under the contact list or Android settings, and the phone wakes up on the home screen. Android 8 stays in Android settings, one Back away from it.
 
 ## Data and Interfaces
 
