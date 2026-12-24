@@ -88,7 +88,7 @@ data class LauncherConfig(
 
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
-- Contacts are excluded from cloud backup. Direct device-to-device transfer is allowed.
+- Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
 
 ### Permissions
 
@@ -114,7 +114,7 @@ Tile order is left to right, top to bottom. Text on every tile must have a contr
 
 Each step is one pull request. Steps 3 and 4 can run in parallel after step 2; the rest are sequential.
 
-1. **Project skeleton.** Repository, licence, `AGENTS.md` with the `CLAUDE.md` stub, Gradle wrapper and version catalog, empty home activity, GitHub Actions running lint, unit tests and a debug build. The very first commit has to land on `main`, which needs the owner's explicit approval.
+1. **Project skeleton.** Repository, licence, `AGENTS.md` with the `CLAUDE.md` stub, Gradle wrapper and version catalog, empty home activity, the gates from [Quality Control](#quality-control).
    - Verify: CI is green, and the app can be chosen as the default launcher on an emulator.
 2. **Home screen.** Config storage, both themes, clock, weekday, battery, the 2 × 3 grid.
    - Verify: nothing is clipped at 360 × 640 dp and at 412 × 915 dp, with the longest weekday in both languages and the system font at maximum.
@@ -131,6 +131,23 @@ Each step is one pull request. Steps 3 and 4 can run in parallel after step 2; t
 
 If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds.
 
+## Quality Control
+
+Set up in step 1, taken from the owner's SpendControl project. There are no baselines: the code starts clean and stays clean.
+
+| Gate | Tool | Fails on |
+|---|---|---|
+| Formatting | Spotless with ktlint | Any deviation; also in the pre-commit hook |
+| Code smells | detekt with type resolution | Any finding, including `!!` |
+| Compiler | Kotlin | Any warning |
+| Android rules | Android Lint | Any warning |
+| Coverage | Kover | Less than 80% of lines in logic; screens and activities are excluded |
+| Device tests | Emulators on API 26 and 36 | Any failure, or a run without a single test |
+| Secrets | gitleaks over the whole history | Any secret, including signing passwords |
+| Security | semgrep | Any finding |
+
+`./gradlew check` runs everything that needs no device or network. CI runs all gates on every pull request. Renovate updates the dependencies.
+
 ## Files to Create
 
 Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they start with `/`.
@@ -139,6 +156,7 @@ Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they sta
 |---|---|
 | `/settings.gradle.kts`, `/build.gradle.kts`, `/gradle/libs.versions.toml`, `/app/build.gradle.kts` | Build |
 | `/.github/workflows/ci.yml`, `/.github/workflows/release.yml` | Checks (step 1), release (step 7) |
+| `/config/detekt/detekt.yml`, `/.editorconfig`, `/.gitleaks.toml`, `/renovate.json5`, `/.githooks/` | Quality control |
 | `/LICENSE`, `/AGENTS.md`, `/CLAUDE.md`, `/.gitignore` | Repository |
 | `/app/src/main/AndroidManifest.xml` | Home activity, settings activity, permissions, queries |
 | `/app/src/main/res/values/strings.xml`, `values-ru/strings.xml` | Texts |
@@ -154,11 +172,11 @@ Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they sta
 
 ## Testing Plan
 
-Test-first for the pure logic.
+Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
 - **Unit:** header state for every mix of battery and missed call; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (ignored first second, cancel, timeout); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
 - **Compose UI:** six tiles render; double tap acts once; cancel prevents the call; settings open only after the hold and the correct digits.
-- **Emulators:** API 26, 36 and 37 through `with-emulator`.
+- **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.
 
 ## Risks

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Formatting only: it takes seconds. `./gradlew check` runs before a push and in CI.
+#
+# Intentional bypass: git commit --no-verify
+exec ./gradlew spotlessCheck --quiet

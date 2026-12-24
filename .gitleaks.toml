@@ -1,0 +1,19 @@
+# The bundled rules find secrets by shape, so they miss an arbitrary signing password. This rule adds that case.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "gradle-signing-password"
+description = "Signing password written as a literal in a Gradle script or properties file"
+regex = '''(?i)\b(?:store|key)Password\s*(?:=|\s)\s*('[^'\n]{4,}'|"[^"\n]{4,}"|[^\s'"()\n]{4,})'''
+secretGroup = 1
+path = '''(?i)\.(?:gradle|gradle\.kts|properties)$'''
+keywords = ["storepassword", "keypassword"]
+
+[rules.allowlist]
+description = "A password read from a Gradle property or the environment is not a secret"
+regexes = [
+  '''(?i)(?:findProperty|hasProperty|getProperty|System\.getenv|System\.getProperty|providers\.)''',
+  '''^"\$\{?[A-Za-z_][A-Za-z0-9_.]*\}?"$''',
+]

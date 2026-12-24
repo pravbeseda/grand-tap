@@ -1,0 +1,21 @@
+#!/bin/sh
+# Block direct pushes to protected branches. Enforce PR-only workflow.
+#
+# GitHub branch protection on `main` (with enforce_admins) rejects these pushes
+# too, so this hook is no longer the only guard — it is the fast one. Failing
+# here takes no network round trip and no thinking about what the server said.
+#
+# Intentional bypass: git push --no-verify
+protected="refs/heads/main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	for p in $protected; do
+		if [ "$remote_ref" = "$p" ]; then
+			branch=${remote_ref#refs/heads/}
+			echo "✋ Direct push to '$branch' blocked — use a Pull Request." >&2
+			echo "   Bypass intentionally: git push --no-verify" >&2
+			exit 1
+		fi
+	done
+done
+exit 0
