@@ -1,0 +1,177 @@
+# Grand Tap v1: a launcher for people who barely see
+
+## Goal
+
+A free, open-source Android launcher for elderly people with very low vision. One screen: a huge clock on top and six huge tiles below. A tile calls a person or opens an app. Priorities, in order: reliable, extremely large, simple, good-looking.
+
+Two roles are used throughout:
+
+- **User**: the person with low vision. Only ever sees the home screen and the call countdown.
+- **Helper**: a relative who sets the phone up. The only one who opens settings.
+
+## Design Decisions
+
+Agreed with the owner:
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Audience | Public and free, open repository. First tested on one real phone. No personal data in the repository |
+| 2 | Tap | One tap acts at once, with vibration and speech. Calls first show a full-screen "Cancel" for 3 seconds |
+| 3 | Speech | System `TextToSpeech`, offline, no AI. Can be turned off in settings; the cancel screen stays either way |
+| 4 | Tiles | Six configurable tiles, each a person (calls) or an app (opens) |
+| 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
+| 6 | Settings access | Hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
+| 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white |
+
+Chosen as defaults, open to correction:
+
+- Name `Grand Tap`, `applicationId` `io.github.pravbeseda.grandtap` (cannot change after the first release), MIT licence.
+- Android 8+ (`minSdk 26`), phones only, portrait only. Interface in English and Russian.
+- The black theme is the default.
+- Kotlin, Jetpack Compose, a single `:app` module. No Google Play Services, analytics or network permission.
+
+## Behaviour
+
+### Home screen
+
+- The header takes about a quarter of the height, the 2 × 3 grid takes the rest. The status bar is hidden.
+- Text is sized to fill its space, not by the system font scale, so a system setting can never break the layout.
+- A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
+- Labels are editable, because "Anya" fits and a full contact name does not.
+- A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored.
+- Before setup is finished, empty tiles show a "+" that opens the picker. Afterwards they are blank and inert.
+
+### Header
+
+- Tapping the clock speaks the time and the battery level.
+- At 20% or less and not charging, the header turns red and shows "Charge the phone".
+- A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
+- If both happen, the row shows the missed call and the header is still red.
+- Tapping a missed call starts the normal call countdown.
+- A missed call disappears once the user calls back, has a later answered call with that number, or 24 hours pass. Only the most recent one is shown. Calls from before installation are ignored.
+
+### Call countdown
+
+- Full screen: photo, name, and a "Cancel" target that covers the whole screen.
+- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that.
+- Leaving the screen, locking the phone or pressing Back cancels. A call never starts from the background.
+- With TalkBack on, the countdown is extended through `getRecommendedTimeoutMillis` (API 29+; a fixed 10 seconds below that).
+- Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`).
+
+### Speech
+
+- Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»), because Russian names would otherwise need the right grammatical case.
+- Speech never delays or blocks an action. With no engine or no voice for the language, the app is silent.
+- With TalkBack on, the app's own speech is off so that phrases are not spoken twice.
+
+### Settings
+
+Normal-size interface for the helper: tiles, theme, speech, all apps, Android settings, and a setup checklist (default launcher, permissions, voice available, default SIM for calls).
+
+## Data and Interfaces
+
+```kotlin
+sealed interface Tile {
+    data object Empty : Tile
+    data class Person(val label: String, val phoneNumber: String, val photoFile: String?) : Tile
+    data class App(val label: String, val packageName: String, val activityName: String) : Tile
+}
+
+data class LauncherConfig(
+    val tiles: List<Tile>,            // always 6
+    val theme: ThemeChoice,           // BLACK, WHITE
+    val speechEnabled: Boolean,
+    val setupDone: Boolean,
+    val missedCallsSince: Long,       // epoch millis, set on first start
+)
+```
+
+- Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted file falls back to defaults instead of crashing.
+- A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
+- Contacts are excluded from cloud backup. Direct device-to-device transfer is allowed.
+
+### Permissions
+
+| Permission | Why | If denied |
+|---|---|---|
+| `CALL_PHONE` | Call in one tap | The dialler opens with the number |
+| `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
+| `READ_CALL_LOG` | Missed calls | No missed calls |
+| `VIBRATE` | Tap feedback | Granted automatically |
+
+`<queries>` declares launchable apps and the speech engine, so `QUERY_ALL_PACKAGES` is not needed.
+
+### Palettes
+
+Tile order is left to right, top to bottom. Text on every tile must have a contrast of at least 7:1.
+
+| Theme | Background | Text on tiles | Tiles |
+|---|---|---|---|
+| Black | `#000000` | `#000000` | `#FFD60A` `#5CD6FF` `#6EE77A` `#FFFFFF` `#FF9F45` `#FF9AD0` |
+| White | `#FFFFFF` | `#FFFFFF` | `#0B3D91` `#8A1020` `#0B5A2A` `#5B1A8B` `#1C1C1C` `#7A3300` |
+
+## Implementation Steps
+
+Each step is one pull request. Steps 3 and 4 can run in parallel after step 2; the rest are sequential.
+
+1. **Project skeleton.** Repository, licence, `AGENTS.md` with the `CLAUDE.md` stub, Gradle wrapper and version catalog, empty home activity, GitHub Actions running lint, unit tests and a debug build. The very first commit has to land on `main`, which needs the owner's explicit approval.
+   - Verify: CI is green, and the app can be chosen as the default launcher on an emulator.
+2. **Home screen.** Config storage, both themes, clock, weekday, battery, the 2 × 3 grid.
+   - Verify: nothing is clipped at 360 × 640 dp and at 412 × 915 dp, with the longest weekday in both languages and the system font at maximum.
+3. **Settings.** Hold-and-digits entry, tile editor with person and app pickers, theme and speech switches, all apps list.
+   - Verify: a configured tile survives a restart; a short press on the clock never opens settings.
+4. **Actions.** App launch, call countdown, vibration, speech, spoken time.
+   - Verify: cancel works; locking the phone mid-countdown places no call; everything works with speech off and with no speech engine.
+5. **Missed calls.** Call log reader and the header row.
+   - Verify: a missed call from a contact appears, one from an unknown number does not, and calling back clears it.
+6. **Setup and hardening.** Setup checklist, removed apps, denied permissions, reboot, TalkBack pass.
+   - Verify: a fresh install on the real phone can be set up without a computer, then runs for a week without intervention.
+7. **First release.** Signing key, release workflow, signed APK on GitHub Releases. Tagging and publishing are done only at the owner's request.
+   - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
+
+If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds.
+
+## Files to Create
+
+Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they start with `/`.
+
+| File | Purpose |
+|---|---|
+| `/settings.gradle.kts`, `/build.gradle.kts`, `/gradle/libs.versions.toml`, `/app/build.gradle.kts` | Build |
+| `/.github/workflows/ci.yml`, `/.github/workflows/release.yml` | Checks (step 1), release (step 7) |
+| `/LICENSE`, `/AGENTS.md`, `/CLAUDE.md`, `/.gitignore` | Repository |
+| `/app/src/main/AndroidManifest.xml` | Home activity, settings activity, permissions, queries |
+| `/app/src/main/res/values/strings.xml`, `values-ru/strings.xml` | Texts |
+| `GrandTapApp.kt` | Creates the shared objects and passes them on explicitly |
+| `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
+| `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileView.kt` | Home screen |
+| `home/HeaderState.kt` | Pure logic: what the header shows |
+| `call/CallCountdown.kt`, `call/CallScreen.kt`, `call/Caller.kt` | Countdown logic, screen, placing the call |
+| `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |
+| `speech/Speaker.kt` | Wrapper around `TextToSpeech` |
+| `settings/SettingsActivity.kt`, `settings/SettingsGate.kt`, `settings/TileEditor.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's screens |
+| `ui/Theme.kt` | Palettes and shared sizes |
+
+## Testing Plan
+
+Test-first for the pure logic.
+
+- **Unit:** header state for every mix of battery and missed call; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (ignored first second, cancel, timeout); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
+- **Compose UI:** six tiles render; double tap acts once; cancel prevents the call; settings open only after the hold and the correct digits.
+- **Emulators:** API 26, 36 and 37 through `with-emulator`.
+- **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.
+
+## Risks
+
+- **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 7. Source: https://developer.android.com/developer-verification
+- **Call log access for APKs installed outside a store** may be limited on recent Android versions. This is not confirmed; check it on the real phone early in step 5. Without access the header simply shows no missed calls.
+- **Google Play** restricts call log access to default phone and assistant apps, so a Play version would have to drop missed calls or come after the dialler below.
+- **The notification shade** can still be pulled down. Blocking it needs kiosk mode, which was rejected as too hard to install.
+
+## Not in v1
+
+1. Own large dialler and incoming call screen. Next stage: until then, incoming calls use the phone's standard screen with small buttons.
+2. Large SMS screen.
+3. Calls through messengers.
+4. Tablets and landscape.
+5. Publishing on F-Droid and Google Play.
