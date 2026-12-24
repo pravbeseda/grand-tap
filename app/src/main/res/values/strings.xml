@@ -4,4 +4,24 @@
     <string name="add_tile">Add</string>
     <string name="battery_level">Battery %1$d%%</string>
     <string name="charge_phone">Charge the phone</string>
+    <string name="all_apps">All apps</string>
+    <string name="android_settings">Android settings</string>
+    <string name="back">Back</string>
+    <string name="back_to_home">Home</string>
+    <string name="cannot_open">This could not be opened</string>
+    <string name="choose_app">Choose an app</string>
+    <string name="choose_person">Choose a person</string>
+    <string name="clear_tile">Clear the tile</string>
+    <string name="finish_setup">Finish setup</string>
+    <string name="label">Name on the tile</string>
+    <string name="not_saved">The change was not saved. Try again.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="save">Save</string>
+    <string name="settings">Settings</string>
+    <string name="tile">Tile</string>
+    <string name="white_theme">Dark tiles on white</string>
+    <string name="type_code">Type: %1$s</string>
+    <string name="way_back">To come back here, hold the clock on the home screen for 5 seconds.</string>
+    <string name="choose_person_hint">The photo needs access to contacts. Without it the tile shows a silhouette.</string>
+    <string name="label_hint">The shorter the name, the larger the letters.</string>
 </resources>

@@ -26,7 +26,7 @@ Agreed with the owner:
 Chosen as defaults, open to correction:
 
 - Name `Grand Tap`, `applicationId` `io.github.pravbeseda.grandtap` (cannot change after the first release), MIT licence.
-- Android 8+ (`minSdk 26`), phones only, portrait only. Interface in English and Russian.
+- Android 8+ (`minSdk 26`), phones only, the home screen in portrait only. Interface in English and Russian.
 - The black theme is the default.
 - Kotlin, Jetpack Compose, a single `:app` module. No Google Play Services, analytics or network permission.
 
@@ -39,8 +39,8 @@ Chosen as defaults, open to correction:
 - A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
-- A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored.
-- Before setup is finished, empty tiles show a "+" that opens the picker. Afterwards they are blank and inert.
+- A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
+- Before setup is finished, empty tiles show a "+" that opens the tile page without the digits. Afterwards they are blank and inert.
 
 ### Header
 
@@ -68,7 +68,14 @@ Chosen as defaults, open to correction:
 
 ### Settings
 
-Normal-size interface for the helper: tiles, theme, speech, all apps, Android settings, and a setup checklist (default launcher, permissions, voice available, default SIM for calls).
+- Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (tiles, theme, speech, "Finish setup", all apps, Android settings, a setup checklist), a page per tile (person, app, label, clear) and the list of apps.
+- The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
+- Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
+- Every choice is saved at once, one after another. Only the label waits for its "Save" button.
+- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS` is asked for first, for the photo alone, and the list opens whatever the answer.
+- Opening an app from the list closes the settings, so Back from it leads home.
+- Settings close when the phone falls asleep, so that it always wakes up on the home screen.
 
 ## Data and Interfaces
 
@@ -115,21 +122,21 @@ Tile order is left to right, top to bottom. Text on every tile must have a contr
 
 ## Implementation Steps
 
-Each step is one pull request. Steps 3 and 4 can run in parallel after step 2; the rest are sequential.
+Each step is one pull request. They are sequential.
 
 1. **Project skeleton.** Repository, licence, `AGENTS.md` with the `CLAUDE.md` stub, Gradle wrapper and version catalog, empty home activity, the gates from [Quality Control](#quality-control).
    - Verify: CI is green, and the app can be chosen as the default launcher on an emulator.
 2. **Home screen.** Config storage, both themes, clock, weekday, battery, the 2 × 3 grid.
    - Verify: nothing is clipped at 360 × 640 dp and at 412 × 915 dp, with the longest weekday in both languages and the system font at maximum.
-3. **Settings.** Hold-and-digits entry, tile editor with person and app pickers, theme and speech switches, all apps list.
+3. **Settings.** Hold-and-digits entry, tile page with person and app pickers, theme switch, all apps list.
    - Verify: a configured tile survives a restart; a short press on the clock never opens settings.
-4. **Actions.** App launch, call countdown, vibration, speech, spoken time.
+4. **Actions.** App launch, call countdown, vibration, speech with its switch in settings, spoken time.
    - Verify: cancel works; locking the phone mid-countdown places no call; everything works with speech off and with no speech engine.
 5. **Missed calls.** Call log reader and the header row.
    - Verify: a missed call from a contact appears, one from an unknown number does not, and calling back clears it.
 6. **Setup and hardening.** Setup checklist, removed apps, denied permissions, reboot, TalkBack pass.
    - Verify: a fresh install on the real phone can be set up without a computer, then runs for a week without intervention.
-7. **First release.** Signing key, release workflow, signed APK on GitHub Releases. Tagging and publishing are done only at the owner's request.
+7. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
 
 If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds.
@@ -165,20 +172,24 @@ Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they sta
 | `/app/src/main/res/values/strings.xml`, `values-ru/strings.xml` | Texts |
 | `GrandTapApp.kt` | Creates the shared objects and passes them on explicitly |
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
-| `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileView.kt` | Home screen |
-| `home/HeaderState.kt` | Pure logic: what the header shows |
-| `home/DeviceStatus.kt`, `home/TileImages.kt` | Clock and battery updates; photos and app icons |
+| `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileGrid.kt`, `home/TileView.kt` | Home screen; the menu shows the same grid |
+| `home/HeaderState.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, which taps count |
+| `home/Hold.kt` | The 5 second hold on the clock |
+| `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `call/CallCountdown.kt`, `call/CallScreen.kt`, `call/Caller.kt` | Countdown logic, screen, placing the call |
 | `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |
 | `speech/Speaker.kt` | Wrapper around `TextToSpeech` |
-| `settings/SettingsActivity.kt`, `settings/SettingsGate.kt`, `settings/TileEditor.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's screens |
+| `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
+| `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
+| `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
+| `settings/SettingsEditor.kt`, `settings/PickedContacts.kt`, `settings/PhotoFiles.kt` | Saving changes in order; a contact as a tile; photo copies |
 | `ui/Palette.kt`, `ui/BigText.kt` | Colours of both themes; text that fills its space |
 
 ## Testing Plan
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (ignored first second, cancel, timeout); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
+- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (ignored first second, cancel, timeout); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
 - **Compose UI:** six tiles render; double tap acts once; cancel prevents the call; settings open only after the hold and the correct digits.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.

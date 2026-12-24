@@ -39,6 +39,7 @@ fun Header(
     state: HeaderState,
     palette: Palette,
     insets: WindowInsets,
+    onHoldClock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val color = if (state.needsCharging) OnAlert else palette.foreground
@@ -49,7 +50,11 @@ fun Header(
             .windowInsetsPadding(insets)
             .padding(horizontal = 12.dp),
     ) {
-        BigText(state.time, color, Modifier.weight(CLOCK_SHARE).fillMaxWidth())
+        BigText(
+            state.time,
+            color,
+            Modifier.weight(CLOCK_SHARE).fillMaxWidth().holdable(stringResource(R.string.open_settings), onHoldClock),
+        )
         Row(
             Modifier.weight(1 - CLOCK_SHARE).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -30,9 +30,8 @@ class ConfigStore(
     val config: Flow<LauncherConfig> =
         store.data.catch { failure -> if (failure is IOException) emit(LauncherConfig()) else throw failure }
 
-    suspend fun update(change: (LauncherConfig) -> LauncherConfig) {
-        store.updateData { change(it) }
-    }
+    /** Returns what is now in the file; fails with an [IOException] when it could not be saved. */
+    suspend fun update(change: (LauncherConfig) -> LauncherConfig): LauncherConfig = store.updateData { change(it) }
 }
 
 private object ConfigSerializer : Serializer<LauncherConfig> {

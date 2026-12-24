@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -18,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
@@ -28,6 +28,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.pravbeseda.grandtap.config.LauncherConfig
 import io.github.pravbeseda.grandtap.config.ThemeChoice
 import io.github.pravbeseda.grandtap.config.Tile
+import io.github.pravbeseda.grandtap.config.withTile
+import io.github.pravbeseda.grandtap.textLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +47,7 @@ class HomeScreenTest {
     private val names = listOf("Аня", "Миша", "Лена", "Врач", "Камера", "Радио")
     private val filled = LauncherConfig(tiles = names.map { Tile.Person(it, "555 0100") }, setupDone = true)
 
+    private val tapped = mutableListOf<Int>()
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -87,7 +90,7 @@ class HomeScreenTest {
             assertTrue("$case shows ${texts.size} texts", texts.size >= names.size + 2)
             for (node in texts) {
                 val text = node.config[SemanticsProperties.Text]
-                assertEquals("$text is cut off in $case", false, layout(node).hasVisualOverflow)
+                assertEquals("$text is cut off in $case", false, node.textLayout().hasVisualOverflow)
                 assertTrue("$text leaves the screen in $case", screen.contains(node.boundsInRoot.topLeft))
                 assertTrue("$text leaves the screen in $case", node.boundsInRoot.bottom <= screen.bottom)
             }
@@ -98,7 +101,7 @@ class HomeScreenTest {
     fun writesExtremelyLarge() {
         show(Shown(filled, language = "ru"))
 
-        val sizes = texts().associate { it.config[SemanticsProperties.Text].single().text to lineHeight(layout(it)) }
+        val sizes = texts().associate { it.config[SemanticsProperties.Text].single().text to lineHeight(it.textLayout()) }
 
         assertTrue("$sizes", sizes.getValue("20:58") >= 120)
         for (name in names) {
@@ -124,6 +127,16 @@ class HomeScreenTest {
         compose.onAllNodesWithContentDescription("Add").assertCountEquals(0)
     }
 
+    @Test
+    fun onlyAnEmptyTileCanBeTapped() {
+        show(Shown(LauncherConfig().withTile(1) { Tile.Person("Anna", "555 0100") }))
+
+        compose.onAllNodesWithContentDescription("Add")[2].performClick()
+        compose.onNodeWithText("Anna").performClick()
+
+        assertEquals(listOf(3), tapped)
+    }
+
     private var started = false
 
     private fun show(case: Shown) {
@@ -140,6 +153,8 @@ class HomeScreenTest {
                         config = shown.config,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), is24Hour = true),
                         images = images,
+                        onHoldClock = {},
+                        onEmptyTile = { tapped += it },
                     )
                 }
             }
@@ -156,10 +171,4 @@ class HomeScreenTest {
                 .toDp()
                 .value
         }
-
-    private fun layout(node: SemanticsNode): TextLayoutResult {
-        val results = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-        return results.single()
-    }
 }

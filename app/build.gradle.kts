@@ -23,6 +23,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Lets the device tests stand in for the contacts of the phone.
+    useLibrary("android.test.mock")
+
     buildFeatures {
         compose = true
     }
@@ -62,8 +65,11 @@ kover {
             excludes {
                 androidGeneratedClasses()
                 classes("*Activity", "*Activity\$*", "*ActivityKt", "*ComposableSingletons*")
-                classes("*.HomeScreenKt", "*.HeaderKt", "*.TileViewKt", "*.BigTextKt")
+                classes("*.HomeScreenKt", "*.HeaderKt", "*.TileGridKt", "*.TileViewKt", "*.BigTextKt", "*.HoldKt*")
+                classes("*.GatePageKt*", "*.SettingsPageKt*", "*.MenuPageKt*", "*.MenuActions", "*.TilePageKt*")
+                classes("*.AppListKt*", "*.LabelDialogKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
+                classes("*.InstalledApps*", "*.PickedContacts*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }
@@ -79,6 +85,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.lifecycle.runtime.compose)

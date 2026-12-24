@@ -1,18 +1,21 @@
 package io.github.pravbeseda.grandtap.home
 
 import android.app.UiAutomation
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.text.format.DateFormat
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -20,10 +23,15 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.pravbeseda.grandtap.GrandTapApp
 import io.github.pravbeseda.grandtap.R
+import io.github.pravbeseda.grandtap.config.LauncherConfig
+import io.github.pravbeseda.grandtap.shell
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,10 +43,15 @@ class HomeActivityTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val context = ApplicationProvider.getApplicationContext<GrandTapApp>()
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
     private val add = context.getString(R.string.add_tile)
     private val chargePhone = context.getString(R.string.charge_phone)
+
+    @Before
+    fun startWithEmptyTiles() {
+        runBlocking { context.configStore.update { LauncherConfig() } }
+    }
 
     @Test
     fun opensAsAHomeScreen() {
@@ -123,11 +136,64 @@ class HomeActivityTest {
     }
 
     @Test
+    fun aShortPressOnTheClockOpensNothing() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            compose.waitUntil(TIMEOUT) { compose.onAllNodes(holdable).fetchSemanticsNodes().isNotEmpty() }
+
+            compose.onNode(holdable).performTouchInput {
+                down(center)
+                advanceEventTime(HOLD_MILLIS - 100)
+                up()
+            }
+
+            Thread.sleep(OPENING)
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        }
+    }
+
+    @Test
+    fun aTremblingTapOnAnEmptyTileOpensSettingsOnce() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(add).fetchSemanticsNodes().size == 6 }
+            Thread.sleep(QUIET_MILLIS)
+
+            compose.onAllNodesWithContentDescription(add)[0].performTouchInput {
+                click()
+                advanceEventTime(120)
+                click()
+            }
+
+            waitForText(R.string.choose_app)
+            Thread.sleep(OPENING)
+            shell("input keyevent KEYCODE_BACK")
+            waitForText(R.string.finish_setup)
+            shell("input keyevent KEYCODE_BACK")
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.RESUMED }
+        }
+    }
+
+    @Test
     fun asksForNoNetworkAccess() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
 
         assertFalse("android.permission.INTERNET" in info.requestedPermissions.orEmpty())
     }
+
+    @Test
+    fun aTapRightAfterTheHomeScreenAppearedIsIgnored() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(add).fetchSemanticsNodes().size == 6 }
+            scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED)
+
+            compose.onAllNodesWithContentDescription(add)[0].performClick()
+
+            Thread.sleep(OPENING)
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        }
+    }
+
+    private fun waitForText(id: Int) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(context.getString(id)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun clock() = headerState(LocalDateTime.now(), null, Locale.getDefault(), DateFormat.is24HourFormat(context)).time
 
@@ -148,10 +214,11 @@ class HomeActivityTest {
         return hidden
     }
 
-    private fun shell(command: String): String =
-        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
-
     private companion object {
         const val TIMEOUT = 5_000L
+
+        /** Long enough for another screen to appear if there was one coming. */
+        const val OPENING = 1_000L
+        val holdable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
     }
 }
