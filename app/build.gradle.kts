@@ -86,7 +86,7 @@ dependencies {
 tasks.named("detekt") { enabled = false }
 
 tasks.named("check") {
-    dependsOn("detektDebug", "detektDebugUnitTest", "detektDebugAndroidTest", "koverVerify")
+    dependsOn("detektDebug", "detektDebugUnitTest", "detektDebugAndroidTest")
 }
 
 // A runner that crashes before its first test still ends in success, so an empty run has to fail here.

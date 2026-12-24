@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 8 to 11 read this file instead of data_extraction_rules.xml. -->
+<!-- Android 8 cannot tell the cloud from a transfer, so nothing leaves the phone. For Android 9 to 11 see xml-v28. -->
 <full-backup-content>
     <exclude domain="root" path="." />
     <exclude domain="file" path="." />

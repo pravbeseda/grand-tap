@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11: app files go to a new phone directly, never to the cloud. -->
+<full-backup-content>
+    <include
+        domain="file"
+        path="."
+        requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

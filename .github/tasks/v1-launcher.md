@@ -88,7 +88,7 @@ data class LauncherConfig(
 
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
-- Contacts are excluded from cloud backup. Direct device-to-device transfer is allowed.
+- Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
 
 ### Permissions
 

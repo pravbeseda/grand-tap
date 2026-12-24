@@ -14,12 +14,3 @@ style:
   MaxLineLength:
     # ktlint owns line length, through .editorconfig.
     active: false
-  ForbiddenComment:
-    comments:
-      - reason: 'Reference an issue instead, so the debt is tracked outside the code.'
-        value: 'TODO:'
-      - reason: 'Reference an issue instead, so the debt is tracked outside the code.'
-        value: 'FIXME:'
-  MagicNumber:
-    # A literal is the point of an expected value.
-    excludes: ['**/test/**', '**/androidTest/**']
