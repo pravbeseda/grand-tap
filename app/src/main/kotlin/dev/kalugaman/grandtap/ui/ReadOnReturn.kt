@@ -14,12 +14,11 @@ private const val AGAIN_MILLIS = 5_000L
 @Composable
 fun <T> readOnReturn(
     initial: T,
-    key: Any? = Unit,
     mayChange: (T) -> Boolean = { false },
     read: suspend () -> T,
 ): State<T> {
     val lifecycle = LocalLifecycleOwner.current
-    return produceState(initial, key, lifecycle) {
+    return produceState(initial, lifecycle) {
         // Not at the start of a screen: Android does not stop one that is left for only a second or two.
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             value = read()
