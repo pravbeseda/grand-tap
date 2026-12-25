@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResult
@@ -39,9 +40,28 @@ class TilePageTest {
     fun choosesANumberWhenAccessIsAllowed() {
         assertEquals(listOf(number), choose(allowed = true) { ActivityResult(Activity.RESULT_OK, Intent().setData(number)) })
         assertEquals(
-            listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE),
+            listOf(
+                Manifest.permission.READ_CONTACTS,
+                Manifest.permission.READ_CALL_LOG,
+                Manifest.permission.CALL_PHONE,
+                Manifest.permission.READ_PHONE_STATE,
+            ),
             asked,
         )
+    }
+
+    /** Android refuses the others without a question. */
+    @Test
+    fun asksOnlyForPermissionsFromTheManifest() {
+        choose(allowed = true) { ActivityResult(Activity.RESULT_CANCELED, null) }
+
+        val app = ApplicationProvider.getApplicationContext<GrandTapApp>()
+        val declared =
+            app.packageManager
+                .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+        assertEquals(emptyList<Any?>(), asked - declared.toSet())
     }
 
     @Test

@@ -20,7 +20,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "dev.kalugaman.grandtap.TestRunner"
     }
 
     // Lets the device tests stand in for the contacts of the phone.
@@ -77,6 +77,7 @@ kover {
                 classes("*.AppListKt*", "*.LabelDialogKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
                 classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*")
+                classes("*.MissedCalls", "*.MissedCalls\$*", "*.MissedCallsKt\$*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }

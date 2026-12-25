@@ -44,13 +44,15 @@ Chosen as defaults, open to correction:
 
 ### Header
 
-- Tapping the clock speaks the time and the battery level. A screen reader is offered only the hold, because it reads both by itself.
+- Tapping the clock speaks the time, the battery level and who was missed. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call hides it.
 - The battery icon stands upright: a lying one takes the width that a long weekday needs.
 - At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
+- The row has the colours of the header reversed, so that it looks like a button in both themes and on red. A name of more than 14 letters is cut to its first words; the whole name is spoken and stands on the countdown.
 - If both happen, the row shows the missed call and the header is still red.
-- Tapping a missed call starts the normal call countdown.
-- A missed call disappears once the user calls back, has a later answered call with that number, or 24 hours pass. Only the most recent one is shown. Calls from before installation are ignored.
+- Tapping a missed call starts the normal call countdown. It calls the number that called, as it is saved in the contacts. A person on a tile appears with the name and the photo of the tile, whichever of their numbers called.
+- Taps are ignored for a second after the row has changed: the finger may be on its way to the name that was there before.
+- A missed call disappears once the user calls back, has a later answered call with that person, on any of their numbers, or 24 hours pass. Only the most recent one is shown; once it is dealt with, the one before it follows. A declined call is not a missed one. Calls from before installation are ignored.
 
 ### Call countdown
 
@@ -77,7 +79,7 @@ Chosen as defaults, open to correction:
 - The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
 - Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
-- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
+- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `READ_CALL_LOG`, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
 - Opening an app from the list closes the settings, so Back from it leads home.
 - Settings close when the phone falls asleep, also under the contact list or Android settings, and the phone wakes up on the home screen. Android settings may stay on top, one Back away from it: always on Android 8, and on newer versions while Grand Tap is not the default launcher.
 
@@ -95,13 +97,13 @@ data class LauncherConfig(
     val theme: ThemeChoice,           // BLACK, WHITE
     val speechEnabled: Boolean,
     val setupDone: Boolean,
-    val missedCallsSince: Long,       // epoch millis, set on first start
 )
 ```
 
 - Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings.
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted or unreadable file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
+- Missed calls are read anew from the call log every time, so nothing about them is stored. A reading that fails is tried again at the next minute. Android knows when the app was installed: an update keeps that date, and a new phone starts afresh.
 - Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
 
 ### Permissions
@@ -204,7 +206,7 @@ Test-first everywhere: a failing test comes before the code, on a device where t
 ## Risks
 
 - **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 7. Source: https://developer.android.com/developer-verification
-- **Call log access for APKs installed outside a store** may be limited on recent Android versions. This is not confirmed; check it on the real phone early in step 5. Without access the header simply shows no missed calls.
+- **Call log access for APKs installed outside a store** works on an Android 17 emulator, with the APK opened from the Files app: the usual question appears. A phone maker or an installer may still refuse it, so check it on the real phone. Without access the header simply shows no missed calls.
 - **Google Play** restricts call log access to default phone and assistant apps, so a Play version would have to drop missed calls or come after the dialler below.
 - **The notification shade** can still be pulled down. Blocking it needs kiosk mode, which was rejected as too hard to install.
 

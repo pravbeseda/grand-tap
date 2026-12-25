@@ -87,12 +87,15 @@ class HomeActivity : ComponentActivity() {
     private fun Home(config: LauncherConfig) {
         val now by app.deviceStatus.time.collectAsStateWithLifecycle(initialValue = LocalDateTime.now())
         val battery by app.deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
+        val missed by app.missedPerson.collectAsStateWithLifecycle(initialValue = null)
         LaunchedEffect(config.theme) { enableEdgeToEdge(navigationBarStyle = navigationBarStyle(config.theme)) }
         val cover = covers.current
         if (cover != null) {
             CoverScreen(cover, config, app.tileImages, onCancel = { tap(covers::cancel) }, onTimeUp = covers::onTimeUp)
         } else {
-            val header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this))
+            // A finger may still be on its way to the name that was there before.
+            LaunchedEffect(missed) { taps.restart() }
+            val header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this), missed)
             HomeScreen(
                 config = config,
                 header = header,
@@ -101,6 +104,7 @@ class HomeActivity : ComponentActivity() {
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
                         onHoldClock = { startActivity(SettingsActivity.locked(this)) },
+                        onMissedCall = { tap { call(it) } },
                         onTile = { index -> tap { act(index, config.tiles[index]) } },
                     ),
             )
@@ -127,7 +131,7 @@ class HomeActivity : ComponentActivity() {
             }
 
             is Tile.Person -> {
-                covers.show(Cover.Countdown(tile, getString(R.string.calling, tile.label), app.caller.countdownMillis))
+                call(tile)
             }
 
             is Tile.App -> {
@@ -140,6 +144,9 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
+    private fun call(person: Tile.Person) =
+        covers.show(Cover.Countdown(person, getString(R.string.calling, person.label), app.caller.countdownMillis))
+
     private fun place(person: Tile.Person): Cover =
         when (app.caller.call(person.phoneNumber)) {
             CallResult.PLACED -> Cover.Placed(person)
@@ -150,7 +157,11 @@ class HomeActivity : ComponentActivity() {
 }
 
 private fun Context.spoken(header: HeaderState): String =
-    listOfNotNull(header.time, header.battery?.let { getString(R.string.battery_level, it.percent) }).joinToString(". ")
+    listOfNotNull(
+        header.time,
+        header.battery?.let { getString(R.string.battery_level, it.percent) },
+        header.missed?.let { getString(R.string.missed_call, it.label) },
+    ).joinToString(". ")
 
 private fun navigationBarStyle(theme: ThemeChoice): SystemBarStyle {
     val background = theme.palette.background.toArgb()

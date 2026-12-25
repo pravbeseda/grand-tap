@@ -155,7 +155,7 @@ class CoverScreenTest {
     private fun covers(language: String): List<Cover> {
         val phone = context.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(language)) })
         val notices = listOf(R.string.app_not_found, R.string.cannot_call, R.string.phone_busy).map { Cover.Notice(phone.getString(it)) }
-        return listOf("Аня", "Александра").map { countdown(Tile.Person(it, "555 0100")) } + notices
+        return listOf("Аня", "Александра", "Александра Константинова").map { countdown(Tile.Person(it, "555 0100")) } + notices
     }
 
     /** The clock of the test stands still in between, so that no cover ends by itself. */

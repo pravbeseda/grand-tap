@@ -2,10 +2,12 @@ package dev.kalugaman.grandtap.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,16 +16,21 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.Alert
 import dev.kalugaman.grandtap.ui.BigText
 import dev.kalugaman.grandtap.ui.OnAlert
@@ -43,12 +50,15 @@ fun Header(
     modifier: Modifier = Modifier,
 ) {
     val color = if (state.needsCharging) OnAlert else palette.foreground
+    val background = if (state.needsCharging) Alert else palette.background
+    // A missed call hides the battery, so a screen reader finds it on the clock.
+    val hiddenBattery = if (state.missed == null) null else state.battery?.let { stringResource(R.string.battery_level, it.percent) }
     Column(
         modifier
             .fillMaxWidth()
-            .background(if (state.needsCharging) Alert else palette.background)
+            .background(background)
             .windowInsetsPadding(insets)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = TileGap),
     ) {
         BigText(
             state.time,
@@ -56,20 +66,53 @@ fun Header(
             Modifier
                 .weight(CLOCK_SHARE)
                 .fillMaxWidth()
+                .semantics { hiddenBattery?.let { stateDescription = it } }
                 .holdable(stringResource(R.string.open_settings), actions.onTapClock, actions.onHoldClock),
         )
-        Row(
-            Modifier.weight(1 - CLOCK_SHARE).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.needsCharging) {
-                BigText(stringResource(R.string.charge_phone), color, Modifier.weight(1f).fillMaxHeight())
-            } else {
-                BigText(state.weekday, color, Modifier.weight(WEEKDAY_SHARE).fillMaxHeight(), Alignment.CenterStart)
-                state.battery?.let { BatteryLevel(it, color, Modifier.weight(1 - WEEKDAY_SHARE).fillMaxHeight()) }
-            }
+        val row = Modifier.weight(1 - CLOCK_SHARE).fillMaxWidth()
+        when {
+            state.missed != null -> MissedCall(state.missed, color, background, actions.onMissedCall, row)
+            state.needsCharging -> BigText(stringResource(R.string.charge_phone), color, row)
+            else -> WeekdayAndBattery(state, color, row)
         }
+    }
+}
+
+/** In reversed colours it looks like a button, also on the red header. */
+@Composable
+private fun MissedCall(
+    person: Tile.Person,
+    color: Color,
+    onColor: Color,
+    onTap: (Tile.Person) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The name on the screen may be only a part of it.
+    val description = stringResource(R.string.missed_call, person.label)
+    Row(
+        modifier
+            .clip(TileShape)
+            .background(color)
+            .clickable(role = Role.Button) { onTap(person) }
+            .clearAndSetSemantics { contentDescription = description }
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically,
+    ) {
+        Symbol(R.drawable.ic_missed_call, onColor, Modifier.fillMaxHeight().aspectRatio(1f))
+        BigText(shortName(person.label), onColor, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Composable
+private fun WeekdayAndBattery(
+    state: HeaderState,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        BigText(state.weekday, color, Modifier.weight(WEEKDAY_SHARE).fillMaxHeight(), Alignment.CenterStart)
+        state.battery?.let { BatteryLevel(it, color, Modifier.weight(1 - WEEKDAY_SHARE).fillMaxHeight()) }
     }
 }
 

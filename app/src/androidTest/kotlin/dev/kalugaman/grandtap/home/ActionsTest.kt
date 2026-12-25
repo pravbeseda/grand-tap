@@ -18,8 +18,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.TestApp
 import dev.kalugaman.grandtap.call.Calls
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
@@ -29,6 +29,7 @@ import dev.kalugaman.grandtap.speech.FakeSpeech
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,9 +47,10 @@ class ActionsTest {
     @get:Rule
     val speech = FakeSpeech()
 
-    private val app = ApplicationProvider.getApplicationContext<GrandTapApp>()
+    private val app = ApplicationProvider.getApplicationContext<TestApp>()
     private val calling = hasContentDescription(text(R.string.calling, "Anna"), substring = true)
     private val tiles = hasText("Gone")
+    private val boris = Tile.Person("Boris", "555 0101")
     private val configured =
         LauncherConfig(setupDone = true)
             .withTile(0) { Tile.Person("Anna", "555 0100") }
@@ -58,7 +60,10 @@ class ActionsTest {
     fun fillTiles() = save(configured)
 
     @After
-    fun reset() = save(LauncherConfig())
+    fun reset() {
+        app.missedPerson.value = null
+        save(LauncherConfig())
+    }
 
     @Test
     fun callsOnceWhenTheCountdownEnds() =
@@ -262,6 +267,47 @@ class ActionsTest {
             shell("dumpsys battery reset")
         }
     }
+
+    @Test
+    fun aMissedCallIsCalledBackAfterTheSameCountdown() =
+        onTheHomeScreen {
+            app.missedPerson.value = boris
+
+            tapUntil(missed("Boris")) { isShown(hasContentDescription(text(R.string.calling, "Boris"), substring = true)) }
+            speech.waitFor(text(R.string.calling, "Boris"))
+            pass(4_100)
+
+            assertEquals(listOf(boris.phoneNumber), calls.placed.map { call -> call.data?.schemeSpecificPart })
+        }
+
+    /** The name may change while the finger is on its way. */
+    @Test
+    fun aTapOnAMissedCallThatHasJustChangedIsIgnored() =
+        onTheHomeScreen {
+            app.missedPerson.value = Tile.Person("Anna", "555 0100")
+            waitFor(missed("Anna"))
+            Thread.sleep(2 * QUIET_MILLIS)
+
+            val changed = SystemClock.uptimeMillis()
+            app.missedPerson.value = boris
+            waitFor(missed("Boris"))
+            compose.onNode(missed("Boris")).performClick()
+            assumeTrue("The phone is too slow for this test", SystemClock.uptimeMillis() - changed < QUIET_MILLIS)
+            compose.waitForIdle()
+
+            compose.onNode(missed("Boris")).assertExists()
+            assertEquals(emptyList<String>(), speech.said)
+        }
+
+    @Test
+    fun theClockAlsoSaysWhoWasMissed() =
+        onTheHomeScreen {
+            app.missedPerson.value = boris
+
+            tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
+        }
+
+    private fun missed(name: String) = hasContentDescription(text(R.string.missed_call, name))
 
     private fun onTheHomeScreen(action: (ActivityScenario<HomeActivity>) -> Unit) =
         ActivityScenario.launch(HomeActivity::class.java).use {

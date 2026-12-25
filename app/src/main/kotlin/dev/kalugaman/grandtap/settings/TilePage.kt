@@ -75,6 +75,12 @@ private fun rememberPersonPicker(onPicked: (Uri?) -> Unit): () -> Unit {
             }
         }
     // The last two are one question to the helper.
-    val permissions = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
+    val permissions =
+        arrayOf(
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE,
+        )
     return { ask.launch(permissions) }
 }

@@ -80,7 +80,7 @@ private fun LabelledTile(
 }
 
 @Composable
-private fun Symbol(
+fun Symbol(
     @DrawableRes drawable: Int,
     color: Color,
     modifier: Modifier = Modifier,

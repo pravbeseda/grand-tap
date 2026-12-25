@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.palette
 
 private const val HEADER_SHARE = 0.27f
@@ -51,5 +52,6 @@ fun HomeScreen(
 class HomeActions(
     val onTapClock: () -> Unit,
     val onHoldClock: () -> Unit,
+    val onMissedCall: (Tile.Person) -> Unit,
     val onTile: (Int) -> Unit,
 )
