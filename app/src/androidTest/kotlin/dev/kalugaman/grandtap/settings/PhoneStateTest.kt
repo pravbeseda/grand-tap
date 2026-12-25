@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.shell
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -56,11 +57,24 @@ class PhoneStateTest {
         assertEquals(false, context.phoneState().asksForSim)
     }
 
-    /** The shell sees more than the app may. */
     @Test
     fun androidHasThePagesOfTheChecklist() {
-        val pages = listOf(Settings.ACTION_HOME_SETTINGS, TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS, voicePages(null).single().action)
-
-        for (page in pages) assertEquals(page, false, "No activity" in shell("cmd package resolve-activity --brief -a $page"))
+        for (page in listOf(
+            Settings.ACTION_HOME_SETTINGS,
+            TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS,
+        )) {
+            assertEquals(page, true, exists(page))
+        }
     }
+
+    /** It has no public name, so only a real phone tells whether the name is right. */
+    @Test
+    fun theSettingsOfAndroidHaveThePageOfTheSpeechEngines() {
+        assumeTrue("The slim image of CI has no settings", exists(Settings.ACTION_SETTINGS))
+
+        assertEquals(true, exists("com.android.settings.TTS_SETTINGS"))
+    }
+
+    /** The shell sees more than the app may. */
+    private fun exists(page: String) = "No activity" !in shell("cmd package resolve-activity --brief -a $page")
 }
