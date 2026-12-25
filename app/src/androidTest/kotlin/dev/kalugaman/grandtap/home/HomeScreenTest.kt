@@ -55,7 +55,7 @@ class HomeScreenTest {
     private val alexandra = Tile.Person("Александра Константинова", "555 0110")
 
     private val tapped = mutableListOf<Int>()
-    private val calledBack = mutableListOf<Tile.Person>()
+    private var missedTaps = 0
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -137,7 +137,7 @@ class HomeScreenTest {
             missedCall().performClick()
         }
 
-        assertEquals(listOf(alexandra, alexandra), calledBack)
+        assertEquals(2, missedTaps)
         assertEquals(emptyList<Int>(), tapped)
     }
 
@@ -241,7 +241,7 @@ class HomeScreenTest {
                         config = shown.config,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { calledBack += it }) { tapped += it },
+                        actions = HomeActions({}, {}, { missedTaps++ }) { tapped += it },
                     )
                 }
             }

@@ -9,6 +9,9 @@ class Palette(
     val foreground: Color,
     val onTile: Color,
     val tiles: List<Color>,
+    /** Buttons with text in the colour of [onTile]: one that calls, and one that only leaves. */
+    val go: Color,
+    val leave: Color,
 )
 
 val Alert = Color(0xFFB00000)
@@ -28,6 +31,8 @@ private val BlackPalette =
                 Color(0xFFFF9F45),
                 Color(0xFFFF9AD0),
             ),
+        go = Color(0xFF6EE77A),
+        leave = Color(0xFFBDBDBD),
     )
 
 private val WhitePalette =
@@ -44,6 +49,8 @@ private val WhitePalette =
                 Color(0xFF1C1C1C),
                 Color(0xFF7A3300),
             ),
+        go = Color(0xFF0B5A2A),
+        leave = Color(0xFF4A4A4A),
     )
 
 val ThemeChoice.palette: Palette

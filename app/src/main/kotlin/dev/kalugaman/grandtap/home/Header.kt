@@ -84,7 +84,7 @@ private fun MissedCall(
     person: Tile.Person,
     color: Color,
     onColor: Color,
-    onTap: (Tile.Person) -> Unit,
+    onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The name on the screen may be only a part of it.
@@ -93,7 +93,7 @@ private fun MissedCall(
         modifier
             .clip(TileShape)
             .background(color)
-            .clickable(role = Role.Button) { onTap(person) }
+            .clickable(role = Role.Button, onClick = onTap)
             .clearAndSetSemantics { contentDescription = description }
             .padding(horizontal = 8.dp, vertical = 3.dp),
         Arrangement.spacedBy(8.dp),

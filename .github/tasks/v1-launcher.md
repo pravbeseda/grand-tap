@@ -50,9 +50,11 @@ Chosen as defaults, open to correction:
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
 - The row has the colours of the header reversed, so that it looks like a button in both themes and on red. A name of more than 14 letters is cut to its first words; the whole name is spoken and stands on the countdown.
 - If both happen, the row shows the missed call and the header is still red.
-- Tapping a missed call starts the normal call countdown. It calls the number that called, as it is saved in the contacts. A person on a tile appears with the name and the photo of the tile, whichever of their numbers called.
+- Tapping a missed call opens a screen that shows and says who called and when: "Missed call: Anya. Today, 14:35". Below are two huge buttons, a green "Call back" and a grey "Close" in the place where the countdown has "Cancel". There is no "called" with a name: in Russian it would need the person's gender.
+- "Call back" starts the normal call countdown, because a slip of the finger is easier to cancel than a call that has begun. It calls the number that called, as it is saved in the contacts. A person on a tile appears with the name and the photo of the tile, whichever of their numbers called.
 - Taps are ignored for a second after the row has changed: the finger may be on its way to the name that was there before.
-- A missed call disappears once the user calls back, has a later answered call with that person, on any of their numbers, or 24 hours pass. Only the most recent one is shown; once it is dealt with, the one before it follows. A declined call is not a missed one. Calls from before installation are ignored.
+- Back, the Home button and a minute without a choice lead back to the tiles, and the missed call stays.
+- A missed call disappears once the user closes it, calls back, has a later answered call with that person, on any of their numbers, or 24 hours pass. Closing it also settles the earlier ones of that person. Only the most recent one is shown; once it is dealt with, the one before it follows. A declined call is not a missed one. Calls from before installation are ignored.
 
 ### Call countdown
 
@@ -97,13 +99,14 @@ data class LauncherConfig(
     val theme: ThemeChoice,           // BLACK, WHITE
     val speechEnabled: Boolean,
     val setupDone: Boolean,
+    val closedCalls: Set<Long>,       // when the closed missed calls came, epoch millis
 )
 ```
 
 - Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings.
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted or unreadable file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
-- Missed calls are read anew from the call log every time, so nothing about them is stored. A reading that fails is tried again at the next minute. Android knows when the app was installed: an update keeps that date, and a new phone starts afresh.
+- Missed calls are read anew from the call log every time. Only the times of those that the user has closed are stored, for 24 hours. A reading that fails is tried again at the next minute. Android knows when the app was installed: an update keeps that date, and a new phone starts afresh.
 - Nothing goes to a cloud backup. A direct transfer to a new phone takes the settings along on Android 9 and later; Android 8 cannot tell the two apart, so there the phone is set up again.
 
 ### Permissions
@@ -183,7 +186,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `home/HeaderState.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, which taps count |
 | `home/Hold.kt` | The tap and the 5 second hold on the clock |
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
-| `home/Cover.kt`, `home/CoverScreen.kt` | The call countdown and the notices: logic, screen |
+| `home/Cover.kt`, `home/CoverScreen.kt`, `home/MissedCallScreen.kt` | The call countdown, the notices and the missed call: logic, screens |
 | `home/Buzz.kt` | Vibration |
 | `call/Caller.kt` | Length of the countdown, placing the call |
 | `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |

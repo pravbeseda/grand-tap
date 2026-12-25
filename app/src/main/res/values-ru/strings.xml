@@ -24,14 +24,19 @@
     <string name="choose_person_hint">Разрешите звонки, чтобы звонить одним касанием, контакты, чтобы видеть фото и имена, и список вызовов, чтобы видеть пропущенные.</string>
     <string name="label_hint">Чем короче имя, тем крупнее буквы.</string>
     <string name="app_not_found">Приложение не найдено</string>
+    <string name="call_back">Перезвонить</string>
     <string name="calling">Звоню: %1$s</string>
     <string name="cancel">Отмена</string>
     <string name="cancelled">Отменено</string>
     <string name="cannot_call">Не удалось позвонить</string>
+    <string name="close">Закрыть</string>
+    <string name="closed">Закрыто</string>
     <string name="missed_call">Пропущенный звонок: %1$s</string>
     <string name="opening">Открываю: %1$s</string>
     <string name="phone_busy">Телефон занят</string>
     <string name="press_green_button">Нажмите зелёную кнопку</string>
+    <string name="today">Сегодня</string>
+    <string name="yesterday">Вчера</string>
     <string name="speech">Говорить вслух</string>
     <string name="speech_language">ru</string>
 </resources>

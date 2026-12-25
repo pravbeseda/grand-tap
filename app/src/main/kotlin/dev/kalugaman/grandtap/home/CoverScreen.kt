@@ -35,7 +35,8 @@ import dev.kalugaman.grandtap.ui.OnAlert
 import dev.kalugaman.grandtap.ui.palette
 import kotlinx.coroutines.delay
 
-private const val RED_SHARE = 0.35f
+/** The part of the screen for the button at the bottom, which always leads back. */
+const val BOTTOM_SHARE = 0.35f
 
 /** Fills the screen until the time of [cover] is up. */
 @Composable
@@ -46,12 +47,7 @@ fun CoverScreen(
     onCancel: () -> Unit,
     onTimeUp: (Cover) -> Unit,
 ) {
-    val currentOnTimeUp by rememberUpdatedState(onTimeUp)
-    // Never an animation: where the phone has them switched off, it would end at once and call.
-    LaunchedEffect(cover) {
-        delay(cover.millis)
-        currentOnTimeUp(cover)
-    }
+    EndInTime(cover, onTimeUp)
     val palette = config.theme.palette
     // The photo stays on the screen when the call is placed; a notice is a new screen, so that a screen reader reads it.
     key(cover.person) {
@@ -71,17 +67,30 @@ fun CoverScreen(
                 val color = palette.tiles.getOrElse(config.tiles.indexOf(person)) { palette.foreground }
                 // Somebody without a tile comes with a full name, which gets large letters only with one word on a line.
                 val shown = if (person in config.tiles) person else person.copy(label = person.label.replace(' ', '\n'))
-                TileView(shown, color, palette.onTile, images, Modifier.weight(1 - RED_SHARE).fillMaxWidth())
+                TileView(shown, color, palette.onTile, images, Modifier.weight(1 - BOTTOM_SHARE).fillMaxWidth())
             }
             when (cover) {
-                is Cover.Countdown -> RedText(stringResource(R.string.cancel), Modifier.weight(RED_SHARE))
+                is Cover.Countdown -> RedText(stringResource(R.string.cancel), Modifier.weight(BOTTOM_SHARE))
 
                 // One word on a line gives the largest letters.
-                is Cover.Notice -> RedText(cover.phrase.replace(' ', '\n'), Modifier.weight(RED_SHARE))
+                is Cover.Notice -> RedText(cover.phrase.replace(' ', '\n'), Modifier.weight(BOTTOM_SHARE))
 
-                is Cover.Placed -> Unit
+                else -> Unit
             }
         }
+    }
+}
+
+@Composable
+fun EndInTime(
+    cover: Cover,
+    onTimeUp: (Cover) -> Unit,
+) {
+    val currentOnTimeUp by rememberUpdatedState(onTimeUp)
+    // Never an animation: where the phone has them switched off, it would end at once and call.
+    LaunchedEffect(cover) {
+        delay(cover.millis)
+        currentOnTimeUp(cover)
     }
 }
 
@@ -101,7 +110,7 @@ private fun RedText(
 
 /** A screen reader follows the focus; without it, it would first finish what it was saying about the tile. */
 @Composable
-private fun Modifier.readAtOnce(): Modifier {
+fun Modifier.readAtOnce(): Modifier {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     return focusRequester(focus).focusable()

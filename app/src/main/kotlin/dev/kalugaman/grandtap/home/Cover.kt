@@ -3,9 +3,11 @@ package dev.kalugaman.grandtap.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.config.Tile
 
 private const val MESSAGE_MILLIS = 3_000L
+private const val CHOICE_MILLIS = 60_000L
 
 /** What stands in front of the tiles for a while. No data classes: a second call to the same person has a time of its own. */
 sealed interface Cover {
@@ -29,6 +31,16 @@ sealed interface Cover {
         override val phrase: String = "",
     ) : Cover {
         override val millis = MESSAGE_MILLIS
+    }
+
+    /** Who was missed and when, until the user calls back, closes it or walks away. */
+    class Missed(
+        val call: MissedCall,
+        override val phrase: String,
+        val day: String,
+        val time: String,
+    ) : Cover {
+        override val millis = CHOICE_MILLIS
     }
 
     /** What went wrong with the last tap. */
@@ -58,11 +70,12 @@ class Covers(
         say(cover.phrase)
     }
 
-    /** Takes back a call; what has already happened goes away by itself. */
+    /** Takes back a call, or leaves a missed one as it is; what has already happened goes away by itself. */
     fun cancel() {
-        if (current !is Cover.Countdown) return
+        val left = current
+        if (left !is Cover.Countdown && left !is Cover.Missed) return
         change(null)
-        onCancel()
+        if (left is Cover.Countdown) onCancel() else say("")
     }
 
     /** Takes the cover whose time is up, because the timer of one that is already gone may still go off. */

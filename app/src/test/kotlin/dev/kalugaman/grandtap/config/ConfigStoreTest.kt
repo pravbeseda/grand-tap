@@ -32,6 +32,7 @@ class ConfigStoreTest {
             theme = ThemeChoice.WHITE,
             speechEnabled = false,
             setupDone = true,
+            closedCalls = setOf(1_800_000_000_000),
         )
 
     @Before

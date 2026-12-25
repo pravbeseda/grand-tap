@@ -1,14 +1,16 @@
 package dev.kalugaman.grandtap.call
 
 import android.provider.CallLog.Calls
+import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.config.withTile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 private const val DAY = 24 * 60L
 
-class MissedPersonTest {
+class MissedCallTest {
     private val anna = Tile.Person("Anna Smith", "555 0100")
     private val annaAtWork = Tile.Person("Anna Smith", "555 0102")
     private val boris = Tile.Person("Boris", "555 0101")
@@ -104,6 +106,36 @@ class MissedPersonTest {
         assertEquals(tileOfWork, missed(call("5550102", ago = 5), tiles = listOf(tile, tileOfWork)))
     }
 
+    @Test
+    fun `tells when the call came`() {
+        assertEquals(minutesAgo(5), missedCall(call("5550100", ago = 5), call("5550100", ago = 9))?.date)
+    }
+
+    @Test
+    fun `a closed call stays away, and the one before it follows`() {
+        val both = arrayOf(call("5550100", ago = 6), call("5550101", ago = 5))
+
+        assertEquals(anna, missed(*both, closed = setOf(minutesAgo(5))))
+        assertNull(missed(*both, closed = setOf(minutesAgo(5), minutesAgo(6))))
+    }
+
+    @Test
+    fun `closing settles the earlier calls of the same person, but not a later one`() {
+        val earlier = arrayOf(call("5550102", ago = 9), call("5550100", ago = 5))
+
+        assertNull(missed(*earlier, closed = setOf(minutesAgo(5))))
+        assertEquals(anna, missed(*earlier, call("5550100", ago = 1), closed = setOf(minutesAgo(5))))
+    }
+
+    @Test
+    fun `remembers a closed call for as long as it could be shown`() {
+        val config = LauncherConfig(closedCalls = setOf(minutesAgo(DAY + 1), minutesAgo(DAY)))
+
+        val closed = config.closing(MissedCall(anna, minutesAgo(5)), now = minutesAgo(0)).closedCalls
+
+        assertEquals(setOf(minutesAgo(DAY), minutesAgo(5)), closed)
+    }
+
     private fun call(
         number: String,
         ago: Long,
@@ -114,10 +146,21 @@ class MissedPersonTest {
         vararg calls: LoggedCall,
         tiles: List<Tile.Person> = emptyList(),
         installed: Long = 30 * DAY,
-    ) = missedPerson(calls.toList(), tiles, minutesAgo(installed), minutesAgo(0)) { number ->
-        // Android refuses to look for an empty number.
-        require(number.isNotEmpty()) { "Nobody has an empty number" }
-        contacts[number]
+        closed: Set<Long> = emptySet(),
+    ) = missedCall(*calls, tiles = tiles, installed = installed, closed = closed)?.person
+
+    private fun missedCall(
+        vararg calls: LoggedCall,
+        tiles: List<Tile.Person> = emptyList(),
+        installed: Long = 30 * DAY,
+        closed: Set<Long> = emptySet(),
+    ): MissedCall? {
+        val config = tiles.foldIndexed(LauncherConfig(closedCalls = closed)) { index, config, tile -> config.withTile(index) { tile } }
+        return missedCall(calls.toList(), config, minutesAgo(installed), minutesAgo(0)) { number ->
+            // Android refuses to look for an empty number.
+            require(number.isNotEmpty()) { "Nobody has an empty number" }
+            contacts[number]
+        }
     }
 
     private fun minutesAgo(minutes: Long) = 1_800_000_000_000 - minutes * 60_000
