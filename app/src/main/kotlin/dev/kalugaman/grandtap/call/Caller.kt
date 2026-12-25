@@ -59,7 +59,7 @@ class Caller(
         }
     }
 
-    /** Android 8 and 9 do not tell which numbers these are, so there every number that is short enough counts as one. */
+    /** Android 8 and 9 tell only through a deprecated method, so there every number that is short enough counts as one. */
     private fun isEmergency(number: String): Boolean =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

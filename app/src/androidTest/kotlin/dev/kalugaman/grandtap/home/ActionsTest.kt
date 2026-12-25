@@ -280,6 +280,19 @@ class ActionsTest {
             assertNoCall()
         }
 
+    /** As when the memory runs low: there is no dialog, so whatever covers the countdown is something else. */
+    @Test
+    fun aWindowOnTopCancelsAlsoAfterTheEngineHasGone() =
+        withAnEngineThatCrashesOn("die") { scenario, call ->
+            call()
+            lateinit var dialog: AlertDialog
+            scenario.onActivity { dialog = AlertDialog.Builder(it).setMessage("On top").show() }
+
+            waitFor(tiles)
+            scenario.onActivity { dialog.dismiss() }
+            assertNoCall()
+        }
+
     private fun callsTwiceWhileTheEngineCrashes(name: String) =
         withAnEngineThatCrashesOn(name) { scenario, call ->
             for (number in 1..2) {
@@ -307,8 +320,10 @@ class ActionsTest {
             }
         } finally {
             shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
-            // The next test wants to hear the engine again.
+            // The next test wants to hear the engine again, and a phrase that was said ends the row of crashes.
             while (app.engineWatch.needsRest) Thread.sleep(100)
+            app.speaker.say("well again")
+            speech.waitFor("well again")
         }
     }
 
@@ -397,6 +412,18 @@ class ActionsTest {
             obstacle.deleteRecursively()
         }
     }
+
+    @Test
+    fun aScreenReaderReadsThatAMissedCallWasClosed() =
+        exploringByTouch {
+            onTheMissedCall {
+                Thread.sleep(QUIET_MILLIS)
+                compose.onNode(hasText(text(R.string.close))).performSemanticsAction(SemanticsActions.OnClick)
+
+                waitFor(hasContentDescription(text(R.string.closed)))
+                waitUntil { closedCalls() == setOf(missedAt) }
+            }
+        }
 
     /** Also the way out for somebody who has not understood the question. */
     @Test

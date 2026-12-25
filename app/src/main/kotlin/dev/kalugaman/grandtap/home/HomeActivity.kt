@@ -45,11 +45,8 @@ class HomeActivity : ComponentActivity() {
         Covers(
             taps = taps,
             say = { app.speaker.say(it) },
-            onCancel = {
-                val phrase = getString(R.string.cancelled)
-                // The app is silent then, so the screen reader gets something to read.
-                if (isExploredByTouch()) covers.show(Cover.Notice(phrase)) else app.speaker.say(phrase)
-            },
+            isReadAloud = ::isExploredByTouch,
+            onCancel = { covers.tell(getString(R.string.cancelled)) },
             place = ::place,
         )
 
@@ -175,16 +172,19 @@ class HomeActivity : ComponentActivity() {
     private fun close(call: MissedCall) {
         app.settingsEditor.change { it.closing(call, System.currentTimeMillis()) }
         covers.cancel()
-        app.speaker.say(getString(R.string.closed))
+        covers.tell(getString(R.string.closed))
     }
 
-    private fun place(person: Tile.Person): Cover =
-        when (app.caller.call(person.phoneNumber)) {
+    private fun place(person: Tile.Person): Cover {
+        // The dialog of a crashed engine that would not close: the user could not see the call start.
+        if (!hasWindowFocus()) return Cover.Notice(getString(R.string.cancelled))
+        return when (app.caller.call(person.phoneNumber)) {
             CallResult.PLACED -> Cover.Placed(person)
             CallResult.IN_DIALLER -> Cover.Placed(person, getString(R.string.press_green_button))
             CallResult.BUSY -> Cover.Notice(getString(R.string.phone_busy))
             CallResult.IMPOSSIBLE -> Cover.Notice(getString(R.string.cannot_call))
         }
+    }
 }
 
 private fun Window.hideStatusBar() =

@@ -65,7 +65,8 @@ class Speaker(
     /** Whether the phone can speak to the user at all. Asks the engine, which takes a second or two, and always lets go of it. */
     suspend fun state(): SpeechState =
         withContext(NonCancellable + io) {
-            val (probe, isStarted) = connect()
+            val (probe, status) = connect()
+            val isStarted = status == TextToSpeech.SUCCESS
             try {
                 SpeechState(engine = probe.defaultEngine.takeIf { isStarted }, hasVoice = isStarted && probe.hasVoice())
             } catch (ignored: RuntimeException) {
@@ -82,22 +83,34 @@ class Speaker(
      */
     private suspend fun speak(phrase: String) {
         if (watch.needsRest || !isWanted()) return keep(null)
-        val (fresh, isStarted) = connect()
+        val (fresh, status) = connect()
         keep(fresh)
-        if (!isStarted) return
-        val latest = phrases.tryReceive().getOrNull() ?: phrase
-        if (latest.isNotEmpty() && fresh.hasVoice()) {
-            fresh.setAudioAttributes(AUDIBLE)
-            watch.start(fresh)
-            fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
+        when (status) {
+            TextToSpeech.SUCCESS -> {
+                fresh.sayOnce(phrases.tryReceive().getOrNull() ?: phrase)
+            }
+
+            null -> {
+                // It hangs, or crashes at its start; Android would start it again and again for as long as it is wanted.
+                keep(null)
+                watch.onCrash()
+            }
         }
     }
 
-    /** False when the engine did not start; it may still be on its way. */
-    private suspend fun connect(): Pair<TextToSpeech, Boolean> {
+    private suspend fun TextToSpeech.sayOnce(phrase: String) {
+        if (phrase.isEmpty()) return
+        watch.start(this)
+        if (!hasVoice()) return watch.finish()
+        setAudioAttributes(AUDIBLE)
+        speak(phrase, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
+    }
+
+    /** The answer of the engine, or null when it gave none in time. */
+    private suspend fun connect(): Pair<TextToSpeech, Int?> {
         val started = CompletableDeferred<Int>()
         val fresh = TextToSpeech(context) { started.complete(it) }
-        return fresh to (withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() } == TextToSpeech.SUCCESS)
+        return fresh to withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
     }
 
     private suspend fun isWanted() = isEnabled() && !context.isExploredByTouch()

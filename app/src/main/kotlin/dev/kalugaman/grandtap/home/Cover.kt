@@ -58,6 +58,7 @@ sealed interface Cover {
 class Covers(
     private val taps: TapFilter,
     private val say: (String) -> Unit,
+    private val isReadAloud: () -> Boolean,
     private val onCancel: () -> Unit,
     private val place: (Tile.Person) -> Cover,
 ) {
@@ -69,6 +70,9 @@ class Covers(
         change(cover)
         say(cover.phrase)
     }
+
+    /** A screen reader keeps the app itself silent, so it gets something to read. */
+    fun tell(phrase: String) = if (isReadAloud()) show(Cover.Notice(phrase)) else say(phrase)
 
     /** Takes back a call, or leaves a missed one as it is; what has already happened goes away by itself. */
     fun cancel() {
