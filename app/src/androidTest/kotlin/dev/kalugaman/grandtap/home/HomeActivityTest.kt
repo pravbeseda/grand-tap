@@ -11,6 +11,7 @@ import android.text.format.DateFormat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -27,8 +28,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.isShown
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
+import dev.kalugaman.grandtap.waitInRealTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -169,16 +172,18 @@ class HomeActivityTest {
     @Test
     fun aTremblingTapOnAnEmptyTileOpensSettingsOnce() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
-            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(add).fetchSemanticsNodes().size == 6 }
-            Thread.sleep(QUIET_MILLIS)
-
-            compose.onAllNodesWithContentDescription(add)[0].performTouchInput {
-                click()
-                advanceEventTime(120)
-                click()
+            // Not after a fixed time: a phone that turns shows the screen twice, and each time the first second ignores taps.
+            waitInRealTime {
+                if (compose.isShown(hasContentDescription(add))) {
+                    compose.onAllNodesWithContentDescription(add)[0].performTouchInput {
+                        click()
+                        advanceEventTime(120)
+                        click()
+                    }
+                }
+                compose.waitForIdle()
+                compose.isShown(hasText(context.getString(R.string.choose_app)))
             }
-
-            waitForText(R.string.choose_app)
             Thread.sleep(OPENING)
             shell("input keyevent KEYCODE_BACK")
             waitForText(R.string.finish_setup)
