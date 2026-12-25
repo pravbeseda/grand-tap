@@ -73,6 +73,7 @@ class Speaker(
                 val isUseful = status == TextToSpeech.SUCCESS && probe.isLanguageAvailable(textLanguage) != TextToSpeech.LANG_NOT_SUPPORTED
                 val hasVoice = isUseful && probe.hasVoice()
                 if (hasVoice) watch.onRecovery()
+                if (status == null) watch.onCrash()
                 SpeechState(engine = probe.defaultEngine.takeIf { isUseful }, hasVoice)
             } catch (ignored: RuntimeException) {
                 // Whatever a broken engine throws.

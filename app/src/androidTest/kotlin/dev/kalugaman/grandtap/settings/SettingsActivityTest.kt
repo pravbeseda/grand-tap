@@ -114,7 +114,7 @@ class SettingsActivityTest {
                 InstrumentationRegistry.getInstrumentation().removeMonitor(monitor)
             }
 
-            assertEquals(voicePages(speech.engine).map { it.action }, asked.map { it.action })
+            assertEquals(listOf("android.speech.tts.engine.INSTALL_TTS_DATA", "com.android.settings.TTS_SETTINGS"), asked.map { it.action })
             val inATaskOfItsOwn = asked.filter { it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 }
             assertEquals("Back would lead to where Android's settings were left", emptyList<Intent>(), inATaskOfItsOwn)
         }

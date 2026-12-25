@@ -36,7 +36,7 @@ fun Context.phoneState() =
         isHome = isHome(),
     )
 
-/** Since Android 11 the app does not see the other home screens, so only older versions are asked which one opens. */
+/** Only older versions are asked which home screen opens: since Android 11 the app does not even see the others. */
 private fun Context.isHome(): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)

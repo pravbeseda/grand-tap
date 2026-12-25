@@ -227,6 +227,19 @@ class SpeakerTest {
         speech.waitFor("Anna")
     }
 
+    /** The next phrase would only bring it down again. */
+    @Test
+    fun anEngineThatDoesNotStartForTheHelperIsLeftAloneToo() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("refuse")
+        speech.waitFor("refuse")
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker))
+
+        assertEquals(true, watch.needsRest)
+    }
+
     private fun stateOf(speaker: Speaker) = runBlocking { speaker.state() }
 
     private fun speaksAfter(breaking: String) {
