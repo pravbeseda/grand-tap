@@ -16,13 +16,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Longer than the two minutes in which a second crash of the same app brings up a dialog of Android. */
 private const val REST_MILLIS = 3 * 60 * 1_000L
+
+/** A day. An engine that crashes every time would otherwise cost a call every few minutes. */
+private const val LONGER_REST = 24 * 20
 private const val CONNECT_MILLIS = 1_000L
+
+/** The dialog comes about a tenth of a second after the crash. */
+private const val DIALOG_MILLIS = 1_000L
 
 /** The constant is deprecated, because Android 12 and newer refuse it; it is sent only on Android 8. */
 private const val CLOSE_SYSTEM_DIALOGS = "android.intent.action.CLOSE_SYSTEM_DIALOGS"
 
 /**
- * Notices a speech engine that crashes in the middle of a phrase, which Android does not tell the app. Its dialog about the crash
+ * Notices a speech engine that crashes before the end of a phrase, which Android does not tell the app. Its dialog about the crash
  * covers the home screen and would take back the call that is being announced, so the engine must not crash a second time.
  */
 class EngineWatch(
@@ -34,9 +40,14 @@ class EngineWatch(
     private var isBound = false
 
     /** An idle engine may also be stopped for an update, which is no crash. */
-    @Volatile private var isSpeaking = false
+    @Volatile private var isBusy = false
 
     @Volatile private var crashedAt: Long? = null
+
+    /** In a row, without a phrase that was said in between. */
+    @Volatile private var crashes = 0
+
+    @Volatile private var isDialogDue = false
 
     private val connection =
         object : ServiceConnection {
@@ -48,7 +59,9 @@ class EngineWatch(
             }
 
             override fun onServiceDisconnected(name: ComponentName) {
-                if (isSpeaking) crashedAt = SystemClock.elapsedRealtime()
+                if (!isBusy) return
+                onCrash()
+                isDialogDue = true
             }
         }
 
@@ -57,32 +70,48 @@ class EngineWatch(
             override fun onStart(utteranceId: String) = Unit
 
             override fun onDone(utteranceId: String) {
-                isSpeaking = false
+                isBusy = false
+                crashes = 0
             }
 
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String) = onDone(utteranceId)
+            override fun onError(utteranceId: String) = finish()
         }
 
     val needsRest: Boolean
-        get() = crashedAt?.let { SystemClock.elapsedRealtime() - it < restMillis } == true
+        get() {
+            val rest = if (crashes > 1) restMillis * LONGER_REST else restMillis
+            return crashedAt?.let { SystemClock.elapsedRealtime() - it < rest } == true
+        }
 
-    /** Comes right before a phrase. A crash that is faster than the connection would go unnoticed, so it waits for that. */
+    /** Comes before the first question to the engine. A crash that is faster than the connection would go unnoticed, so it waits. */
     suspend fun start(engine: TextToSpeech) {
         val name = engine.defaultEngine ?: return
         engine.setOnUtteranceProgressListener(phraseEnd)
+        isBusy = true
         isBound = true
         context.bindService(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE).setPackage(name), connection, 0)
         withTimeoutOrNull(CONNECT_MILLIS) { service.first { it != null } }
-        isSpeaking = true
+    }
+
+    /** Whatever happens to the engine from now on does not matter to the user. */
+    fun finish() {
+        isBusy = false
     }
 
     fun stop() {
-        isSpeaking = false
+        finish()
         service.value = null
         if (!isBound) return
         isBound = false
         context.unbindService(connection)
+    }
+
+    /** Also when the engine does not even start. */
+    fun onCrash() {
+        finish()
+        crashes += 1
+        crashedAt = SystemClock.elapsedRealtime()
     }
 
     /**
@@ -90,16 +119,20 @@ class EngineWatch(
      * has just covered the screen; the dialog is then on its way out.
      */
     fun closeCrashDialog(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P || !hasCrashed()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P || !hasJustCrashed()) return false
+        if (isBusy) onCrash()
         // Whatever covers the screen next is something else.
-        service.value = null
+        isDialogDue = false
         context.sendBroadcast(Intent(CLOSE_SYSTEM_DIALOGS))
         return true
     }
 
-    /** After an exception the engine lives on until the dialog is closed; after any other crash it is dead. */
-    private fun hasCrashed(): Boolean {
+    /** After an exception the engine lives on until the dialog is closed; after any other crash it is dead, and the news may be late. */
+    private fun hasJustCrashed(): Boolean {
         val failures = context.getSystemService(ActivityManager::class.java).processesInErrorState.orEmpty()
-        return failures.any { it.condition == ActivityManager.ProcessErrorStateInfo.CRASHED } || service.value?.pingBinder() == false
+        val sinceCrash = SystemClock.elapsedRealtime() - (crashedAt ?: 0)
+        return failures.any { it.condition == ActivityManager.ProcessErrorStateInfo.CRASHED } ||
+            (isBusy && service.value?.pingBinder() == false) ||
+            (isDialogDue && sinceCrash < DIALOG_MILLIS)
     }
 }

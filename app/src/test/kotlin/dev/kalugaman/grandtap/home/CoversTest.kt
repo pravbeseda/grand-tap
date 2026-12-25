@@ -15,11 +15,13 @@ class CoversTest {
     private var now = 0L
     private val taps = TapFilter { now }
     private val log = mutableListOf<String>()
+    private var isReadAloud = false
     private var afterTheCall: Cover = Cover.Placed(anna)
     private val covers =
         Covers(
             taps = taps,
             say = { log += "say '$it'" },
+            isReadAloud = { isReadAloud },
             onCancel = { log += "cancelled" },
             place = { person ->
                 log += "call ${person.phoneNumber}"
@@ -126,6 +128,18 @@ class CoversTest {
         assertNull(covers.current)
         assertEquals(60_000L, missed.millis)
         assertEquals(listOf("say 'Missed call: Anna'"), log)
+    }
+
+    @Test
+    fun `tells by voice, or on the screen where a screen reader keeps the app silent`() {
+        covers.tell("Closed")
+        assertNull(covers.current)
+
+        isReadAloud = true
+        covers.tell("Closed")
+
+        assertEquals("Closed", covers.current?.phrase)
+        assertEquals(listOf("say 'Closed'", "say 'Closed'"), log)
     }
 
     private fun countDown(person: Tile.Person) = Cover.Countdown(person, "Calling: ${person.label}", 3_000).also(covers::show)

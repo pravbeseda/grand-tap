@@ -60,10 +60,10 @@ Chosen as defaults, open to correction:
 ### Call countdown
 
 - Full screen: photo, name, and a "Cancel" target that covers the whole screen.
-- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled". With TalkBack on, the app is silent, so "Cancelled" is shown for 3 seconds and TalkBack reads it.
-- Leaving the screen, pulling down the notification shade, locking the phone or pressing Back cancels. A call never starts from the background.
+- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled". With TalkBack on, the app is silent, so "Cancelled" is shown for 3 seconds and TalkBack reads it; the same goes for "Closed" after a missed call.
+- Leaving the screen, pulling down the notification shade, locking the phone or pressing Back cancels. A call never starts from the background or behind another window.
 - Once the call is placed, the name stays on the screen without "Cancel" until the phone shows the call, for 3 seconds at most: the tiles would look like a cancelled call.
-- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler. Android 8 and 9 do not tell which numbers these are, so there every number of up to three digits opens it, also outside a call.
+- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler. Android 8 and 9 tell which numbers these are only through a deprecated method, so there every number of up to three digits opens it, also outside a call.
 - With TalkBack on, the countdown lasts at least 10 seconds, or as long as `getRecommendedTimeoutMillis` advises (API 29+).
 - Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`). The app then says "Press the green button". When there is nothing to call with, "Cannot call" is shown and spoken for 3 seconds.
 
@@ -72,7 +72,8 @@ Chosen as defaults, open to correction:
 - Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»; "Opening: Radio", «Открываю: Радио»), because Russian names would otherwise need the right grammatical case.
 - Speech never delays or blocks an action. With no engine or no voice for the language, the app is silent.
 - Only a voice stored on the phone is used, so that no name is sent to a server.
-- A broken speech engine costs the phrase, never the home screen or a call. An engine that crashed in the middle of a phrase is left alone for 3 minutes, because a second crash within two minutes brings up a dialog of Android that covers the home screen. Android 8 shows it at the first crash; there the app closes it, and the countdown goes on.
+- A broken speech engine costs the phrase, never the home screen or a call. An engine that crashed before the end of a phrase, or did not start within 10 seconds, is left alone for 3 minutes, because a second crash within two minutes brings up a dialog of Android that covers the home screen. After a second failure in a row it is left alone for a day. Android 8 shows the dialog at the first crash; there the app closes it, and the countdown goes on.
+- Known limits on Android 8: the dialog of an engine that crashes in native code at its very start is not recognised and cancels a call, at most once per rest; and the dialog stays when another app is already in front, until the Home button is pressed.
 - Any voice of the language that is on the phone will do: British English where the American voice is only offered for download.
 - On the home screen the volume keys change how loud the app speaks, never the ringer.
 - With TalkBack on, the app's own speech is off so that phrases are not spoken twice.

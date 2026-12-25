@@ -63,13 +63,25 @@ class Speaker(
         val fresh = TextToSpeech(context) { started.complete(it) }
         val status = withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
         keep(fresh)
-        if (status != TextToSpeech.SUCCESS) return
-        val latest = phrases.tryReceive().getOrNull() ?: phrase
-        if (latest.isNotEmpty() && fresh.hasVoice()) {
-            fresh.setAudioAttributes(AUDIBLE)
-            watch.start(fresh)
-            fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
+        when (status) {
+            TextToSpeech.SUCCESS -> {
+                fresh.sayOnce(phrases.tryReceive().getOrNull() ?: phrase)
+            }
+
+            null -> {
+                // It hangs, or crashes at its start; Android would start it again and again for as long as it is wanted.
+                keep(null)
+                watch.onCrash()
+            }
         }
+    }
+
+    private suspend fun TextToSpeech.sayOnce(phrase: String) {
+        if (phrase.isEmpty()) return
+        watch.start(this)
+        if (!hasVoice()) return watch.finish()
+        setAudioAttributes(AUDIBLE)
+        speak(phrase, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
     }
 
     private suspend fun isWanted() = isEnabled() && !context.isExploredByTouch()
