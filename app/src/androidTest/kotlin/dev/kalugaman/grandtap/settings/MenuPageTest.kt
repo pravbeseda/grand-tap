@@ -2,10 +2,14 @@ package dev.kalugaman.grandtap.settings
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.Locales
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -48,6 +52,20 @@ class MenuPageTest {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(row))
             compose.onNodeWithText(row).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aScreenReaderCallsASwitchASwitch() {
+        show(fontScale = 1f)
+
+        compose.onNodeWithText("Говорить вслух").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+    }
+
+    @Test
+    fun aScreenReaderSaysWhichPageHasOpened() {
+        show(fontScale = 1f)
+
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Настройки")).assertExists()
     }
 
     private fun show(fontScale: Float) {

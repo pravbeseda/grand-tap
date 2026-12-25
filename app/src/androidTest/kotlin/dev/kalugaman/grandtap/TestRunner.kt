@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.runner.AndroidJUnitRunner
 import dev.kalugaman.grandtap.call.MissedCall
+import dev.kalugaman.grandtap.speech.EngineWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class TestRunner : AndroidJUnitRunner() {
@@ -17,4 +18,7 @@ class TestRunner : AndroidJUnitRunner() {
 /** Never looks into the call log of the phone: a test says who was missed. */
 class TestApp : GrandTapApp() {
     override val missedCall = MutableStateFlow<MissedCall?>(null)
+
+    /** Long enough for the next call of a test, and short enough to wait for at its end. */
+    override val engineWatch by lazy { EngineWatch(this, restMillis = 20_000) }
 }

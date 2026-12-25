@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.telecom.TelecomManager
+import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
 import android.view.accessibility.AccessibilityManager
 import dev.kalugaman.grandtap.home.tryToStart
@@ -12,8 +13,7 @@ import dev.kalugaman.grandtap.home.tryToStart
 private const val COUNTDOWN_MILLIS = 3_000
 private const val SCREEN_READER_COUNTDOWN_MILLIS = 10_000
 
-/** The same on every mobile network. */
-private val WORLDWIDE_EMERGENCY_NUMBERS = setOf("112", "911")
+private const val EMERGENCY_NUMBER_DIGITS = 3
 
 enum class CallResult {
     PLACED,
@@ -59,13 +59,13 @@ class Caller(
         }
     }
 
-    /** Android 8 and 9 do not tell which numbers these are, but open the dialler for the local ones on their own. */
+    /** Android 8 and 9 do not tell which numbers these are, so there every number that is short enough counts as one. */
     private fun isEmergency(number: String): Boolean =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 context.getSystemService(TelephonyManager::class.java).isEmergencyNumber(number)
             } else {
-                number.filter(Char::isDigit) in WORLDWIDE_EMERGENCY_NUMBERS
+                PhoneNumberUtils.stripSeparators(number).let { it.length in 1..EMERGENCY_NUMBER_DIGITS && it.all(Char::isDigit) }
             }
         } catch (ignored: IllegalStateException) {
             false

@@ -32,6 +32,11 @@ class TileImagesTest {
     }
 
     @Test
+    fun keepsAnIconWhenAnUpdateRenamedTheActivity() {
+        assertNotNull(load(Tile.App("Any", context.packageName, "renamed.by.an.Update")))
+    }
+
+    @Test
     fun hasNoIconForARemovedApp() {
         assertNull(load(Tile.App("Gone", "com.example.gone", "com.example.gone.Main")))
     }

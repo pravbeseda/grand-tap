@@ -44,7 +44,7 @@ Chosen as defaults, open to correction:
 
 ### Header
 
-- Tapping the clock speaks the time, the battery level and who was missed. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call hides it.
+- Tapping the clock speaks the time, the battery level and who was missed. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call or the warning hides it.
 - The battery icon stands upright: a lying one takes the width that a long weekday needs.
 - At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
@@ -60,10 +60,10 @@ Chosen as defaults, open to correction:
 ### Call countdown
 
 - Full screen: photo, name, and a "Cancel" target that covers the whole screen.
-- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled".
+- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled". With TalkBack on, the app is silent, so "Cancelled" is shown for 3 seconds and TalkBack reads it.
 - Leaving the screen, pulling down the notification shade, locking the phone or pressing Back cancels. A call never starts from the background.
 - Once the call is placed, the name stays on the screen without "Cancel" until the phone shows the call, for 3 seconds at most: the tiles would look like a cancelled call.
-- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler; Android 8 and 9 let the app recognise only 112 and 911 as such.
+- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler. Android 8 and 9 do not tell which numbers these are, so there every number of up to three digits opens it, also outside a call.
 - With TalkBack on, the countdown lasts at least 10 seconds, or as long as `getRecommendedTimeoutMillis` advises (API 29+).
 - Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`). The app then says "Press the green button". When there is nothing to call with, "Cannot call" is shown and spoken for 3 seconds.
 
@@ -72,7 +72,9 @@ Chosen as defaults, open to correction:
 - Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»; "Opening: Radio", «Открываю: Радио»), because Russian names would otherwise need the right grammatical case.
 - Speech never delays or blocks an action. With no engine or no voice for the language, the app is silent.
 - Only a voice stored on the phone is used, so that no name is sent to a server.
-- A broken speech engine costs the phrase, never the home screen.
+- A broken speech engine costs the phrase, never the home screen or a call. An engine that crashed in the middle of a phrase is left alone for 3 minutes, because a second crash within two minutes brings up a dialog of Android that covers the home screen. Android 8 shows it at the first crash; there the app closes it, and the countdown goes on.
+- Any voice of the language that is on the phone will do: British English where the American voice is only offered for download.
+- On the home screen the volume keys change how loud the app speaks, never the ringer.
 - With TalkBack on, the app's own speech is off so that phrases are not spoken twice.
 
 ### Settings
@@ -150,7 +152,7 @@ Each step is one pull request. They are sequential.
 7. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
 
-If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens.
+If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens and keeps an icon. The pictures are loaded again at every return to the home screen, so an app that was installed again gets its icon back.
 
 ## Quality Control
 
@@ -191,26 +193,26 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `home/Buzz.kt` | Vibration |
 | `call/Caller.kt` | Length of the countdown, placing the call |
 | `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |
-| `speech/Speaker.kt`, `speech/SpeechFailures.kt` | Wrapper around `TextToSpeech`; keeps a broken engine from ending the app |
+| `speech/Speaker.kt`, `speech/SpeechFailures.kt`, `speech/EngineWatch.kt` | Wrapper around `TextToSpeech`; keep a broken engine from ending the app and from cancelling a call |
 | `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
 | `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
 | `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
 | `settings/SettingsEditor.kt`, `settings/PickedContacts.kt`, `settings/PhotoFiles.kt` | Saving changes in order; a contact as a tile; photo copies |
-| `ui/Palette.kt`, `ui/BigText.kt` | Colours of both themes; text that fills its space |
+| `ui/Palette.kt`, `ui/BigText.kt`, `ui/ReadOnReturn.kt` | Colours of both themes; text that fills its space; what may have changed while another screen was in front |
 
 ## Testing Plan
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
 - **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
-- **Compose UI:** six tiles render; double tap acts once; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call; settings open only after the hold and the correct digits.
+- **Compose UI:** six tiles render; double tap acts once; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only after the hold and the correct digits.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.
 
 ## Risks
 
 - **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 7. Source: https://developer.android.com/developer-verification
-- **Call log access for APKs installed outside a store** works on an Android 17 emulator, with the APK opened from the Files app: the usual question appears. A phone maker or an installer may still refuse it, so check it on the real phone. Without access the header simply shows no missed calls.
+- **Call log access for APKs installed outside a store** works on an Android 17 emulator, with the APK opened from the Files app: the usual question appears. It also works on a Samsung phone with Android 17, installed over ADB. Another phone maker or installer may still refuse it. Without access the header simply shows no missed calls.
 - **Google Play** restricts call log access to default phone and assistant apps, so a Play version would have to drop missed calls or come after the dialler below.
 - **The notification shade** can still be pulled down. Blocking it needs kiosk mode, which was rejected as too hard to install.
 

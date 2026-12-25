@@ -3,6 +3,7 @@ package dev.kalugaman.grandtap.speech
 import android.content.Context
 import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.view.accessibility.AccessibilityManager
 import dev.kalugaman.grandtap.R
 import kotlinx.coroutines.CompletableDeferred
@@ -18,12 +19,16 @@ import java.util.Locale
 
 private const val ENGINE_START_MILLIS = 10_000L
 
+/** With TalkBack on, TalkBack does the talking, and the app itself is silent. */
+fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+
 /**
  * Says short phrases with the speech engine of the phone; silent when there is none, or no voice on the phone itself for the
  * language of the texts. It works off the main thread, because every call to an engine waits for it, and an engine can hang.
  */
 class Speaker(
     private val context: Context,
+    private val watch: EngineWatch,
     scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
     private val isEnabled: suspend () -> Boolean,
 ) {
@@ -53,7 +58,7 @@ class Speaker(
      * choice of another one.
      */
     private suspend fun speak(phrase: String) {
-        if (!isWanted()) return keep(null)
+        if (watch.needsRest || !isWanted()) return keep(null)
         val started = CompletableDeferred<Int>()
         val fresh = TextToSpeech(context) { started.complete(it) }
         val status = withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
@@ -62,30 +67,39 @@ class Speaker(
         val latest = phrases.tryReceive().getOrNull() ?: phrase
         if (latest.isNotEmpty() && fresh.hasVoice()) {
             fresh.setAudioAttributes(AUDIBLE)
-            fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, null)
+            watch.start(fresh)
+            fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
         }
     }
 
-    /** With TalkBack on, TalkBack does the talking. */
-    private suspend fun isWanted() = isEnabled() && !context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+    private suspend fun isWanted() = isEnabled() && !context.isExploredByTouch()
 
     /** The last connection keeps the engine running until the next phrase. Closing it ends the phrase that is being said. */
     private fun keep(next: TextToSpeech?) {
         val last = engine
         engine = next
+        watch.stop()
         last?.shutdown()
     }
 
-    /** Google's engine claims a language whose voice is not on the phone, and then sends the phrase to its server. */
+    /** The engine may prefer a voice that is not on the phone, such as the American one where only the British one is. */
     private fun TextToSpeech.hasVoice(): Boolean {
         val language = Locale.forLanguageTag(context.getString(R.string.speech_language))
-        val chosen = if (setLanguage(language) < TextToSpeech.LANG_AVAILABLE) null else voice
-        return chosen != null &&
-            !chosen.isNetworkConnectionRequired &&
-            chosen.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+        if (setLanguage(language) < TextToSpeech.LANG_AVAILABLE) return false
+        return voice?.isOnPhone() == true ||
+            voices.orEmpty().any {
+                it.isOnPhone() && it.locale.isO3Language == language.isO3Language && setVoice(it) == TextToSpeech.SUCCESS
+            }
     }
 
+    /** Google's engine claims a language whose voice is not on the phone, and then sends the phrase to its server. */
+    private fun Voice.isOnPhone() =
+        !isNetworkConnectionRequired && features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+
     private companion object {
+        /** An engine reports the end only of a phrase that has a name. */
+        const val PHRASE = "phrase"
+
         /** As loud as media, but not muted by "do not disturb". */
         val AUDIBLE: AudioAttributes =
             AudioAttributes

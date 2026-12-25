@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Window
@@ -29,6 +30,7 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
+import dev.kalugaman.grandtap.speech.isExploredByTouch
 import dev.kalugaman.grandtap.ui.palette
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -39,17 +41,23 @@ class HomeActivity : ComponentActivity() {
     private val taps = TapFilter()
 
     /** Kept only here: an activity that is created anew must not go on with a call. */
-    private val covers =
+    private val covers: Covers =
         Covers(
             taps = taps,
             say = { app.speaker.say(it) },
-            onCancel = { app.speaker.say(getString(R.string.cancelled)) },
+            onCancel = {
+                val phrase = getString(R.string.cancelled)
+                // The app is silent then, so the screen reader gets something to read.
+                if (isExploredByTouch()) covers.show(Cover.Notice(phrase)) else app.speaker.say(phrase)
+            },
             place = ::place,
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The keys change how loud the app speaks. On Android 8 they would turn down the ringer, and the user would miss calls.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // There is nowhere to go back to from the home screen.
         onBackPressedDispatcher.addCallback(this) { covers.cancel() }
         setContent {
@@ -79,7 +87,10 @@ class HomeActivity : ComponentActivity() {
     // takes the focus, so hiding it once is not enough.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) window.hideStatusBar() else covers.cancel()
+        when {
+            hasFocus -> window.hideStatusBar()
+            !app.engineWatch.closeCrashDialog() -> covers.cancel()
+        }
     }
 
     @Composable

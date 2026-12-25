@@ -38,6 +38,16 @@ class SpeakerTest {
         assertSilent(speaker(language = "ru"))
     }
 
+    /** The one that the engine prefers is only offered; the British one is on the phone. */
+    @Test
+    fun takesAnyVoiceOfTheLanguageThatIsOnThePhone() {
+        speech.offerForDownload("eng")
+
+        speaker().say("Anna")
+
+        speech.waitFor("Anna")
+    }
+
     @Test
     fun staysSilentWhenSwitchedOff() = assertSilent(speaker { false })
 
@@ -66,6 +76,31 @@ class SpeakerTest {
 
     @Test
     fun speaksAgainAfterTheEngineDied() = speaksAfter("die")
+
+    /** A second crash within two minutes would put a dialog of Android over the home screen. */
+    @Test
+    fun leavesAnEngineAloneThatHasJustCrashed() {
+        val speaker = speaker(EngineWatch(context))
+        speaker.say("die")
+        Thread.sleep(SILENCE)
+
+        assertSilent(speaker)
+    }
+
+    /** An idle engine is also stopped for an update. */
+    @Test
+    fun doesNotTakeTheEndOfAnIdleEngineForACrash() {
+        val speaker = speaker(EngineWatch(context))
+        speaker.say("one")
+        speech.waitFor("one")
+        Thread.sleep(SILENCE)
+        speech.stopEngine()
+        Thread.sleep(SILENCE)
+
+        speaker.say("two")
+
+        speech.waitFor("two")
+    }
 
     /** Android asks the engine on a thread of its own, where the answer would end the app. */
     @Test
@@ -128,11 +163,12 @@ class SpeakerTest {
     }
 
     private fun speaker(
+        watch: EngineWatch = EngineWatch(context, restMillis = 0),
         language: String = "en",
         isEnabled: suspend () -> Boolean = { true },
     ): Speaker {
         val phone = Configuration().apply { setLocales(LocaleList.forLanguageTags(language)) }
-        return Speaker(context.createConfigurationContext(phone), isEnabled = isEnabled)
+        return Speaker(context.createConfigurationContext(phone), watch, isEnabled = isEnabled)
     }
 
     private companion object {
