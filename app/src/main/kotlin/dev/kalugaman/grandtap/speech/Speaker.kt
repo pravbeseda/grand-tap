@@ -1,0 +1,97 @@
+package dev.kalugaman.grandtap.speech
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.speech.tts.TextToSpeech
+import android.view.accessibility.AccessibilityManager
+import dev.kalugaman.grandtap.R
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.retry
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
+
+private const val ENGINE_START_MILLIS = 10_000L
+
+/**
+ * Says short phrases with the speech engine of the phone; silent when there is none, or no voice on the phone itself for the
+ * language of the texts. It works off the main thread, because every call to an engine waits for it, and an engine can hang.
+ */
+class Speaker(
+    private val context: Context,
+    scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val isEnabled: suspend () -> Boolean,
+) {
+    /** Only the latest phrase is worth saying, also when the engine is still starting. */
+    private val phrases = Channel<String>(Channel.CONFLATED)
+    private var engine: TextToSpeech? = null
+
+    init {
+        // The exceptions of an engine are thrown here as well. They cost the phrase, never the home screen.
+        phrases
+            .receiveAsFlow()
+            .onEach(::speak)
+            .retry()
+            .launchIn(scope)
+    }
+
+    /** Replaces the phrase that is being said. */
+    fun say(phrase: String) {
+        phrases.trySend(phrase)
+    }
+
+    /** Silence, with the engine started, so that the next phrase is heard at once. */
+    fun hush() = say("")
+
+    /**
+     * Connects anew for every phrase: a connection does not survive an update or a crash of the engine, and does not follow the
+     * choice of another one.
+     */
+    private suspend fun speak(phrase: String) {
+        if (!isWanted()) return keep(null)
+        val started = CompletableDeferred<Int>()
+        val fresh = TextToSpeech(context) { started.complete(it) }
+        val status = withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
+        keep(fresh)
+        if (status != TextToSpeech.SUCCESS) return
+        val latest = phrases.tryReceive().getOrNull() ?: phrase
+        if (latest.isNotEmpty() && fresh.hasVoice()) {
+            fresh.setAudioAttributes(AUDIBLE)
+            fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, null)
+        }
+    }
+
+    /** With TalkBack on, TalkBack does the talking. */
+    private suspend fun isWanted() = isEnabled() && !context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+
+    /** The last connection keeps the engine running until the next phrase. Closing it ends the phrase that is being said. */
+    private fun keep(next: TextToSpeech?) {
+        val last = engine
+        engine = next
+        last?.shutdown()
+    }
+
+    /** Google's engine claims a language whose voice is not on the phone, and then sends the phrase to its server. */
+    private fun TextToSpeech.hasVoice(): Boolean {
+        val language = Locale.forLanguageTag(context.getString(R.string.speech_language))
+        val chosen = if (setLanguage(language) < TextToSpeech.LANG_AVAILABLE) null else voice
+        return chosen != null &&
+            !chosen.isNetworkConnectionRequired &&
+            chosen.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+    }
+
+    private companion object {
+        /** As loud as media, but not muted by "do not disturb". */
+        val AUDIBLE: AudioAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+    }
+}

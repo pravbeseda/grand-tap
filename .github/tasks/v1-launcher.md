@@ -26,7 +26,7 @@ Agreed with the owner:
 Chosen as defaults, open to correction:
 
 - Name `Grand Tap`, `applicationId` `dev.kalugaman.grandtap` (cannot change after the first release), MIT licence.
-- Android 8+ (`minSdk 26`), phones only, the home screen in portrait only. Interface in English and Russian.
+- Android 8+ (`minSdk 26`), phones only, the home screen in portrait only. Interface in English and Russian: the first of the phone's languages that the app knows, otherwise English.
 - The black theme is the default.
 - Kotlin, Jetpack Compose, a single `:app` module. No Google Play Services, analytics or network permission.
 
@@ -39,12 +39,12 @@ Chosen as defaults, open to correction:
 - A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
-- A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
+- A long press on a tile is a tap like any other, because slow fingers stay longer; it never edits the tile. Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
 - Before setup is finished, empty tiles show a "+" that opens the tile page without the digits. Afterwards they are blank and inert.
 
 ### Header
 
-- Tapping the clock speaks the time and the battery level.
+- Tapping the clock speaks the time and the battery level. A screen reader is offered only the hold, because it reads both by itself.
 - The battery icon stands upright: a lying one takes the width that a long weekday needs.
 - At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
@@ -55,15 +55,19 @@ Chosen as defaults, open to correction:
 ### Call countdown
 
 - Full screen: photo, name, and a "Cancel" target that covers the whole screen.
-- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that.
-- Leaving the screen, locking the phone or pressing Back cancels. A call never starts from the background.
-- With TalkBack on, the countdown is extended through `getRecommendedTimeoutMillis` (API 29+; a fixed 10 seconds below that).
-- Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`).
+- Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled".
+- Leaving the screen, pulling down the notification shade, locking the phone or pressing Back cancels. A call never starts from the background.
+- Once the call is placed, the name stays on the screen without "Cancel" until the phone shows the call, for 3 seconds at most: the tiles would look like a cancelled call.
+- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler; Android 8 and 9 let the app recognise only 112 and 911 as such.
+- With TalkBack on, the countdown lasts at least 10 seconds, or as long as `getRecommendedTimeoutMillis` advises (API 29+).
+- Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`). The app then says "Press the green button". When there is nothing to call with, "Cannot call" is shown and spoken for 3 seconds.
 
 ### Speech
 
-- Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»), because Russian names would otherwise need the right grammatical case.
+- Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»; "Opening: Radio", «Открываю: Радио»), because Russian names would otherwise need the right grammatical case.
 - Speech never delays or blocks an action. With no engine or no voice for the language, the app is silent.
+- Only a voice stored on the phone is used, so that no name is sent to a server.
+- A broken speech engine costs the phrase, never the home screen.
 - With TalkBack on, the app's own speech is off so that phrases are not spoken twice.
 
 ### Settings
@@ -73,9 +77,9 @@ Chosen as defaults, open to correction:
 - The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
 - Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
-- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS` is asked for first, for the photo alone, and the list opens whatever the answer.
+- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
 - Opening an app from the list closes the settings, so Back from it leads home.
-- Settings close when the phone falls asleep, also under the contact list or Android settings, and the phone wakes up on the home screen. Android 8 stays in Android settings, one Back away from it.
+- Settings close when the phone falls asleep, also under the contact list or Android settings, and the phone wakes up on the home screen. Android settings may stay on top, one Back away from it: always on Android 8, and on newer versions while Grand Tap is not the default launcher.
 
 ## Data and Interfaces
 
@@ -105,6 +109,7 @@ data class LauncherConfig(
 | Permission | Why | If denied |
 |---|---|---|
 | `CALL_PHONE` | Call in one tap | The dialler opens with the number |
+| `READ_PHONE_STATE` | No second call while the phone rings or is in a call. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number |
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |
@@ -139,7 +144,7 @@ Each step is one pull request. They are sequential.
 7. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
 
-If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds.
+If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens.
 
 ## Quality Control
 
@@ -174,11 +179,13 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
 | `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileGrid.kt`, `home/TileView.kt` | Home screen; the menu shows the same grid |
 | `home/HeaderState.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, which taps count |
-| `home/Hold.kt` | The 5 second hold on the clock |
+| `home/Hold.kt` | The tap and the 5 second hold on the clock |
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
-| `call/CallCountdown.kt`, `call/CallScreen.kt`, `call/Caller.kt` | Countdown logic, screen, placing the call |
+| `home/Cover.kt`, `home/CoverScreen.kt` | The call countdown and the notices: logic, screen |
+| `home/Buzz.kt` | Vibration |
+| `call/Caller.kt` | Length of the countdown, placing the call |
 | `call/MissedCalls.kt` | Reads the call log; a pure function picks the call to show |
-| `speech/Speaker.kt` | Wrapper around `TextToSpeech` |
+| `speech/Speaker.kt`, `speech/SpeechFailures.kt` | Wrapper around `TextToSpeech`; keeps a broken engine from ending the app |
 | `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
 | `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
 | `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
@@ -189,8 +196,8 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (ignored first second, cancel, timeout); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
-- **Compose UI:** six tiles render; double tap acts once; cancel prevents the call; settings open only after the hold and the correct digits.
+- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
+- **Compose UI:** six tiles render; double tap acts once; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call; settings open only after the hold and the correct digits.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.
 

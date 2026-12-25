@@ -1,0 +1,330 @@
+package dev.kalugaman.grandtap.home
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.kalugaman.grandtap.GrandTapApp
+import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.call.Calls
+import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.config.withTile
+import dev.kalugaman.grandtap.shell
+import dev.kalugaman.grandtap.speech.FakeSpeech
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** What the tiles and the clock do. The countdown runs on the clock of the test, the first second of a screen on the real one. */
+@RunWith(AndroidJUnit4::class)
+class ActionsTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val calls = Calls()
+
+    @get:Rule
+    val speech = FakeSpeech()
+
+    private val app = ApplicationProvider.getApplicationContext<GrandTapApp>()
+    private val calling = hasContentDescription(text(R.string.calling, "Anna"), substring = true)
+    private val tiles = hasText("Gone")
+    private val configured =
+        LauncherConfig(setupDone = true)
+            .withTile(0) { Tile.Person("Anna", "555 0100") }
+            .withTile(1) { Tile.App("Gone", "com.example.gone", "com.example.gone.Main") }
+
+    @Before
+    fun fillTiles() = save(configured)
+
+    @After
+    fun reset() = save(LauncherConfig())
+
+    @Test
+    fun callsOnceWhenTheCountdownEnds() =
+        duringTheCountdown {
+            speech.waitFor(text(R.string.calling, "Anna"))
+            pass(3_800)
+            assertEquals(0, calls.placed.size)
+
+            pass(400)
+            assertEquals(listOf("555 0100"), calls.placed.map { call -> call.data?.schemeSpecificPart })
+            assertEquals("The tiles look like a cancelled call", false, isShown(tiles))
+
+            pass(10_000)
+            waitFor(tiles)
+            assertEquals(1, calls.placed.size)
+            assertEquals(listOf(text(R.string.calling, "Anna")), speech.said)
+        }
+
+    @Test
+    fun aTouchCancelsButNotInTheFirstSecond() =
+        duringTheCountdown {
+            compose.onNode(calling).performClick()
+            compose.waitForIdle()
+            compose.onNode(calling).assertExists()
+            Thread.sleep(QUIET_MILLIS)
+
+            compose.onNode(calling).performClick()
+
+            assertCancelled()
+        }
+
+    @Test
+    fun backCancels() =
+        duringTheCountdown { scenario ->
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+            assertCancelled()
+        }
+
+    /** On the home screen itself it only pauses the screen for a moment and does not even take the focus. */
+    @Test
+    fun theHomeButtonCancels() =
+        duringTheCountdown { scenario ->
+            scenario.onActivity { it.startActivity(Intent(it, HomeActivity::class.java)) }
+
+            assertCancelled()
+        }
+
+    @Test
+    fun aNewActivityDoesNotGoOnWithTheCall() =
+        duringTheCountdown { scenario ->
+            scenario.recreate()
+
+            assertNoCall()
+        }
+
+    @Test
+    fun lockingThePhoneCancels() =
+        duringTheCountdown { scenario ->
+            try {
+                shell("input keyevent KEYCODE_SLEEP")
+                waitUntil { scenario.state == Lifecycle.State.CREATED }
+                pass(10_000)
+                assertEquals(0, calls.placed.size)
+            } finally {
+                shell("input keyevent KEYCODE_WAKEUP")
+                shell("wm dismiss-keyguard")
+            }
+            waitUntil { scenario.state == Lifecycle.State.RESUMED }
+
+            assertCancelled()
+        }
+
+    /** The notification shade takes the focus the same way, without a pause. */
+    @Test
+    fun aWindowOnTopCancels() =
+        duringTheCountdown { scenario ->
+            lateinit var dialog: AlertDialog
+            scenario.onActivity { dialog = AlertDialog.Builder(it).setMessage("On top").show() }
+            waitUntil { text(R.string.cancelled) in speech.said }
+            scenario.onActivity { dialog.dismiss() }
+
+            assertCancelled()
+        }
+
+    /** As while the call screen is coming up. The call would wait for the user to come back. */
+    @Test
+    fun aTapOnAScreenThatIsOnItsWayOutStartsNoCall() =
+        onTheHomeScreen { scenario ->
+            val anna =
+                compose
+                    .onNode(hasText("Anna"))
+                    .fetchSemanticsNode()
+                    .boundsInWindow.center
+            scenario.moveToState(Lifecycle.State.STARTED)
+            Thread.sleep(QUIET_MILLIS)
+            scenario.onActivity {
+                val now = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    it.window.decorView.dispatchTouchEvent(MotionEvent.obtain(now, now, action, anna.x, anna.y, 0))
+                }
+            }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            pass(10_000)
+
+            assertEquals(0, calls.placed.size)
+            assertEquals(emptyList<String>(), speech.said)
+        }
+
+    @Test
+    fun aRemovedAppIsReportedForThreeSeconds() =
+        onTheHomeScreen {
+            val notFound = hasContentDescription(text(R.string.app_not_found))
+            tapUntil(tiles) { isShown(notFound) }
+            speech.waitFor(text(R.string.app_not_found))
+            pass(2_800)
+            compose.onNode(notFound).assertExists()
+
+            pass(300)
+
+            waitFor(tiles)
+        }
+
+    @Test
+    fun aPhoneThatCannotCallSaysSo() {
+        calls.refused = setOf(Intent.ACTION_CALL, Intent.ACTION_DIAL)
+        duringTheCountdown {
+            pass(4_100)
+
+            waitFor(hasContentDescription(text(R.string.cannot_call)))
+            speech.waitFor(text(R.string.cannot_call))
+        }
+    }
+
+    /** Nobody answers in the dialler until its button is pressed. */
+    @Test
+    fun theDiallerComesWithAHint() {
+        calls.refused = setOf(Intent.ACTION_CALL)
+        duringTheCountdown {
+            pass(4_100)
+
+            speech.waitFor(text(R.string.press_green_button))
+        }
+    }
+
+    @Test
+    fun saysWhichAppOpens() {
+        val emptyApp = InstrumentationRegistry.getInstrumentation().context.packageName
+        save(configured.withTile(1) { Tile.App("Gone", emptyApp, Activity::class.java.name) })
+        onTheHomeScreen { scenario ->
+            // Not `tapUntil`: once the app has opened there is nothing left to tap.
+            Thread.sleep(2 * QUIET_MILLIS)
+            compose.onNode(tiles).performClick()
+
+            speech.waitFor(text(R.string.opening, "Gone"))
+            waitUntil { scenario.state == Lifecycle.State.CREATED }
+            shell("input keyevent KEYCODE_BACK")
+            waitUntil { scenario.state == Lifecycle.State.RESUMED }
+        }
+    }
+
+    @Test
+    fun everythingWorksWithSpeechOff() {
+        save(configured.copy(speechEnabled = false))
+        duringTheCountdown {
+            pass(4_100)
+
+            assertEquals(1, calls.placed.size)
+            assertEquals(emptyList<String>(), speech.said)
+        }
+    }
+
+    @Test
+    fun callsAlsoWithoutASpeechEngine() {
+        speech.remove()
+        duringTheCountdown {
+            pass(4_100)
+
+            assertEquals(1, calls.placed.size)
+        }
+    }
+
+    @Test
+    fun theClockSaysTheTimeAndTheBattery() {
+        shell("dumpsys battery unplug")
+        shell("dumpsys battery set level 80")
+        try {
+            onTheHomeScreen {
+                waitFor(hasText("80%"))
+                val time =
+                    compose
+                        .onNode(clock)
+                        .fetchSemanticsNode()
+                        .config[SemanticsProperties.Text]
+                        .single()
+
+                tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}" in speech.said }
+            }
+        } finally {
+            shell("dumpsys battery reset")
+        }
+    }
+
+    private fun onTheHomeScreen(action: (ActivityScenario<HomeActivity>) -> Unit) =
+        ActivityScenario.launch(HomeActivity::class.java).use {
+            waitFor(tiles)
+            action(it)
+        }
+
+    private fun duringTheCountdown(action: (ActivityScenario<HomeActivity>) -> Unit) =
+        onTheHomeScreen {
+            tapUntil(hasText("Anna")) { isShown(calling) }
+            action(it)
+        }
+
+    /** The first second of a screen ignores taps, and a turned phone shows the screen twice. */
+    private fun tapUntil(
+        target: SemanticsMatcher,
+        condition: () -> Boolean,
+    ) = waitUntil {
+        if (isShown(target)) compose.onNode(target).performClick()
+        compose.waitForIdle()
+        condition()
+    }
+
+    private fun assertCancelled() {
+        speech.waitFor(text(R.string.cancelled))
+        assertNoCall()
+    }
+
+    private fun assertNoCall() {
+        waitFor(tiles)
+        pass(10_000)
+        assertEquals(0, calls.placed.size)
+    }
+
+    /** Lets the countdown go on; real time does not move it. */
+    private fun pass(millis: Long) {
+        compose.mainClock.advanceTimeBy(millis)
+        compose.waitForIdle()
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) = waitUntil { isShown(matcher) }
+
+    private fun isShown(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    /** On the real clock: `compose.waitUntil` would run the countdown down. */
+    private fun waitUntil(condition: () -> Boolean) {
+        repeat(100) {
+            if (condition()) return
+            Thread.sleep(50)
+        }
+        error("Waited in vain")
+    }
+
+    private fun text(
+        @StringRes id: Int,
+        vararg arguments: Any,
+    ) = app.getString(id, *arguments)
+
+    private fun save(config: LauncherConfig) {
+        runBlocking { app.configStore.update { config } }
+    }
+
+    private companion object {
+        val clock = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+    }
+}

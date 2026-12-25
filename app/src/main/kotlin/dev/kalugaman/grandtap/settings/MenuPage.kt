@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,24 +38,21 @@ fun MenuPage(
             TileGrid(
                 config = config.copy(setupDone = false),
                 images = images,
-                onEmptyTile = actions.onTile,
+                onTile = actions.onTile,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(GridHeight)
                         .background(config.theme.palette.background)
                         .padding(TileGap),
-                onFilledTile = actions.onTile,
             )
         }
         item {
-            val white = config.theme == ThemeChoice.WHITE
-            ListItem(
-                checked = white,
-                onCheckedChange = { actions.onTheme(if (it) ThemeChoice.WHITE else ThemeChoice.BLACK) },
-                trailingContent = { Switch(white, onCheckedChange = null) },
-            ) { Text(stringResource(R.string.white_theme)) }
+            SwitchRow(R.string.white_theme, config.theme == ThemeChoice.WHITE) {
+                actions.onTheme(if (it) ThemeChoice.WHITE else ThemeChoice.BLACK)
+            }
         }
+        item { SwitchRow(R.string.speech, config.speechEnabled, actions.onSpeech) }
         if (!config.setupDone) {
             item {
                 Button(actions.onFinishSetup, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -67,9 +65,23 @@ fun MenuPage(
     }
 }
 
+@Composable
+private fun SwitchRow(
+    @StringRes text: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        checked = checked,
+        onCheckedChange = onChange,
+        trailingContent = { Switch(checked, onCheckedChange = null) },
+    ) { Text(stringResource(text)) }
+}
+
 class MenuActions(
     val onTile: (Int) -> Unit,
     val onTheme: (ThemeChoice) -> Unit,
+    val onSpeech: (Boolean) -> Unit,
     val onFinishSetup: () -> Unit,
     val onAllApps: () -> Unit,
     val onAndroidSettings: () -> Unit,

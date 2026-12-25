@@ -13,12 +13,17 @@ import androidx.compose.ui.semantics.semantics
 
 const val HOLD_MILLIS = 5_000L
 
-/** The stock long press is not used, because a firm press ends it early whatever its timeout is. */
+/**
+ * The stock long press is not used, because a firm press ends it early whatever its timeout is. Screen readers are offered only
+ * the hold: the tap makes the app speak, which it leaves to them.
+ */
 @Composable
 fun Modifier.holdable(
     label: String,
+    onTap: () -> Unit,
     onHold: () -> Unit,
 ): Modifier {
+    val currentOnTap by rememberUpdatedState(onTap)
     val currentOnHold by rememberUpdatedState(onHold)
     return semantics(mergeDescendants = true) {
         onLongClick(label) {
@@ -28,12 +33,11 @@ fun Modifier.holdable(
     }.pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown()
-            val ended =
-                withTimeoutOrNull(HOLD_MILLIS) {
-                    waitForUpOrCancellation()
-                    true
-                }
-            if (ended == null) currentOnHold()
+            when (withTimeoutOrNull(HOLD_MILLIS) { waitForUpOrCancellation() != null }) {
+                true -> currentOnTap()
+                null -> currentOnHold()
+                false -> Unit
+            }
         }
     }
 }

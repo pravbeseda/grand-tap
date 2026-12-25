@@ -21,6 +21,16 @@
     <string name="white_theme">Тёмные плитки на белом</string>
     <string name="type_code">Введите: %1$s</string>
     <string name="way_back">Чтобы вернуться сюда, удерживайте часы на главном экране 5 секунд.</string>
-    <string name="choose_person_hint">Для фото нужен доступ к контактам. Без него на плитке будет силуэт.</string>
+    <string name="choose_person_hint">Разрешите звонки, чтобы звонить одним касанием, и контакты, чтобы на плитке было фото.</string>
     <string name="label_hint">Чем короче имя, тем крупнее буквы.</string>
+    <string name="app_not_found">Приложение не найдено</string>
+    <string name="calling">Звоню: %1$s</string>
+    <string name="cancel">Отмена</string>
+    <string name="cancelled">Отменено</string>
+    <string name="cannot_call">Не удалось позвонить</string>
+    <string name="opening">Открываю: %1$s</string>
+    <string name="phone_busy">Телефон занят</string>
+    <string name="press_green_button">Нажмите зелёную кнопку</string>
+    <string name="speech">Говорить вслух</string>
+    <string name="speech_language">ru</string>
 </resources>

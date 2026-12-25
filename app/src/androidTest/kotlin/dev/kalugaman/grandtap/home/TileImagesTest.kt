@@ -37,14 +37,20 @@ class TileImagesTest {
     }
 
     @Test
-    fun findsTheSavedPhotoOfAPerson() {
-        val file = File(context.filesDir, "photo-test.png")
-        file.outputStream().use { createBitmap(30, 20).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        try {
-            assertEquals(30, load(Tile.Person("Anna", "555 0100", file.name))?.width)
-        } finally {
-            file.delete()
+    fun findsTheSavedPhotoOfAPerson() = withPhoto { anna -> assertEquals(30, load(anna)?.width) }
+
+    /** The countdown shows the tile once more, and a silhouette would flash there while the photo is read again. */
+    @Test
+    fun hasAPictureThatWasLoadedBeforeAtOnce() {
+        withPhoto { anna ->
+            assertNull(images.recent(anna))
+            load(anna)
+
+            assertEquals(30, images.recent(anna)?.width)
         }
+        val anna = Tile.Person("Anna", "555 0100", PHOTO)
+        load(anna)
+        assertNull("The photo is gone", images.recent(anna))
     }
 
     @Test
@@ -53,5 +59,29 @@ class TileImagesTest {
         assertNull(load(Tile.Person("Anna", "555 0100", "lost.jpg")))
     }
 
+    @Test
+    fun aListOfAppsDoesNotPushOutThePicturesOfTheTiles() =
+        withPhoto { anna ->
+            load(anna)
+
+            runBlocking { repeat(20) { images.icon(Tile.App("App $it", context.packageName, HomeActivity::class.java.name), 48) } }
+
+            assertEquals(30, images.recent(anna)?.width)
+        }
+
+    private fun withPhoto(action: (Tile.Person) -> Unit) {
+        val file = File(context.filesDir, PHOTO)
+        file.outputStream().use { createBitmap(30, 20).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        try {
+            action(Tile.Person("Anna", "555 0100", PHOTO))
+        } finally {
+            file.delete()
+        }
+    }
+
     private fun load(tile: Tile) = runBlocking { images.load(tile) }
+
+    private companion object {
+        const val PHOTO = "photo-test.png"
+    }
 }

@@ -44,7 +44,7 @@ class MenuPageTest {
         show(fontScale = 2f)
 
         compose.onNodeWithText("Чтобы вернуться сюда", substring = true).assertIsDisplayed()
-        for (row in listOf("Завершить настройку", "Все приложения", "Настройки Android")) {
+        for (row in listOf("Говорить вслух", "Завершить настройку", "Все приложения", "Настройки Android")) {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(row))
             compose.onNodeWithText(row).assertIsDisplayed()
         }
@@ -56,7 +56,7 @@ class MenuPageTest {
                 DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then
                     DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.Locales(LocaleList("ru"))
             DeviceConfigurationOverride(phone) {
-                MaterialTheme { MenuPage(LauncherConfig(), TileImages(context), MenuActions({}, {}, {}, {}, {})) }
+                MaterialTheme { MenuPage(LauncherConfig(), TileImages(context), MenuActions({}, {}, {}, {}, {}, {})) }
             }
         }
     }

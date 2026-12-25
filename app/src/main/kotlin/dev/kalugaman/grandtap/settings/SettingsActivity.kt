@@ -75,6 +75,7 @@ class SettingsActivity : ComponentActivity() {
                             page = Page.TILE
                         },
                         onTheme = { theme -> app.settingsEditor.change { it.copy(theme = theme) } },
+                        onSpeech = { enabled -> app.settingsEditor.change { it.copy(speechEnabled = enabled) } },
                         onFinishSetup = {
                             app.settingsEditor.change { it.copy(setupDone = true) }
                             finish()

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
@@ -128,13 +129,27 @@ class HomeScreenTest {
     }
 
     @Test
-    fun onlyAnEmptyTileCanBeTapped() {
+    fun tellsWhichTileWasTapped() {
         show(Shown(LauncherConfig().withTile(1) { Tile.Person("Anna", "555 0100") }))
 
         compose.onAllNodesWithContentDescription("Add")[2].performClick()
         compose.onNodeWithText("Anna").performClick()
 
-        assertEquals(listOf(3), tapped)
+        assertEquals(listOf(3, 1), tapped)
+    }
+
+    /** Slow fingers stay longer than the phone takes for a tap. */
+    @Test
+    fun aLongPressIsATapLikeAnyOther() {
+        show(Shown(filled))
+
+        compose.onNodeWithText("Миша").performTouchInput {
+            down(center)
+            advanceEventTime(4_000)
+            up()
+        }
+
+        compose.runOnIdle { assertEquals(listOf(1), tapped) }
     }
 
     private var started = false
@@ -153,8 +168,7 @@ class HomeScreenTest {
                         config = shown.config,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), is24Hour = true),
                         images = images,
-                        onHoldClock = {},
-                        onEmptyTile = { tapped += it },
+                        actions = HomeActions({}, {}) { tapped += it },
                     )
                 }
             }

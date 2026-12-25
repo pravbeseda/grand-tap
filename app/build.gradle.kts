@@ -26,6 +26,12 @@ android {
     // Lets the device tests stand in for the contacts of the phone.
     useLibrary("android.test.mock")
 
+    // The libraries bring texts in many languages. Without this, Android would show English texts on a phone that is set to one
+    // of those first and to Russian second.
+    androidResources {
+        localeFilters += listOf("en", "ru")
+    }
+
     buildFeatures {
         compose = true
     }
@@ -66,10 +72,11 @@ kover {
                 androidGeneratedClasses()
                 classes("*Activity", "*Activity\$*", "*ActivityKt", "*ComposableSingletons*")
                 classes("*.HomeScreenKt", "*.HeaderKt", "*.TileGridKt", "*.TileViewKt", "*.BigTextKt", "*.HoldKt*")
+                classes("*.HomeActions", "*.CoverScreenKt*", "*.BuzzKt")
                 classes("*.GatePageKt*", "*.SettingsPageKt*", "*.MenuPageKt*", "*.MenuActions", "*.TilePageKt*")
                 classes("*.AppListKt*", "*.LabelDialogKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
-                classes("*.InstalledApps*", "*.PickedContacts*")
+                classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }

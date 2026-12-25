@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -36,13 +37,14 @@ class HoldTest {
     private var minute by mutableIntStateOf(0)
     private lateinit var view: View
     private val held = mutableListOf<Int>()
+    private var taps = 0
 
     @Before
     fun showTheClock() {
         compose.setContent {
             view = LocalView.current
             val now = minute
-            BigText("20:58", Color.Black, Modifier.fillMaxSize().holdable("Settings") { held += now })
+            BigText("20:58", Color.Black, Modifier.fillMaxSize().holdable("Settings", onTap = { taps++ }) { held += now })
         }
     }
 
@@ -51,9 +53,22 @@ class HoldTest {
         press(100)
         press(4_900)
         assertEquals(emptyList<Int>(), held)
+        assertEquals(2, taps)
 
         press(5_100)
         assertEquals(listOf(0), held)
+        assertEquals(2, taps)
+    }
+
+    @Test
+    fun aFingerThatSlidesAwayDoesNothing() {
+        clock.performTouchInput {
+            down(center)
+            moveTo(Offset(-50f, -50f))
+            up()
+        }
+
+        compose.runOnIdle { assertEquals(0, taps) }
     }
 
     @Test

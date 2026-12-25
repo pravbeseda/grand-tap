@@ -22,6 +22,17 @@
     <string name="white_theme">Dark tiles on white</string>
     <string name="type_code">Type: %1$s</string>
     <string name="way_back">To come back here, hold the clock on the home screen for 5 seconds.</string>
-    <string name="choose_person_hint">The photo needs access to contacts. Without it the tile shows a silhouette.</string>
+    <string name="choose_person_hint">Allow phone calls to call with one tap, and contacts to show the photo.</string>
     <string name="label_hint">The shorter the name, the larger the letters.</string>
+    <string name="app_not_found">App not found</string>
+    <string name="calling">Calling: %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancelled">Cancelled</string>
+    <string name="cannot_call">Cannot call</string>
+    <string name="opening">Opening: %1$s</string>
+    <string name="phone_busy">The phone is busy</string>
+    <string name="press_green_button">Press the green button</string>
+    <string name="speech">Speak aloud</string>
+    <!-- The language of these texts, for the choice of a voice. -->
+    <string name="speech_language">en</string>
 </resources>

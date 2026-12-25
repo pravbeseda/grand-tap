@@ -9,5 +9,33 @@
         <uses-library
             android:name="android.test.mock"
             android:required="false" />
+
+        <!--
+          An empty app for the tests to open, because nobody knows what a real one does then. Its name puts it first in the list.
+          It leaves nothing behind, and it stays out of the task in which the test library opens its own screens.
+        -->
+        <activity
+            android:name="android.app.Activity"
+            android:exported="true"
+            android:label="0"
+            android:noHistory="true"
+            android:taskAffinity="dev.kalugaman.grandtap.empty">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Stands in for the speech engine of the phone. -->
+        <service
+            android:name="dev.kalugaman.grandtap.speech.FakeEngine"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
