@@ -41,6 +41,6 @@ private fun AppIcon(
     images: TileImages,
 ) {
     val pixels = with(LocalDensity.current) { IconSize.roundToPx() }
-    val icon by produceState<ImageBitmap?>(initialValue = null, app) { value = images.load(app, pixels) }
+    val icon by produceState<ImageBitmap?>(initialValue = null, app) { value = images.icon(app, pixels) }
     Box(Modifier.size(IconSize)) { icon?.let { Image(it, contentDescription = null) } }
 }

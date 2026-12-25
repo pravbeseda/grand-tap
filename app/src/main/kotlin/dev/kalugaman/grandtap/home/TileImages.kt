@@ -22,38 +22,38 @@ class TileImages(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val recent = LruCache<Pair<Tile, Int>, ImageBitmap>(TILE_COUNT)
+    private val recent = LruCache<Tile, ImageBitmap>(TILE_COUNT)
 
     /** The picture as it was last loaded, so that a tile that comes back to the screen does not flash. */
-    fun recent(tile: Tile): ImageBitmap? = recent[tile to ICON_PIXELS]
+    fun recent(tile: Tile): ImageBitmap? = recent[tile]
 
-    suspend fun load(
-        tile: Tile,
-        iconPixels: Int = ICON_PIXELS,
-    ): ImageBitmap? =
-        withContext(io) {
-            val picture =
-                when (tile) {
-                    is Tile.Person -> tile.photoFile?.let(::photo)
-                    is Tile.App -> icon(ComponentName(tile.packageName, tile.activityName), iconPixels)
-                    Tile.Empty -> null
-                }
-            if (picture == null) recent.remove(tile to iconPixels) else recent.put(tile to iconPixels, picture)
-            picture
-        }
+    suspend fun load(tile: Tile): ImageBitmap? {
+        val picture =
+            when (tile) {
+                is Tile.Person -> tile.photoFile?.let { photo(it) }
+                is Tile.App -> icon(tile, ICON_PIXELS)
+                Tile.Empty -> null
+            }
+        if (picture == null) recent.remove(tile) else recent.put(tile, picture)
+        return picture
+    }
 
-    private fun photo(name: String): ImageBitmap? = BitmapFactory.decodeFile(File(context.filesDir, name).path)?.asImageBitmap()
-
-    private fun icon(
-        activity: ComponentName,
+    /** For a list of apps, which would push the pictures of the tiles out of [recent]. */
+    suspend fun icon(
+        app: Tile.App,
         pixels: Int,
     ): ImageBitmap? =
-        try {
-            context.packageManager
-                .getActivityIcon(activity)
-                .toBitmap(pixels, pixels)
-                .asImageBitmap()
-        } catch (ignored: PackageManager.NameNotFoundException) {
-            null
+        withContext(io) {
+            try {
+                context.packageManager
+                    .getActivityIcon(ComponentName(app.packageName, app.activityName))
+                    .toBitmap(pixels, pixels)
+                    .asImageBitmap()
+            } catch (ignored: PackageManager.NameNotFoundException) {
+                null
+            }
         }
+
+    private suspend fun photo(name: String): ImageBitmap? =
+        withContext(io) { BitmapFactory.decodeFile(File(context.filesDir, name).path)?.asImageBitmap() }
 }

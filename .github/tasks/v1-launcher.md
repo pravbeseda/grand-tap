@@ -39,7 +39,7 @@ Chosen as defaults, open to correction:
 - A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
-- A long press on a tile does nothing. Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
+- A long press on a tile is a tap like any other, because slow fingers stay longer; it never edits the tile. Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
 - Before setup is finished, empty tiles show a "+" that opens the tile page without the digits. Afterwards they are blank and inert.
 
 ### Header
@@ -77,7 +77,7 @@ Chosen as defaults, open to correction:
 - The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
 - Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
-- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, and `CALL_PHONE` are asked for first, and the list opens whatever the answers.
+- A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
 - Opening an app from the list closes the settings, so Back from it leads home.
 - Settings close when the phone falls asleep, also under the contact list or Android settings, and the phone wakes up on the home screen. Android settings may stay on top, one Back away from it: always on Android 8, and on newer versions while Grand Tap is not the default launcher.
 
@@ -109,6 +109,7 @@ data class LauncherConfig(
 | Permission | Why | If denied |
 |---|---|---|
 | `CALL_PHONE` | Call in one tap | The dialler opens with the number |
+| `READ_PHONE_STATE` | No second call while the phone rings or is in a call. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number |
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |

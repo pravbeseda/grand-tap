@@ -1,15 +1,15 @@
 package dev.kalugaman.grandtap.call
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
+import android.content.pm.PackageManager
 import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.exploringByTouch
+import dev.kalugaman.grandtap.shell
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,17 +59,26 @@ class CallerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
     fun placesNoSecondCallWhileThePhoneRingsOrIsInACall() {
-        for (mode in listOf(AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_CALL)) {
-            soundingAs(mode) {
-                assertEquals(CallResult.BUSY, caller.call("555 0100"))
-                assertEquals(emptyList<Intent>(), calls.placed)
-                assertEquals(CallResult.IN_DIALLER, caller.call("112"))
-            }
-            calls.placed.clear()
-        }
-        soundingAs(AudioManager.MODE_IN_COMMUNICATION) { assertEquals(CallResult.PLACED, caller.call("555 0100")) }
+        val busy = Caller(context) { true }
+
+        assertEquals(CallResult.BUSY, busy.call("555 0100"))
+        assertEquals(emptyList<Intent>(), calls.placed)
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
+    fun opensTheDiallerForAnEmergencyNumberAlsoDuringACall() {
+        assertEquals(CallResult.IN_DIALLER, Caller(context) { true }.call("112"))
+    }
+
+    /** That it sees a call cannot be tested without making one. */
+    @Test
+    fun mayAskThePhoneWhetherItIsBusy() {
+        shell("pm grant ${context.packageName} ${Manifest.permission.READ_PHONE_STATE}")
+
+        assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE))
+        assertEquals(CallResult.PLACED, caller.call("555 0100"))
     }
 
     @Test
@@ -77,25 +86,5 @@ class CallerTest {
         assertEquals(3_000L, caller.countdownMillis)
 
         exploringByTouch { assertEquals(10_000L, caller.countdownMillis) }
-    }
-
-    /** Only the shell may pretend that there is a call. */
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun soundingAs(
-        mode: Int,
-        action: () -> Unit,
-    ) {
-        val audio = context.getSystemService(AudioManager::class.java)
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        automation.adoptShellPermissionIdentity()
-        try {
-            audio.mode = mode
-            repeat(100) { if (audio.mode != mode) Thread.sleep(20) }
-            assertEquals(mode, audio.mode)
-            action()
-        } finally {
-            audio.mode = AudioManager.MODE_NORMAL
-            automation.dropShellPermissionIdentity()
-        }
     }
 }

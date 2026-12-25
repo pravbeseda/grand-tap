@@ -59,6 +59,16 @@ class TileImagesTest {
         assertNull(load(Tile.Person("Anna", "555 0100", "lost.jpg")))
     }
 
+    @Test
+    fun aListOfAppsDoesNotPushOutThePicturesOfTheTiles() =
+        withPhoto { anna ->
+            load(anna)
+
+            runBlocking { repeat(20) { images.icon(Tile.App("App $it", context.packageName, HomeActivity::class.java.name), 48) } }
+
+            assertEquals(30, images.recent(anna)?.width)
+        }
+
     private fun withPhoto(action: (Tile.Person) -> Unit) {
         val file = File(context.filesDir, PHOTO)
         file.outputStream().use { createBitmap(30, 20).compress(Bitmap.CompressFormat.PNG, 100, it) }

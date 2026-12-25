@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
@@ -135,6 +136,20 @@ class HomeScreenTest {
         compose.onNodeWithText("Anna").performClick()
 
         assertEquals(listOf(3, 1), tapped)
+    }
+
+    /** Slow fingers stay longer than the phone takes for a tap. */
+    @Test
+    fun aLongPressIsATapLikeAnyOther() {
+        show(Shown(filled))
+
+        compose.onNodeWithText("Миша").performTouchInput {
+            down(center)
+            advanceEventTime(4_000)
+            up()
+        }
+
+        compose.runOnIdle { assertEquals(listOf(1), tapped) }
     }
 
     private var started = false

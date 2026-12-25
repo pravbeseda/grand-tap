@@ -2,9 +2,9 @@ package dev.kalugaman.grandtap.call
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.view.accessibility.AccessibilityManager
 import dev.kalugaman.grandtap.home.tryToStart
@@ -28,6 +28,7 @@ enum class CallResult {
 /** Places calls, after a countdown that the home screen shows. */
 class Caller(
     private val context: Context,
+    private val isInCall: () -> Boolean = context::isInPhoneCall,
 ) {
     /** A screen reader first has to say who is being called and how to stop it, and may ask for even more time. */
     val countdownMillis: Long
@@ -48,22 +49,12 @@ class Caller(
         val tel = Uri.fromParts("tel", number, null)
         val emergency = isEmergency(number)
         return when {
-            !emergency && isBusy() -> CallResult.BUSY
+            !emergency && isInCall() -> CallResult.BUSY
             !emergency && context.tryToStart(Intent(Intent.ACTION_CALL, tel)) -> CallResult.PLACED
             context.tryToStart(Intent(Intent.ACTION_DIAL, tel)) -> CallResult.IN_DIALLER
             else -> CallResult.IMPOSSIBLE
         }
     }
-
-    /**
-     * The sound tells it without a permission. Android would answer a second call with a small dialog, or put the first one on
-     * hold. Calls of messengers do not count, because a careless one could block the tiles for good.
-     */
-    private fun isBusy(): Boolean =
-        when (context.getSystemService(AudioManager::class.java).mode) {
-            AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_CALL -> true
-            else -> false
-        }
 
     /** Android 8 and 9 have no public list of these numbers and open the dialler for them on their own. */
     private fun isEmergency(number: String): Boolean =
@@ -76,3 +67,14 @@ class Caller(
             false
         }
 }
+
+/**
+ * Also while it rings: Android would answer a second call with a small dialog, or put the first one on hold. Calls of messengers
+ * do not count. Without the permission the app may not call either, and the dialler opens.
+ */
+private fun Context.isInPhoneCall(): Boolean =
+    try {
+        getSystemService(TelecomManager::class.java).isInManagedCall
+    } catch (ignored: SecurityException) {
+        false
+    }

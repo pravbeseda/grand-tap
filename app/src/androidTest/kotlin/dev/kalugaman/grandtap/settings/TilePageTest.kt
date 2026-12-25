@@ -38,7 +38,10 @@ class TilePageTest {
     @Test
     fun choosesANumberWhenAccessIsAllowed() {
         assertEquals(listOf(number), choose(allowed = true) { ActivityResult(Activity.RESULT_OK, Intent().setData(number)) })
-        assertEquals(listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE), asked)
+        assertEquals(
+            listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE),
+            asked,
+        )
     }
 
     @Test
