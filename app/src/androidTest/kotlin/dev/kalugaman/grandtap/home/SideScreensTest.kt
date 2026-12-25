@@ -1,7 +1,6 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Intent
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -19,9 +18,12 @@ import dev.kalugaman.grandtap.call.Calls
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
+import dev.kalugaman.grandtap.isShown
+import dev.kalugaman.grandtap.save
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
-import kotlinx.coroutines.runBlocking
+import dev.kalugaman.grandtap.tapUntil
+import dev.kalugaman.grandtap.waitInRealTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -47,23 +49,24 @@ class SideScreensTest {
     private val home = hasText(app.getString(R.string.back_to_home))
     private val daughter = hasText("Daughter")
     private val boris = hasText("Boris")
+    private val calling = app.getString(R.string.calling, "Boris")
     private val configured =
         LauncherConfig(setupDone = true)
             .withTile(0) { Tile.Person("Daughter", "555 0100") }
             .withTile(12) { Tile.Person("Boris", "555 0101") }
 
     @Before
-    fun fillTiles() = save(configured)
+    fun fillTiles() = app.save(configured)
 
     @After
-    fun reset() = save(LauncherConfig())
+    fun reset() = app.save(LauncherConfig())
 
     @Test
     fun aSwipeOpensTheScreenAndTheHomeButtonOnItLeadsBack() =
         onTheRightScreen {
             speech.waitFor(rightScreen)
 
-            tapUntil(home) { isShown(daughter) }
+            compose.tapUntil(home) { compose.isShown(daughter) }
 
             speech.waitFor(mainScreen)
         }
@@ -73,42 +76,61 @@ class SideScreensTest {
         onTheRightScreen { scenario ->
             compose.onNode(boris).performClick()
             compose.waitForIdle()
-            assertEquals("The finger may have been on its way to the daughter", false, isShown(calling("Boris")))
+            assertEquals("The finger may have been on its way to the daughter", false, compose.isShown(calling("Boris")))
 
-            tapUntil(boris) { isShown(calling("Boris")) }
+            compose.tapUntil(boris) { compose.isShown(calling("Boris")) }
             compose.mainClock.advanceTimeBy(4_100)
             compose.waitForIdle()
 
             assertEquals(listOf("555 0101"), calls.placed.map { call -> call.data?.schemeSpecificPart })
-            assertEquals("Nothing may be said into the call", false, mainScreen in speech.said)
 
-            scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED)
+            // Android comes back here for a moment before it shows the call, which then outlasts what stands in front of the tiles.
+            scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED).moveToState(Lifecycle.State.STARTED)
+            compose.mainClock.advanceTimeBy(3_100)
+            Thread.sleep(500)
+            assertEquals("Nothing may be said into the call", listOf(rightScreen, calling), speech.said)
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
 
             speech.waitFor(mainScreen)
+            waitInRealTime { compose.isShown(daughter) }
+        }
+
+    @Test
+    fun aCallThatThePhoneIsSlowToShowIsNotTalkedInto() =
+        onTheRightScreen {
+            compose.tapUntil(boris) { compose.isShown(calling("Boris")) }
+
+            compose.mainClock.advanceTimeBy(7_200)
+
+            waitInRealTime { compose.isShown(daughter) }
+            Thread.sleep(500)
+            assertEquals(1, calls.placed.size)
+            assertEquals(listOf(rightScreen, calling), speech.said)
         }
 
     @Test
     fun afterACancelledCallTheSameFingerFindsTheDaughter() =
         onTheRightScreen {
-            tapUntil(boris) { isShown(calling("Boris")) }
-            tapUntil(calling("Boris")) { isShown(daughter) }
+            compose.tapUntil(boris) { compose.isShown(calling("Boris")) }
+            compose.tapUntil(calling("Boris")) { compose.isShown(daughter) }
             speech.waitFor("${app.getString(R.string.cancelled)}. $mainScreen")
 
-            tapUntil(daughter) { isShown(calling("Daughter")) }
+            compose.tapUntil(daughter) { compose.isShown(calling("Daughter")) }
 
             assertEquals(0, calls.placed.size)
         }
 
     @Test
     fun anAppThatIsGoneLeadsToTheMainScreenToo() {
-        save(configured.withTile(12) { Tile.App("Boris", "com.example.gone", "com.example.gone.Main") })
+        app.save(configured.withTile(12) { Tile.App("Boris", "com.example.gone", "com.example.gone.Main") })
         onTheRightScreen {
             val notFound = hasContentDescription(app.getString(R.string.app_not_found))
-            tapUntil(boris) { isShown(notFound) }
+            compose.tapUntil(boris) { compose.isShown(notFound) }
 
             compose.mainClock.advanceTimeBy(3_100)
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
             speech.waitFor(mainScreen)
         }
     }
@@ -118,12 +140,12 @@ class SideScreensTest {
         onTheRightScreen { scenario ->
             Thread.sleep(QUIET_MILLIS)
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
 
             compose.onNode(daughter).performClick()
 
             compose.waitForIdle()
-            assertEquals(false, isShown(calling("Daughter")))
+            assertEquals(false, compose.isShown(calling("Daughter")))
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }
 
@@ -133,7 +155,7 @@ class SideScreensTest {
         onTheRightScreen { scenario ->
             scenario.onActivity { it.startActivity(Intent(it, HomeActivity::class.java)) }
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
             speech.waitFor(mainScreen)
         }
 
@@ -142,7 +164,7 @@ class SideScreensTest {
         onTheRightScreen { scenario ->
             scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED)
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
         }
 
     @Test
@@ -150,7 +172,7 @@ class SideScreensTest {
         onTheRightScreen {
             sleepAndWakeUp { Thread.sleep(1_500) }
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
             assertEquals(listOf(rightScreen), speech.said)
         }
 
@@ -160,39 +182,39 @@ class SideScreensTest {
         onTheRightScreen {
             sleepAndWakeUp {}
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
         }
 
     /** Android may not even pause the screen for it, and the user cannot see the countdown any more. */
     @Test
     fun aVeryShortSleepCancelsACallToo() =
         onTheRightScreen {
-            tapUntil(boris) { isShown(calling("Boris")) }
+            compose.tapUntil(boris) { compose.isShown(calling("Boris")) }
 
             shell("input keyevent KEYCODE_SLEEP KEYCODE_WAKEUP")
             shell("wm dismiss-keyguard")
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
             assertEquals(0, calls.placed.size)
         }
 
     @Test
     fun aScreenThatLosesItsLastTileGivesWayToTheMainOne() =
         onTheRightScreen {
-            save(configured.withTile(12) { Tile.Empty })
+            app.save(configured.withTile(12) { Tile.Empty })
 
-            waitUntil { isShown(daughter) }
+            waitInRealTime { compose.isShown(daughter) }
         }
 
     private fun onTheRightScreen(action: (ActivityScenario<HomeActivity>) -> Unit) =
         ActivityScenario.launch(HomeActivity::class.java).use {
             // The first second of a screen ignores swipes.
-            waitUntil {
-                if (isShown(daughter)) compose.onRoot().performTouchInput { swipeLeft() }
+            waitInRealTime {
+                if (compose.isShown(daughter)) compose.onRoot().performTouchInput { swipeLeft() }
                 compose.waitForIdle()
-                isShown(boris)
+                compose.isShown(boris)
             }
-            assertEquals(false, isShown(daughter))
+            assertEquals(false, compose.isShown(daughter))
             speech.waitFor(rightScreen)
             action(it)
         }
@@ -208,28 +230,4 @@ class SideScreensTest {
     }
 
     private fun calling(name: String) = hasContentDescription(app.getString(R.string.calling, name), substring = true)
-
-    private fun tapUntil(
-        target: SemanticsMatcher,
-        condition: () -> Boolean,
-    ) = waitUntil {
-        if (isShown(target)) compose.onNode(target).performClick()
-        compose.waitForIdle()
-        condition()
-    }
-
-    private fun isShown(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-
-    /** On the real clock: `compose.waitUntil` would run a countdown down. */
-    private fun waitUntil(condition: () -> Boolean) {
-        repeat(100) {
-            if (condition()) return
-            Thread.sleep(50)
-        }
-        error("Waited in vain")
-    }
-
-    private fun save(config: LauncherConfig) {
-        runBlocking { app.configStore.update { config } }
-    }
 }

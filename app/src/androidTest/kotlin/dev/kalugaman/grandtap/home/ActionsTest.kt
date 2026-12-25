@@ -30,8 +30,12 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.exploringByTouch
+import dev.kalugaman.grandtap.isShown
+import dev.kalugaman.grandtap.save
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
+import dev.kalugaman.grandtap.tapUntil
+import dev.kalugaman.grandtap.waitInRealTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -67,12 +71,12 @@ class ActionsTest {
             .withTile(1) { Tile.App("Gone", "com.example.gone", "com.example.gone.Main") }
 
     @Before
-    fun fillTiles() = save(configured)
+    fun fillTiles() = app.save(configured)
 
     @After
     fun reset() {
         app.missedCall.value = null
-        save(LauncherConfig())
+        app.save(LauncherConfig())
     }
 
     @Test
@@ -84,7 +88,7 @@ class ActionsTest {
 
             pass(400)
             assertEquals(listOf("555 0100"), calls.placed.map { call -> call.data?.schemeSpecificPart })
-            assertEquals("The tiles look like a cancelled call", false, isShown(tiles))
+            assertEquals("The tiles look like a cancelled call", false, compose.isShown(tiles))
 
             pass(10_000)
             waitFor(tiles)
@@ -135,14 +139,14 @@ class ActionsTest {
         duringTheCountdown { scenario ->
             try {
                 shell("input keyevent KEYCODE_SLEEP")
-                waitUntil { scenario.state == Lifecycle.State.CREATED }
+                waitInRealTime { scenario.state == Lifecycle.State.CREATED }
                 pass(10_000)
                 assertEquals(0, calls.placed.size)
             } finally {
                 shell("input keyevent KEYCODE_WAKEUP")
                 shell("wm dismiss-keyguard")
             }
-            waitUntil { scenario.state == Lifecycle.State.RESUMED }
+            waitInRealTime { scenario.state == Lifecycle.State.RESUMED }
 
             assertCancelled()
         }
@@ -153,7 +157,7 @@ class ActionsTest {
         duringTheCountdown { scenario ->
             lateinit var dialog: AlertDialog
             scenario.onActivity { dialog = AlertDialog.Builder(it).setMessage("On top").show() }
-            waitUntil { text(R.string.cancelled) in speech.said }
+            waitInRealTime { text(R.string.cancelled) in speech.said }
             scenario.onActivity { dialog.dismiss() }
 
             assertCancelled()
@@ -188,7 +192,7 @@ class ActionsTest {
     fun aRemovedAppIsReportedForThreeSeconds() =
         onTheHomeScreen {
             val notFound = hasContentDescription(text(R.string.app_not_found))
-            tapUntil(tiles) { isShown(notFound) }
+            compose.tapUntil(tiles) { compose.isShown(notFound) }
             speech.waitFor(text(R.string.app_not_found))
             pass(2_800)
             compose.onNode(notFound).assertExists()
@@ -223,22 +227,22 @@ class ActionsTest {
     @Test
     fun saysWhichAppOpens() {
         val emptyApp = InstrumentationRegistry.getInstrumentation().context.packageName
-        save(configured.withTile(1) { Tile.App("Gone", emptyApp, Activity::class.java.name) })
+        app.save(configured.withTile(1) { Tile.App("Gone", emptyApp, Activity::class.java.name) })
         onTheHomeScreen { scenario ->
             // Not `tapUntil`: once the app has opened there is nothing left to tap.
             Thread.sleep(2 * QUIET_MILLIS)
             compose.onNode(tiles).performClick()
 
             speech.waitFor(text(R.string.opening, "Gone"))
-            waitUntil { scenario.state == Lifecycle.State.CREATED }
+            waitInRealTime { scenario.state == Lifecycle.State.CREATED }
             shell("input keyevent KEYCODE_BACK")
-            waitUntil { scenario.state == Lifecycle.State.RESUMED }
+            waitInRealTime { scenario.state == Lifecycle.State.RESUMED }
         }
     }
 
     @Test
     fun everythingWorksWithSpeechOff() {
-        save(configured.copy(speechEnabled = false))
+        app.save(configured.copy(speechEnabled = false))
         duringTheCountdown {
             pass(4_100)
 
@@ -310,11 +314,12 @@ class ActionsTest {
         name: String,
         action: (scenario: ActivityScenario<HomeActivity>, call: () -> Unit) -> Unit,
     ) {
-        save(configured.withTile(0) { Tile.Person(name, "555 0100") })
+        app.save(configured.withTile(0) { Tile.Person(name, "555 0100") })
         try {
             onTheHomeScreen { scenario ->
                 action(scenario) {
-                    tapUntil(hasText(name)) { isShown(hasContentDescription(text(R.string.calling, name), substring = true)) }
+                    val countdown = hasContentDescription(text(R.string.calling, name), substring = true)
+                    compose.tapUntil(hasText(name)) { compose.isShown(countdown) }
                     Thread.sleep(CRASH_DIALOG_MILLIS)
                 }
             }
@@ -355,7 +360,7 @@ class ActionsTest {
                         .config[SemanticsProperties.Text]
                         .single()
 
-                tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}" in speech.said }
+                compose.tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}" in speech.said }
             }
         } finally {
             shell("dumpsys battery reset")
@@ -369,9 +374,9 @@ class ActionsTest {
             val time = DateFormat.getTimeFormat(app).format(Date(missedAt)).replace('\u202f', ' ')
             speech.waitFor("${text(R.string.missed_call, "Boris")}. ${text(R.string.today)}, $time")
 
-            tapUntil(
+            compose.tapUntil(
                 hasText(text(R.string.call_back)),
-            ) { isShown(hasContentDescription(text(R.string.calling, "Boris"), substring = true)) }
+            ) { compose.isShown(hasContentDescription(text(R.string.calling, "Boris"), substring = true)) }
             pass(4_100)
 
             assertEquals(listOf(boris.phoneNumber), calls.placed.map { call -> call.data?.schemeSpecificPart })
@@ -380,10 +385,10 @@ class ActionsTest {
     @Test
     fun aMissedCallIsClosedWithoutACall() =
         onTheMissedCall {
-            tapUntil(hasText(text(R.string.close))) { isShown(tiles) }
+            compose.tapUntil(hasText(text(R.string.close))) { compose.isShown(tiles) }
 
             speech.waitFor(text(R.string.closed))
-            waitUntil { closedCalls() == setOf(missedAt) }
+            waitInRealTime { closedCalls() == setOf(missedAt) }
             assertNoCall()
         }
 
@@ -391,7 +396,7 @@ class ActionsTest {
     @Test
     fun saysThatACallCameYesterday() =
         onTheMissedCall(missedAt - 24 * 60 * 60 * 1_000) {
-            waitUntil { speech.said.any { "${text(R.string.missed_call, "Boris")}. ${text(R.string.yesterday)}, " in it } }
+            waitInRealTime { speech.said.any { "${text(R.string.missed_call, "Boris")}. ${text(R.string.yesterday)}, " in it } }
         }
 
     /** For example when the phone is full. */
@@ -403,7 +408,7 @@ class ActionsTest {
             onTheMissedCall {
                 check(File(obstacle, "in the way").mkdirs())
 
-                tapUntil(hasText(text(R.string.close))) { isShown(hasContentDescription(text(R.string.cannot_close))) }
+                compose.tapUntil(hasText(text(R.string.close))) { compose.isShown(hasContentDescription(text(R.string.cannot_close))) }
 
                 speech.waitFor(text(R.string.cannot_close))
                 assertEquals(emptySet<Long>(), closedCalls())
@@ -421,7 +426,7 @@ class ActionsTest {
                 compose.onNode(hasText(text(R.string.close))).performSemanticsAction(SemanticsActions.OnClick)
 
                 waitFor(hasContentDescription(text(R.string.closed)))
-                waitUntil { closedCalls() == setOf(missedAt) }
+                waitInRealTime { closedCalls() == setOf(missedAt) }
             }
         }
 
@@ -470,7 +475,7 @@ class ActionsTest {
         onTheHomeScreen {
             app.missedCall.value = MissedCall(boris, missedAt)
 
-            tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
+            compose.tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
         }
 
     private fun onTheMissedCall(
@@ -478,7 +483,7 @@ class ActionsTest {
         action: (ActivityScenario<HomeActivity>) -> Unit,
     ) = onTheHomeScreen {
         app.missedCall.value = MissedCall(boris, date)
-        tapUntil(missed("Boris")) { isShown(hasText(text(R.string.call_back))) }
+        compose.tapUntil(missed("Boris")) { compose.isShown(hasText(text(R.string.call_back))) }
         action(it)
     }
 
@@ -499,19 +504,9 @@ class ActionsTest {
 
     private fun duringTheCountdown(action: (ActivityScenario<HomeActivity>) -> Unit) =
         onTheHomeScreen {
-            tapUntil(hasText("Anna")) { isShown(calling) }
+            compose.tapUntil(hasText("Anna")) { compose.isShown(calling) }
             action(it)
         }
-
-    /** The first second of a screen ignores taps, and a turned phone shows the screen twice. */
-    private fun tapUntil(
-        target: SemanticsMatcher,
-        condition: () -> Boolean,
-    ) = waitUntil {
-        if (isShown(target)) compose.onNode(target).performClick()
-        compose.waitForIdle()
-        condition()
-    }
 
     private fun assertCancelled() {
         speech.waitFor(text(R.string.cancelled))
@@ -530,27 +525,12 @@ class ActionsTest {
         compose.waitForIdle()
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) = waitUntil { isShown(matcher) }
-
-    private fun isShown(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-
-    /** On the real clock: `compose.waitUntil` would run the countdown down. */
-    private fun waitUntil(condition: () -> Boolean) {
-        repeat(100) {
-            if (condition()) return
-            Thread.sleep(50)
-        }
-        error("Waited in vain")
-    }
+    private fun waitFor(matcher: SemanticsMatcher) = waitInRealTime { compose.isShown(matcher) }
 
     private fun text(
         @StringRes id: Int,
         vararg arguments: Any,
     ) = app.getString(id, *arguments)
-
-    private fun save(config: LauncherConfig) {
-        runBlocking { app.configStore.update { config } }
-    }
 
     private companion object {
         /** Until Android has shown its dialog about a crash, if there is one coming. */

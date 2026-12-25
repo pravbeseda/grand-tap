@@ -41,6 +41,7 @@ import java.util.Locale
 class HomeActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
     private val taps = TapFilter()
+    private val isInFront get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     /** Kept only here: an activity that is created anew must not go on with a call. */
     private val covers: Covers =
@@ -88,8 +89,9 @@ class HomeActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // After the Home button, an app, a call or the settings nobody remembers a swipe.
-        pages.turnTo(HomePage.MAIN)
+        // After the Home button, an app, a call or the settings nobody remembers a swipe. Android also comes back here for a
+        // moment before it shows a call, and nothing may be said into that.
+        if (covers.current !is Cover.Placed) pages.turnTo(HomePage.MAIN)
         taps.restart()
     }
 
@@ -134,8 +136,9 @@ class HomeActivity : ComponentActivity() {
         } else if (cover != null) {
             CoverScreen(cover, config, app.tileImages, onCancel = { tap(covers::cancel) }) { ended ->
                 covers.onTimeUp(ended)
-                // After a call that was placed onResume does it, because nothing may be said into the call.
                 if (ended is Cover.Notice) pages.turnTo(HomePage.MAIN)
+                // The phone is slow to show the call, or it is over already. Behind the call the page stays, for onResume to say.
+                if (ended is Cover.Placed && isInFront) pages.leave()
             }
         } else {
             // The helper may have cleared the last tile of the side screen.
@@ -163,7 +166,7 @@ class HomeActivity : ComponentActivity() {
     /** The buzz tells a tap that counts from an ignored one. */
     private fun tap(action: () -> Unit) {
         // The screen can still be touched until another one has covered it, and a call would then wait for the user to come back.
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!isInFront) return
         taps.tap {
             buzz()
             action()
