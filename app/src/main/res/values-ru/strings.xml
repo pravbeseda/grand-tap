@@ -29,6 +29,7 @@
     <string name="cancel">Отмена</string>
     <string name="cancelled">Отменено</string>
     <string name="cannot_call">Не удалось позвонить</string>
+    <string name="cannot_close">Не удалось закрыть</string>
     <string name="close">Закрыть</string>
     <string name="closed">Закрыто</string>
     <string name="missed_call">Пропущенный звонок: %1$s</string>

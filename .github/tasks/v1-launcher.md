@@ -54,6 +54,7 @@ Chosen as defaults, open to correction:
 - "Call back" starts the normal call countdown, because a slip of the finger is easier to cancel than a call that has begun. It calls the number that called, as it is saved in the contacts. A person on a tile appears with the name and the photo of the tile, whichever of their numbers called.
 - Taps are ignored for a second after the row has changed: the finger may be on its way to the name that was there before.
 - Back, the Home button and a minute without a choice lead back to the tiles, and the missed call stays.
+- When a closed call cannot be saved, for example because the phone is full, "Cannot close" is shown and spoken for 3 seconds.
 - A missed call disappears once the user closes it, calls back, has a later answered call with that person, on any of their numbers, or 24 hours pass. Closing it also settles the earlier ones of that person. Only the most recent one is shown; once it is dealt with, the one before it follows. A declined call is not a missed one. Calls from before installation are ignored.
 
 ### Call countdown
@@ -183,7 +184,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `GrandTapApp.kt` | Creates the shared objects and passes them on explicitly |
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
 | `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileGrid.kt`, `home/TileView.kt` | Home screen; the menu shows the same grid |
-| `home/HeaderState.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, which taps count |
+| `home/HeaderState.kt`, `home/CallTime.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, when a missed call came, which taps count |
 | `home/Hold.kt` | The tap and the 5 second hold on the clock |
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/MissedCallScreen.kt` | The call countdown, the notices and the missed call: logic, screens |
@@ -201,7 +202,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
+- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip and corrupted file; contrast of at least 7:1 for every palette pair.
 - **Compose UI:** six tiles render; double tap acts once; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call; settings open only after the hold and the correct digits.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM.

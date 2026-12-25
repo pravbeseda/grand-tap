@@ -71,14 +71,5 @@ class HeaderStateTest {
         assertEquals(names, names.mapValues { shortName(it.key) })
     }
 
-    @Test
-    fun `tells the time of a call so that morning and evening differ`() {
-        val evening = LocalDateTime.of(2026, 12, 25, 14, 5)
-        val night = LocalDateTime.of(2026, 12, 25, 0, 7)
-
-        assertEquals(listOf("14:05", "00:07"), listOf(evening, night).map { timeOfCall(it, Locale.ENGLISH, is24Hour = true) })
-        assertEquals(listOf("2:05 PM", "12:07 AM"), listOf(evening, night).map { timeOfCall(it, Locale.ENGLISH, is24Hour = false) })
-    }
-
     private fun needsCharging(battery: Battery?) = headerState(thursday, battery, russian, is24Hour = true).needsCharging
 }

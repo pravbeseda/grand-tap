@@ -36,13 +36,6 @@ fun headerState(
     missed = missed,
 )
 
-/** Unlike the clock, a time that is gone needs "AM" or "PM". */
-fun timeOfCall(
-    time: LocalDateTime,
-    locale: Locale,
-    is24Hour: Boolean,
-): String = time.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", locale))
-
 /** Takes the extras of `ACTION_BATTERY_CHANGED`; null when the phone reports no usable level. */
 fun batteryOf(
     level: Int,

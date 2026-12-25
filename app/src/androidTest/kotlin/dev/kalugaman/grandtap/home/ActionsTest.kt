@@ -37,6 +37,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.util.Date
 
 /** What the tiles and the clock do. The countdown runs on the clock of the test, the first second of a screen on the real one. */
@@ -298,6 +299,32 @@ class ActionsTest {
             assertNoCall()
         }
 
+    /** A day ago is always yesterday. */
+    @Test
+    fun saysThatACallCameYesterday() =
+        onTheMissedCall(missedAt - 24 * 60 * 60 * 1_000) {
+            waitUntil { speech.said.any { "${text(R.string.missed_call, "Boris")}. ${text(R.string.yesterday)}, " in it } }
+        }
+
+    /** For example when the phone is full. */
+    @Test
+    fun saysSoWhenAMissedCallCannotBeClosed() {
+        // The settings are written to this file first.
+        val obstacle = File(app.filesDir, "config.json.tmp")
+        try {
+            onTheMissedCall {
+                check(File(obstacle, "in the way").mkdirs())
+
+                tapUntil(hasText(text(R.string.close))) { isShown(hasContentDescription(text(R.string.cannot_close))) }
+
+                speech.waitFor(text(R.string.cannot_close))
+                assertEquals(emptySet<Long>(), closedCalls())
+            }
+        } finally {
+            obstacle.deleteRecursively()
+        }
+    }
+
     /** Also the way out for somebody who has not understood the question. */
     @Test
     fun leavingAMissedCallChangesNothing() {
@@ -346,12 +373,14 @@ class ActionsTest {
             tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
         }
 
-    private fun onTheMissedCall(action: (ActivityScenario<HomeActivity>) -> Unit) =
-        onTheHomeScreen {
-            app.missedCall.value = MissedCall(boris, missedAt)
-            tapUntil(missed("Boris")) { isShown(hasText(text(R.string.call_back))) }
-            action(it)
-        }
+    private fun onTheMissedCall(
+        date: Long = missedAt,
+        action: (ActivityScenario<HomeActivity>) -> Unit,
+    ) = onTheHomeScreen {
+        app.missedCall.value = MissedCall(boris, date)
+        tapUntil(missed("Boris")) { isShown(hasText(text(R.string.call_back))) }
+        action(it)
+    }
 
     private fun closedCalls() =
         runBlocking {

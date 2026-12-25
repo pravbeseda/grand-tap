@@ -30,6 +30,7 @@
     <string name="cancel">Cancel</string>
     <string name="cancelled">Cancelled</string>
     <string name="cannot_call">Cannot call</string>
+    <string name="cannot_close">Cannot close</string>
     <string name="close">Close</string>
     <string name="closed">Closed</string>
     <string name="missed_call">Missed call: %1$s</string>

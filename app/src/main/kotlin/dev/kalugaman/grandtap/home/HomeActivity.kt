@@ -19,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.CallResult
@@ -29,10 +30,8 @@ import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
 import dev.kalugaman.grandtap.ui.palette
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Locale
 
 class HomeActivity : ComponentActivity() {
@@ -89,6 +88,12 @@ class HomeActivity : ComponentActivity() {
         val battery by app.deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
         val missed by app.missedCall.collectAsStateWithLifecycle(initialValue = null)
         LaunchedEffect(config.theme) { enableEdgeToEdge(navigationBarStyle = navigationBarStyle(config.theme)) }
+        // The helper's settings report their own failures; closing a missed call is all that this screen saves.
+        LaunchedEffect(Unit) {
+            app.settingsEditor.failures
+                .flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+                .collect { covers.show(Cover.Notice(getString(R.string.cannot_close))) }
+        }
         val locale = LocalConfiguration.current.locales[0]
         val cover = covers.current
         if (cover is Cover.Missed) {
@@ -177,15 +182,13 @@ private fun Window.hideStatusBar() =
         hide(WindowInsetsCompat.Type.statusBars())
     }
 
-/** A missed call is shown for 24 hours, so it came today or yesterday. */
 private fun Context.cover(
     missed: MissedCall,
     locale: Locale,
 ): Cover.Missed {
-    val came = Instant.ofEpochMilli(missed.date).atZone(ZoneId.systemDefault()).toLocalDateTime()
-    val day = getString(if (came.toLocalDate() == LocalDate.now()) R.string.today else R.string.yesterday)
-    val time = timeOfCall(came, locale, DateFormat.is24HourFormat(this))
-    return Cover.Missed(missed, "${getString(R.string.missed_call, missed.person.label)}. $day, $time", day, time)
+    val came = callTime(missed.date, ZonedDateTime.now(), locale, DateFormat.is24HourFormat(this))
+    val day = getString(if (came.isToday) R.string.today else R.string.yesterday)
+    return Cover.Missed(missed, "${getString(R.string.missed_call, missed.person.label)}. $day, ${came.time}", day, came.time)
 }
 
 private fun Context.spoken(header: HeaderState): String =
