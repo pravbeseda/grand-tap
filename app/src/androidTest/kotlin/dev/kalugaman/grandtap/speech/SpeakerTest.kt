@@ -240,6 +240,19 @@ class SpeakerTest {
         assertEquals(false, watch.needsRest)
     }
 
+    @Test
+    fun theCrashesOfAnotherEngineAreCountedAnew() {
+        val watch = EngineWatch(context, restMillis = 500)
+        watch.onCrash()
+        speech.chooseAnother()
+
+        watch.onCrash()
+
+        assertEquals(true, watch.needsRest)
+        Thread.sleep(700)
+        assertEquals("As long as after a second crash in a row", false, watch.needsRest)
+    }
+
     /** The next phrase would only bring it down again. */
     @Test
     fun anEngineThatDoesNotStartForTheHelperIsLeftAloneToo() {
