@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import java.time.LocalDateTime
 
-/** The clock and the battery, updated only while somebody collects them. */
+/** The clock, the battery and the screen, watched only while somebody collects them. */
 class DeviceStatus(
     private val context: Context,
 ) {
@@ -30,6 +30,9 @@ class DeviceStatus(
                 plugged = report.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
             )
         }
+
+    /** One event every time the phone falls asleep. */
+    val sleep: Flow<Unit> = broadcasts(Intent.ACTION_SCREEN_OFF).map {}
 
     private fun broadcasts(vararg actions: String): Flow<Intent> =
         callbackFlow {

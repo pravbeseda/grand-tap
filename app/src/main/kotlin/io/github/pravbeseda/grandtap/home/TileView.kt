@@ -27,6 +27,7 @@ import io.github.pravbeseda.grandtap.config.Tile
 import io.github.pravbeseda.grandtap.ui.BigText
 
 private const val PICTURE_SHARE = 0.7f
+val TileShape = RoundedCornerShape(20.dp)
 
 /** An empty tile offers to be filled. */
 @Composable
@@ -37,7 +38,7 @@ fun TileView(
     images: TileImages,
     modifier: Modifier = Modifier,
 ) {
-    val shape = modifier.clip(RoundedCornerShape(20.dp)).background(color)
+    val shape = modifier.clip(TileShape).background(color)
     when (tile) {
         Tile.Empty -> {
             Box(shape) { Symbol(R.drawable.ic_add, onColor, description = stringResource(R.string.add_tile)) }

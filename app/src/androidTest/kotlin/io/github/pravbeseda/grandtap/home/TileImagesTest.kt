@@ -1,15 +1,12 @@
 package io.github.pravbeseda.grandtap.home
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.pravbeseda.grandtap.config.Tile
+import io.github.pravbeseda.grandtap.installedApps
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,11 +23,7 @@ class TileImagesTest {
 
     @Test
     fun findsTheIconOfEveryAppOnThePhone() {
-        // Asked through the shell, which sees all apps, whatever this app is allowed to see.
-        val installed =
-            shell("cmd package query-activities --brief -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER}")
-                .lines()
-                .mapNotNull { ComponentName.unflattenFromString(it.trim()) }
+        val installed = installedApps()
 
         assertTrue("$installed", installed.size > 1)
         for (app in installed) {
@@ -58,11 +51,6 @@ class TileImagesTest {
     fun hasNoPhotoWhenThePersonHasNoneOrTheFileIsLost() {
         assertNull(load(Tile.Person("Anna", "555 0100")))
         assertNull(load(Tile.Person("Anna", "555 0100", "lost.jpg")))
-    }
-
-    private fun shell(command: String): String {
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
     }
 
     private fun load(tile: Tile) = runBlocking { images.load(tile) }

@@ -11,14 +11,18 @@ enum class ThemeChoice { BLACK, WHITE }
 /** A person is a snapshot, so deleting or syncing contacts cannot break the tile. */
 @Serializable
 sealed interface Tile {
+    val label: String
+
     @Serializable
     @SerialName("empty")
-    data object Empty : Tile
+    data object Empty : Tile {
+        override val label get() = ""
+    }
 
     @Serializable
     @SerialName("person")
     data class Person(
-        val label: String,
+        override val label: String,
         val phoneNumber: String,
         val photoFile: String? = null,
     ) : Tile
@@ -26,7 +30,7 @@ sealed interface Tile {
     @Serializable
     @SerialName("app")
     data class App(
-        val label: String,
+        override val label: String,
         val packageName: String,
         val activityName: String,
     ) : Tile
@@ -42,3 +46,17 @@ data class LauncherConfig(
         require(tiles.size == TILE_COUNT) { "Expected $TILE_COUNT tiles, got ${tiles.size}" }
     }
 }
+
+fun LauncherConfig.withTile(
+    index: Int,
+    change: (Tile) -> Tile,
+) = copy(tiles = tiles.mapIndexed { i, tile -> if (i == index) change(tile) else tile })
+
+/** A blank label would leave a tile without a name, so it changes nothing. */
+fun Tile.labelled(label: String): Tile =
+    when {
+        label.isBlank() -> this
+        this is Tile.Person -> copy(label = label.trim())
+        this is Tile.App -> copy(label = label.trim())
+        else -> this
+    }

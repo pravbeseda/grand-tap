@@ -3,4 +3,24 @@
     <string name="add_tile">Добавить</string>
     <string name="battery_level">Заряд %1$d%%</string>
     <string name="charge_phone">Зарядите телефон</string>
+    <string name="all_apps">Все приложения</string>
+    <string name="android_settings">Настройки Android</string>
+    <string name="back">Назад</string>
+    <string name="back_to_home">Домой</string>
+    <string name="cannot_open">Не удалось открыть</string>
+    <string name="choose_app">Выбрать приложение</string>
+    <string name="choose_person">Выбрать человека</string>
+    <string name="clear_tile">Очистить плитку</string>
+    <string name="finish_setup">Завершить настройку</string>
+    <string name="label">Подпись на плитке</string>
+    <string name="not_saved">Изменение не сохранено. Попробуйте ещё раз.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="save">Сохранить</string>
+    <string name="settings">Настройки</string>
+    <string name="tile">Плитка</string>
+    <string name="white_theme">Тёмные плитки на белом</string>
+    <string name="type_code">Введите: %1$s</string>
+    <string name="way_back">Чтобы вернуться сюда, удерживайте часы на главном экране 5 секунд.</string>
+    <string name="choose_person_hint">Для фото нужен доступ к контактам. Без него на плитке будет силуэт.</string>
+    <string name="label_hint">Чем короче имя, тем крупнее буквы.</string>
 </resources>

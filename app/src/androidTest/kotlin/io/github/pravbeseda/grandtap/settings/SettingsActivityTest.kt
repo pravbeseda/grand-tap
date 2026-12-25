@@ -1,0 +1,200 @@
+package io.github.pravbeseda.grandtap.settings
+
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.pravbeseda.grandtap.GrandTapApp
+import io.github.pravbeseda.grandtap.R
+import io.github.pravbeseda.grandtap.config.LauncherConfig
+import io.github.pravbeseda.grandtap.config.Tile
+import io.github.pravbeseda.grandtap.config.withTile
+import io.github.pravbeseda.grandtap.home.HOLD_MILLIS
+import io.github.pravbeseda.grandtap.home.HomeActivity
+import io.github.pravbeseda.grandtap.installedApps
+import io.github.pravbeseda.grandtap.shell
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SettingsActivityTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<GrandTapApp>()
+    private val anna = Tile.Person("Anna", "555 0100")
+
+    @Before
+    @After
+    fun reset() = save(LauncherConfig())
+
+    @Test
+    fun opensAfterHoldingTheClockAndTypingTheCode() {
+        ActivityScenario.launch(HomeActivity::class.java).use {
+            waitFor(clock)
+            compose.onNode(clock).performTouchInput {
+                down(center)
+                advanceEventTime(HOLD_MILLIS + 100)
+                up()
+            }
+            waitFor(showsTheCode)
+            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            waitFor(hasText(text(R.string.all_apps)))
+
+            compose.onNodeWithText(text(R.string.finish_setup)).performClick()
+
+            waitFor(clock)
+            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(text(R.string.add_tile)).fetchSemanticsNodes().isEmpty() }
+            assertEquals(true, saved().setupDone)
+        }
+    }
+
+    @Test
+    fun fallingAsleepReturnsToTheHomeScreen() {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+            waitFor(showsTheCode)
+            sleepAndWakeUpAtHome(scenario)
+        }
+    }
+
+    @Test
+    fun fallingAsleepOnAScreenAboveTheSettingsReturnsToTheHomeScreen() {
+        val another = installedApps().first { it.packageName != app.packageName }
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+            waitFor(showsTheCode)
+            scenario.onActivity { it.startActivity(Intent().setComponent(another)) }
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.CREATED }
+
+            sleepAndWakeUpAtHome(scenario)
+        }
+    }
+
+    @Test
+    fun aTileOpenedFromTheHomeScreenLeadsOnToTheMenuAndThenHome() {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use { scenario ->
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+            waitFor(hasText(text(R.string.way_back)))
+
+            shell("input keyevent KEYCODE_BACK")
+
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.DESTROYED }
+        }
+    }
+
+    @Test
+    fun openingAnAppLeavesTheSettings() {
+        val first = runBlocking { app.installedApps.list() }.first().label
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use { scenario ->
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+            waitFor(hasText(text(R.string.all_apps)))
+            compose.onNodeWithText(text(R.string.all_apps)).performClick()
+            waitFor(hasText(first))
+            compose.onAllNodesWithText(first).onFirst().performClick()
+
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.DESTROYED }
+        }
+        shell("input keyevent KEYCODE_HOME")
+    }
+
+    @Test
+    fun putsAnAppOnTheTile() {
+        val apps = runBlocking { app.installedApps.list() }
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 4)).use {
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNodeWithText(text(R.string.choose_app)).performClick()
+            waitFor(hasText(apps.first().label))
+            compose.onAllNodesWithText(apps.first().label).onFirst().performClick()
+
+            waitFor(hasText(text(R.string.clear_tile)))
+            assertEquals(apps.first().label, saved().tiles[4].label)
+        }
+    }
+
+    @Test
+    fun keepsTheTileAndTheHalfTypedNameWhenThePhoneTurns() {
+        // Digits, because the keyboard of Android 8 puts back a word that a test replaces behind its back.
+        save(LauncherConfig().withTile(2) { anna.copy(label = "11") })
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 2)).use { scenario ->
+            waitFor(hasText(text(R.string.label)))
+            compose.onNodeWithText(text(R.string.label)).performClick()
+            compose.onNode(hasSetTextAction()).performTextReplacement("22")
+
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            waitFor(hasSetTextAction() and hasText("22"))
+            assertEquals("11", saved().tiles[2].label)
+            compose.onNodeWithText(text(R.string.save)).performClick()
+
+            compose.waitUntil(TIMEOUT) { saved().tiles[2].label == "22" }
+        }
+    }
+
+    @Test
+    fun keepsTheTileOpenedFromTheMenuWhenTheActivityIsLost() {
+        save(LauncherConfig().withTile(2) { anna })
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+            waitFor(showsTheCode)
+            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            waitFor(hasText(anna.label))
+            compose.onNodeWithText(anna.label).performClick()
+            waitFor(hasText(text(R.string.clear_tile)))
+
+            scenario.recreate()
+            waitFor(hasText(text(R.string.clear_tile)))
+            compose.onNodeWithText(text(R.string.clear_tile)).performClick()
+
+            compose.waitUntil(TIMEOUT) { saved().tiles[2] == Tile.Empty }
+        }
+    }
+
+    private fun sleepAndWakeUpAtHome(scenario: ActivityScenario<SettingsActivity>) {
+        try {
+            shell("input keyevent KEYCODE_SLEEP")
+            compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.DESTROYED }
+        } finally {
+            shell("input keyevent KEYCODE_WAKEUP")
+            shell("wm dismiss-keyguard")
+        }
+        waitFor(clock)
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) =
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    private fun text(id: Int) = app.getString(id)
+
+    private fun saved() = runBlocking { app.configStore.config.first() }
+
+    private fun save(config: LauncherConfig) {
+        runBlocking { app.configStore.update { config } }
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+        val clock = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+    }
+}

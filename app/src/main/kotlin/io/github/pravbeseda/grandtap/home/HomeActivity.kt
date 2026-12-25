@@ -19,11 +19,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.pravbeseda.grandtap.GrandTapApp
 import io.github.pravbeseda.grandtap.config.LauncherConfig
 import io.github.pravbeseda.grandtap.config.ThemeChoice
+import io.github.pravbeseda.grandtap.settings.SettingsActivity
 import io.github.pravbeseda.grandtap.ui.palette
 import java.time.LocalDateTime
 
 class HomeActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
+    private val taps = TapFilter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -34,6 +36,11 @@ class HomeActivity : ComponentActivity() {
             val config by app.configStore.config.collectAsStateWithLifecycle(initialValue = null)
             config?.let { Home(it) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        taps.restart()
     }
 
     // Android 8 brings the status bar back whenever another window takes the focus, so hiding it once is not enough.
@@ -58,6 +65,8 @@ class HomeActivity : ComponentActivity() {
             config = config,
             header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this)),
             images = app.tileImages,
+            onHoldClock = { startActivity(SettingsActivity.locked(this)) },
+            onEmptyTile = { taps.tap { startActivity(SettingsActivity.forTile(this, it)) } },
         )
     }
 }

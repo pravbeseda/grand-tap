@@ -20,22 +20,28 @@ class TileImages(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    suspend fun load(tile: Tile): ImageBitmap? =
+    suspend fun load(
+        tile: Tile,
+        iconPixels: Int = ICON_PIXELS,
+    ): ImageBitmap? =
         withContext(io) {
             when (tile) {
                 is Tile.Person -> tile.photoFile?.let(::photo)
-                is Tile.App -> icon(ComponentName(tile.packageName, tile.activityName))
+                is Tile.App -> icon(ComponentName(tile.packageName, tile.activityName), iconPixels)
                 Tile.Empty -> null
             }
         }
 
     private fun photo(name: String): ImageBitmap? = BitmapFactory.decodeFile(File(context.filesDir, name).path)?.asImageBitmap()
 
-    private fun icon(activity: ComponentName): ImageBitmap? =
+    private fun icon(
+        activity: ComponentName,
+        pixels: Int,
+    ): ImageBitmap? =
         try {
             context.packageManager
                 .getActivityIcon(activity)
-                .toBitmap(ICON_PIXELS, ICON_PIXELS)
+                .toBitmap(pixels, pixels)
                 .asImageBitmap()
         } catch (ignored: PackageManager.NameNotFoundException) {
             null
