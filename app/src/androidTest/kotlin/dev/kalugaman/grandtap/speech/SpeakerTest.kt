@@ -227,6 +227,19 @@ class SpeakerTest {
         speech.waitFor("Anna")
     }
 
+    /** Its voice may still be on its way when the helper leaves, so no check has found it yet. */
+    @Test
+    fun theRestOfACrashedEngineDoesNotSilenceAnotherOne() {
+        val watch = EngineWatch(context)
+        speaker(watch).say("die")
+        Thread.sleep(SILENCE)
+        assertEquals(true, watch.needsRest)
+
+        speech.chooseAnother()
+
+        assertEquals(false, watch.needsRest)
+    }
+
     /** The next phrase would only bring it down again. */
     @Test
     fun anEngineThatDoesNotStartForTheHelperIsLeftAloneToo() {

@@ -8,6 +8,7 @@ import android.content.ServiceConnection
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,12 @@ class EngineWatch(
     @Volatile private var isBusy = false
 
     @Volatile private var crashedAt: Long? = null
+
+    @Volatile private var crashedEngine: String? = null
+
+    /** Null while nobody has chosen one, and Android takes its own. */
+    private val chosenEngine: String?
+        get() = Settings.Secure.getString(context.contentResolver, Settings.Secure.TTS_DEFAULT_SYNTH)
 
     /** In a row, without a phrase that was said in between. */
     @Volatile private var crashes = 0
@@ -81,7 +88,7 @@ class EngineWatch(
     val needsRest: Boolean
         get() {
             val rest = if (crashes > 1) restMillis * LONGER_REST else restMillis
-            return crashedAt?.let { SystemClock.elapsedRealtime() - it < rest } == true
+            return crashedAt?.let { SystemClock.elapsedRealtime() - it < rest } == true && crashedEngine == chosenEngine
         }
 
     /** Comes before the first question to the engine. A crash that is faster than the connection would go unnoticed, so it waits. */
@@ -110,11 +117,13 @@ class EngineWatch(
     /** Also when the engine does not even start. */
     fun onCrash() {
         finish()
-        crashes += 1
+        val engine = chosenEngine
+        crashes = if (engine == crashedEngine) crashes + 1 else 1
+        crashedEngine = engine
         crashedAt = SystemClock.elapsedRealtime()
     }
 
-    /** It works again, or the helper has chosen another one. */
+    /** It works again. */
     fun onRecovery() {
         crashes = 0
         crashedAt = null

@@ -34,6 +34,9 @@ class FakeSpeech : ExternalResource() {
         choose(NONE)
     }
 
+    /** What the helper does in the settings of Android when the engine is broken. */
+    fun chooseAnother() = choose("com.example.engine")
+
     /** Takes the voice for a [language] off the phone; the engine still offers it. */
     fun offerForDownload(language: String) {
         shell("run-as $engine mkdir -p files")
