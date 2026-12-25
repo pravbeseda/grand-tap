@@ -33,7 +33,8 @@ fun SetupChecklist(
     onHome: () -> Unit,
 ) {
     val phoneNow by readOnReturn<PhoneState?>(null) { phone() }
-    val speechNow by readOnReturn<SpeechState?>(null) { speech?.invoke() }
+    // A voice is downloaded in the background. Without an engine that works there is nothing to wait for.
+    val speechNow by readOnReturn<SpeechState?>(null, mayChange = { it?.engine != null && !it.hasVoice }) { speech?.invoke() }
     val ask = rememberPermissionQuestion(onRefused)
     SettingsPage(stringResource(R.string.check_phone)) {
         val state = phoneNow ?: return@SettingsPage
@@ -52,6 +53,7 @@ fun SetupChecklist(
             val text = if (state.isHome) R.string.home_screen_done else R.string.home_screen_open
             Point(R.string.home_screen, text, state.isHome) { onOpen(homePages()) }
         }
+        item { Text(stringResource(R.string.way_back), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         item {
             Button(onHome, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.back_to_home))

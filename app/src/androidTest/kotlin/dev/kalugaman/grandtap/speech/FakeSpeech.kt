@@ -40,6 +40,12 @@ class FakeSpeech : ExternalResource() {
         shell("run-as $engine touch files/download-$language")
     }
 
+    /** As an engine that was never meant to speak this [language]. */
+    fun forget(language: String) {
+        shell("run-as $engine mkdir -p files")
+        shell("run-as $engine touch files/unknown-$language")
+    }
+
     /** As an update of the engine does. `am force-stop` would end the test with it. */
     fun stopEngine() {
         shell("run-as $engine kill ${shell("pidof $engine").trim()}")

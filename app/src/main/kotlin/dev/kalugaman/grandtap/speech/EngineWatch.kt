@@ -70,8 +70,8 @@ class EngineWatch(
             override fun onStart(utteranceId: String) = Unit
 
             override fun onDone(utteranceId: String) {
-                isBusy = false
-                crashes = 0
+                finish()
+                onRecovery()
             }
 
             @Deprecated("Deprecated in Java")
@@ -112,6 +112,12 @@ class EngineWatch(
         finish()
         crashes += 1
         crashedAt = SystemClock.elapsedRealtime()
+    }
+
+    /** It works again, or the helper has chosen another one. */
+    fun onRecovery() {
+        crashes = 0
+        crashedAt = null
     }
 
     /**

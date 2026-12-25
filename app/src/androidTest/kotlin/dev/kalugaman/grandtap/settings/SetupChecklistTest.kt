@@ -103,6 +103,40 @@ class SetupChecklistTest {
         compose.onNodeWithText(text(R.string.sim)).assertDoesNotExist()
     }
 
+    /** A download goes on in the background, and neither the notification shade nor the recent apps leave the page. */
+    @Test
+    fun noticesAVoiceThatArrivesWhileThePageIsOpen() {
+        show()
+        find(R.string.voice_missing).assertIsDisplayed()
+
+        speech = SpeechState(ENGINE, hasVoice = true)
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.waitForIdle()
+
+        find(R.string.voice_done).assertIsDisplayed()
+    }
+
+    /** One that crashes at its start would do so again and again. */
+    @Test
+    fun asksAnEngineThatDoesNotWorkOnlyOnce() {
+        speech = SpeechState(engine = null, hasVoice = false)
+        var questions = 0
+        show { speech.also { questions++ } }
+
+        compose.mainClock.advanceTimeBy(60_000)
+        compose.waitForIdle()
+
+        assertEquals(1, questions)
+    }
+
+    /** Nothing on the home screen tells it, and the way out may come before the last point. */
+    @Test
+    fun tellsHowToComeBack() {
+        show()
+
+        find(R.string.way_back).assertIsDisplayed()
+    }
+
     @Test
     fun doesNotWaitForTheEngine() {
         show { awaitCancellation() }

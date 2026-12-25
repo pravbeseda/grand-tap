@@ -203,6 +203,30 @@ class SpeakerTest {
         assertTrue(visible, TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE in visible)
     }
 
+    /** Its list of voices would not help, and the helper has to choose another engine. */
+    @Test
+    fun anEngineThatDoesNotKnowTheLanguageIsNoneForTheHelper() {
+        speech.forget("rus")
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker(language = "ru")))
+        assertEquals(SpeechState(speech.engine, hasVoice = true), stateOf(speaker()))
+    }
+
+    /** The helper has repaired it and now wants to hear it. */
+    @Test
+    fun aVoiceThatTheHelperSeesEndsTheRestOfTheEngine() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("die")
+        Thread.sleep(SILENCE)
+        assertEquals(true, watch.needsRest)
+
+        assertEquals(true, stateOf(speaker).hasVoice)
+
+        speaker.say("Anna")
+        speech.waitFor("Anna")
+    }
+
     private fun stateOf(speaker: Speaker) = runBlocking { speaker.state() }
 
     private fun speaksAfter(breaking: String) {

@@ -25,7 +25,7 @@ private const val ENGINE_START_MILLIS = 10_000L
 /** With TalkBack on, TalkBack does the talking, and the app itself is silent. */
 fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
 
-/** [engine] is null when none is there, none is chosen, or the chosen one does not start. */
+/** [engine] is null when none is there, none is chosen, or the chosen one does not start or does not know the language. */
 data class SpeechState(
     val engine: String?,
     val hasVoice: Boolean,
@@ -41,6 +41,9 @@ class Speaker(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val isEnabled: suspend () -> Boolean,
 ) {
+    /** Of the texts. */
+    private val textLanguage get() = Locale.forLanguageTag(context.getString(R.string.speech_language))
+
     /** Only the latest phrase is worth saying, also when the engine is still starting. */
     private val phrases = Channel<String>(Channel.CONFLATED)
     private var engine: TextToSpeech? = null
@@ -66,9 +69,11 @@ class Speaker(
     suspend fun state(): SpeechState =
         withContext(NonCancellable + io) {
             val (probe, status) = connect()
-            val isStarted = status == TextToSpeech.SUCCESS
             try {
-                SpeechState(engine = probe.defaultEngine.takeIf { isStarted }, hasVoice = isStarted && probe.hasVoice())
+                val isUseful = status == TextToSpeech.SUCCESS && probe.isLanguageAvailable(textLanguage) != TextToSpeech.LANG_NOT_SUPPORTED
+                val hasVoice = isUseful && probe.hasVoice()
+                if (hasVoice) watch.onRecovery()
+                SpeechState(engine = probe.defaultEngine.takeIf { isUseful }, hasVoice)
             } catch (ignored: RuntimeException) {
                 // Whatever a broken engine throws.
                 SpeechState(engine = null, hasVoice = false)
@@ -125,11 +130,10 @@ class Speaker(
 
     /** The engine may prefer a voice that is not on the phone, such as the American one where only the British one is. */
     private fun TextToSpeech.hasVoice(): Boolean {
-        val language = Locale.forLanguageTag(context.getString(R.string.speech_language))
-        if (setLanguage(language) < TextToSpeech.LANG_AVAILABLE) return false
+        if (setLanguage(textLanguage) < TextToSpeech.LANG_AVAILABLE) return false
         return voice?.isOnPhone() == true ||
             voices.orEmpty().any {
-                it.isOnPhone() && it.locale.isO3Language == language.isO3Language && setVoice(it) == TextToSpeech.SUCCESS
+                it.isOnPhone() && it.locale.isO3Language == textLanguage.isO3Language && setVoice(it) == TextToSpeech.SUCCESS
             }
     }
 
