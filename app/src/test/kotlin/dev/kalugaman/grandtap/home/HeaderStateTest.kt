@@ -55,5 +55,21 @@ class HeaderStateTest {
         assertNull(batteryOf(level = 50, scale = 0, plugged = 0))
     }
 
+    @Test
+    fun `keeps as many first words of a long name as can be written large`() {
+        val names =
+            mapOf(
+                "Аня" to "Аня",
+                "Доктор Иванова" to "Доктор Иванова",
+                "Александра Константинова" to "Александра",
+                "Анна Сергеевна Константинова" to "Анна Сергеевна",
+                "Константинопольская Анна" to "Константинопольская",
+                "Константинопольская" to "Константинопольская",
+                "+1 555 010 0123" to "+1 555 010 0123",
+            )
+
+        assertEquals(names, names.mapValues { shortName(it.key) })
+    }
+
     private fun needsCharging(battery: Battery?) = headerState(thursday, battery, russian, is24Hour = true).needsCharging
 }

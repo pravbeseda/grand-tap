@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -13,8 +15,10 @@ import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -48,7 +52,10 @@ class HomeScreenTest {
     private val names = listOf("Аня", "Миша", "Лена", "Врач", "Камера", "Радио")
     private val filled = LauncherConfig(tiles = names.map { Tile.Person(it, "555 0100") }, setupDone = true)
 
+    private val alexandra = Tile.Person("Александра Константинова", "555 0110")
+
     private val tapped = mutableListOf<Int>()
+    private val calledBack = mutableListOf<Tile.Person>()
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -57,6 +64,7 @@ class HomeScreenTest {
         val size: DpSize = DpSize(412.dp, 915.dp),
         val battery: Battery = Battery(percent = 100, charging = false),
         val now: LocalDateTime = LocalDateTime.of(2026, 12, 23, 20, 58),
+        val missed: Tile.Person? = null,
     )
 
     @Test
@@ -120,6 +128,68 @@ class HomeScreenTest {
     }
 
     @Test
+    fun aMissedCallTakesThePlaceOfTheWeekdayTheBatteryAndTheCharger() {
+        for (percent in listOf(80, 5)) {
+            show(Shown(filled, "ru", battery = Battery(percent, charging = false), missed = alexandra))
+
+            compose.onNodeWithText("Александра", useUnmergedTree = true).assertIsDisplayed()
+            for (text in listOf("Среда", "$percent%", "Зарядите телефон")) compose.onNodeWithText(text).assertDoesNotExist()
+            missedCall().performClick()
+        }
+
+        assertEquals(listOf(alexandra, alexandra), calledBack)
+        assertEquals(emptyList<Int>(), tapped)
+    }
+
+    @Test
+    fun aMissedCallStandsOutFromTheHeaderAlsoWhenItIsRed() {
+        val red = Color(0xFFB00000)
+        val cases =
+            listOf(
+                Triple(ThemeChoice.BLACK, 80, Color.White to Color.Black),
+                Triple(ThemeChoice.WHITE, 80, Color.Black to Color.White),
+                Triple(ThemeChoice.BLACK, 5, Color.White to red),
+                Triple(ThemeChoice.WHITE, 5, Color.White to red),
+            )
+
+        for ((theme, percent, colors) in cases) {
+            show(Shown(filled.copy(theme = theme), "ru", battery = Battery(percent, charging = false), missed = alexandra))
+            val row = missedCall().fetchSemanticsNode().boundsInRoot
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val y = row.top.toInt() + 2
+
+            assertEquals("$theme at $percent%", colors, pixels[row.center.x.toInt(), y] to pixels[2, y])
+        }
+    }
+
+    /** No smaller than the longest weekday, which is the smallest text of the header. */
+    @Test
+    fun writesTheNameOfAMissedCallLarge() {
+        for (size in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
+            for (name in listOf("Ира", "Александра Константинова", "Анна Сергеевна Константинова", "Доктор Иванова", "+1 555 010 0123")) {
+                show(Shown(filled, "ru", size, missed = Tile.Person(name, "555 0110")))
+
+                val layout = compose.onNodeWithText(shortName(name), useUnmergedTree = true).fetchSemanticsNode().textLayout()
+                assertEquals("$name is cut off on $size", false, layout.hasVisualOverflow)
+                assertTrue("$name is ${lineHeight(layout)} dp high on $size", lineHeight(layout) >= 38)
+            }
+        }
+    }
+
+    /** It is not offered the tap on the clock, which would say it. */
+    @Test
+    fun aScreenReaderFindsTheBatteryOnTheClockWhileAMissedCallHidesIt() {
+        val battery = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд 80%")
+        val shown = Shown(filled, "ru", battery = Battery(80, charging = false))
+        show(shown)
+        compose.onNode(battery).assertDoesNotExist()
+
+        show(shown.copy(missed = alexandra))
+
+        compose.onNode(battery).assertIsDisplayed()
+    }
+
+    @Test
     fun offersToFillEmptyTilesOnlyUntilSetupIsDone() {
         show(Shown(LauncherConfig(setupDone = false)))
         compose.onAllNodesWithContentDescription("Add").assertCountEquals(6)
@@ -152,6 +222,9 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals(listOf(1), tapped) }
     }
 
+    /** A screen reader gets the whole name. */
+    private fun missedCall() = compose.onNodeWithContentDescription("Пропущенный звонок: ${alexandra.label}")
+
     private var started = false
 
     private fun show(case: Shown) {
@@ -166,9 +239,9 @@ class HomeScreenTest {
                 DeviceConfigurationOverride(override) {
                     HomeScreen(
                         config = shown.config,
-                        header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), is24Hour = true),
+                        header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}) { tapped += it },
+                        actions = HomeActions({}, {}, { calledBack += it }) { tapped += it },
                     )
                 }
             }

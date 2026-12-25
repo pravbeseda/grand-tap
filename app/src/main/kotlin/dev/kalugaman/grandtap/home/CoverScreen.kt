@@ -69,7 +69,9 @@ fun CoverScreen(
             cover.person?.let { person ->
                 // In the colour of the tile that was tapped.
                 val color = palette.tiles.getOrElse(config.tiles.indexOf(person)) { palette.foreground }
-                TileView(person, color, palette.onTile, images, Modifier.weight(1 - RED_SHARE).fillMaxWidth())
+                // Somebody without a tile comes with a full name, which gets large letters only with one word on a line.
+                val shown = if (person in config.tiles) person else person.copy(label = person.label.replace(' ', '\n'))
+                TileView(shown, color, palette.onTile, images, Modifier.weight(1 - RED_SHARE).fillMaxWidth())
             }
             when (cover) {
                 is Cover.Countdown -> RedText(stringResource(R.string.cancel), Modifier.weight(RED_SHARE))
