@@ -9,5 +9,16 @@
         <uses-library
             android:name="android.test.mock"
             android:required="false" />
+
+        <!-- Stands in for the speech engine of the phone. -->
+        <service
+            android:name="dev.kalugaman.grandtap.speech.FakeEngine"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -72,10 +72,11 @@ kover {
                 androidGeneratedClasses()
                 classes("*Activity", "*Activity\$*", "*ActivityKt", "*ComposableSingletons*")
                 classes("*.HomeScreenKt", "*.HeaderKt", "*.TileGridKt", "*.TileViewKt", "*.BigTextKt", "*.HoldKt*")
+                classes("*.HomeActions", "*.CoverScreenKt*", "*.BuzzKt")
                 classes("*.GatePageKt*", "*.SettingsPageKt*", "*.MenuPageKt*", "*.MenuActions", "*.TilePageKt*")
                 classes("*.AppListKt*", "*.LabelDialogKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
-                classes("*.InstalledApps*", "*.PickedContacts*")
+                classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }

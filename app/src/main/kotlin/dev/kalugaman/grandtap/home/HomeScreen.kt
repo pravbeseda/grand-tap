@@ -23,8 +23,7 @@ fun HomeScreen(
     config: LauncherConfig,
     header: HeaderState,
     images: TileImages,
-    onHoldClock: () -> Unit,
-    onEmptyTile: (Int) -> Unit,
+    actions: HomeActions,
 ) {
     val palette = config.theme.palette
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
@@ -33,13 +32,13 @@ fun HomeScreen(
             state = header,
             palette = palette,
             insets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            onHoldClock = onHoldClock,
+            actions = actions,
             modifier = Modifier.weight(HEADER_SHARE),
         )
         TileGrid(
             config = config,
             images = images,
-            onEmptyTile = onEmptyTile,
+            onTile = actions.onTile,
             modifier =
                 Modifier
                     .weight(1 - HEADER_SHARE)
@@ -48,3 +47,9 @@ fun HomeScreen(
         )
     }
 }
+
+class HomeActions(
+    val onTapClock: () -> Unit,
+    val onHoldClock: () -> Unit,
+    val onTile: (Int) -> Unit,
+)

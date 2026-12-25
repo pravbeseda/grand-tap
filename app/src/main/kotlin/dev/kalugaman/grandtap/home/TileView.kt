@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,7 +64,7 @@ fun TileView(
 private fun picture(
     tile: Tile,
     images: TileImages,
-) = produceState<ImageBitmap?>(initialValue = null, tile, images) { value = images.load(tile) }
+) = produceState(initialValue = images.recent(tile), tile, images) { value = images.load(tile) }
 
 @Composable
 private fun LabelledTile(

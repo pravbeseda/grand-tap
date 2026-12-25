@@ -134,6 +134,19 @@ class SettingsActivityTest {
     }
 
     @Test
+    fun turnsSpeechOff() {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
+            waitFor(showsTheCode)
+            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            waitFor(hasText(text(R.string.speech)))
+
+            compose.onNodeWithText(text(R.string.speech)).performClick()
+
+            compose.waitUntil(TIMEOUT) { !saved().speechEnabled }
+        }
+    }
+
+    @Test
     fun keepsTheTileAndTheHalfTypedNameWhenThePhoneTurns() {
         // Digits, because the keyboard of Android 8 puts back a word that a test replaces behind its back.
         save(LauncherConfig().withTile(2) { anna.copy(label = "11") })

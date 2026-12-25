@@ -40,6 +40,7 @@ sealed interface Tile {
 data class LauncherConfig(
     val tiles: List<Tile> = List(TILE_COUNT) { Tile.Empty },
     val theme: ThemeChoice = ThemeChoice.BLACK,
+    val speechEnabled: Boolean = true,
     val setupDone: Boolean = false,
 ) {
     init {

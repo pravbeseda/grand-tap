@@ -30,6 +30,7 @@ class ConfigStoreTest {
                     Tile.Empty,
                 ),
             theme = ThemeChoice.WHITE,
+            speechEnabled = false,
             setupDone = true,
         )
 
@@ -39,11 +40,12 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `starts with six empty tiles, the black theme and setup still to do`() {
+    fun `starts with six empty tiles, the black theme, speech and setup still to do`() {
         val config = afterRestart { it.config.first() }
 
         assertEquals(List(6) { Tile.Empty }, config.tiles)
         assertEquals(ThemeChoice.BLACK, config.theme)
+        assertEquals(true, config.speechEnabled)
         assertEquals(false, config.setupDone)
     }
 
@@ -64,7 +66,7 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `keeps the settings after an update drops a field`() {
+    fun `keeps the settings after an update adds and drops a field`() {
         file.writeText("""{"theme":"WHITE","setupDone":true,"droppedField":42}""")
 
         assertEquals(LauncherConfig(theme = ThemeChoice.WHITE, setupDone = true), afterRestart { it.config.first() })

@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap
 
 import android.app.Application
+import dev.kalugaman.grandtap.call.Caller
 import dev.kalugaman.grandtap.config.ConfigStore
 import dev.kalugaman.grandtap.home.DeviceStatus
 import dev.kalugaman.grandtap.home.InstalledApps
@@ -8,6 +9,9 @@ import dev.kalugaman.grandtap.home.TileImages
 import dev.kalugaman.grandtap.settings.PhotoFiles
 import dev.kalugaman.grandtap.settings.PickedContacts
 import dev.kalugaman.grandtap.settings.SettingsEditor
+import dev.kalugaman.grandtap.speech.Speaker
+import dev.kalugaman.grandtap.speech.SpeechFailures
+import kotlinx.coroutines.flow.first
 import java.io.File
 
 class GrandTapApp : Application() {
@@ -15,8 +19,15 @@ class GrandTapApp : Application() {
     val deviceStatus by lazy { DeviceStatus(this) }
     val tileImages by lazy { TileImages(this) }
     val installedApps by lazy { InstalledApps(this) }
+    val caller by lazy { Caller(this) }
+    val speaker by lazy { Speaker(this) { configStore.config.first().speechEnabled } }
     val pickedContacts by lazy { PickedContacts(contentResolver, photoFiles) }
     val settingsEditor by lazy { SettingsEditor(configStore, photoFiles) }
 
     private val photoFiles by lazy { PhotoFiles(filesDir) }
+
+    override fun onCreate() {
+        super.onCreate()
+        Thread.setDefaultUncaughtExceptionHandler(SpeechFailures(mainLooper.thread, Thread.getDefaultUncaughtExceptionHandler()))
+    }
 }

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.installedApps
+import dev.kalugaman.grandtap.shell
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -33,6 +34,16 @@ class InstalledAppsTest {
         val (latin, cyrillic) = sorted.partition { it.first() <= 'z' }
         assertEquals(listOf("apple", "Camera", "Zoom"), latin)
         assertEquals(listOf("ёлка", "Жук", "Яблоко"), cyrillic)
+    }
+
+    @Test
+    fun opensAnAppWhoseActivityWasRenamed() {
+        val app = runBlocking { apps.list() }.first()
+        try {
+            assertEquals(true, apps.open(app.copy(activityName = "renamed.by.an.Update")))
+        } finally {
+            shell("input keyevent KEYCODE_HOME")
+        }
     }
 
     @Test

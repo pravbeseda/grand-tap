@@ -1,0 +1,142 @@
+package dev.kalugaman.grandtap.speech
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
+import android.speech.tts.TextToSpeech
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.kalugaman.grandtap.exploringByTouch
+import dev.kalugaman.grandtap.shell
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SpeakerTest {
+    @get:Rule
+    val speech = FakeSpeech()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test
+    fun saysThePhrase() {
+        speaker().say("Calling: Anna")
+
+        speech.waitFor("Calling: Anna")
+    }
+
+    /** Google's engine would send the phrase, and the name in it, to its server. */
+    @Test
+    fun staysSilentWhileTheVoiceIsOnlyOfferedForDownload() {
+        speech.offerForDownload("rus")
+
+        assertSilent(speaker(language = "ru"))
+    }
+
+    @Test
+    fun staysSilentWhenSwitchedOff() = assertSilent(speaker { false })
+
+    @Test
+    fun leavesTheTalkingToTalkBack() = exploringByTouch { assertSilent(speaker()) }
+
+    @Test
+    fun saysOnlyTheLatestOfThePhrasesThatWaited() {
+        val speaker = speaker()
+
+        repeat(50) { speaker.say("$it") }
+
+        speech.waitFor("49")
+        assertTrue("${speech.said}", speech.said.size < 10)
+    }
+
+    @Test
+    fun forgetsThePhraseThatWaitedWhenAskedForSilence() {
+        val speaker = speaker()
+        speaker.say("one")
+        speaker.hush()
+        Thread.sleep(SILENCE)
+
+        assertEquals(emptyList<String>(), speech.said)
+    }
+
+    @Test
+    fun speaksAgainAfterTheEngineDied() = speaksAfter("die")
+
+    /** Android asks the engine on a thread of its own, where the answer would end the app. */
+    @Test
+    fun speaksAgainAfterTheEngineRefusedToStart() = speaksAfter("refuse")
+
+    @Test
+    fun speaksAgainAfterAnExceptionOfTheEngine() {
+        var broken = true
+        val speaker = speaker { check(!broken).let { true } }
+        speaker.say("one")
+        Thread.sleep(SILENCE)
+        broken = false
+
+        speaker.say("two")
+
+        speech.waitFor("two")
+    }
+
+    @Test
+    fun leavesNoConnectionsBehind() {
+        val speaker = speaker()
+
+        val open =
+            List(10) { n ->
+                speaker.say("phrase $n")
+                speech.waitFor("phrase $n")
+                Thread.sleep(300)
+                shell("dumpsys activity services FakeEngine").lines().count { "ConnectionRecord{" in it }
+            }
+
+        assertEquals("$open", open.first(), open.last())
+    }
+
+    @Test
+    fun theManifestLetsTheAppSeeSpeechEngines() {
+        assumeTrue("Android 10 and older show every app", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+
+        val visible = shell("dumpsys package ${context.packageName}").lines().single { "queriesIntents=" in it }
+
+        assertTrue(visible, TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE in visible)
+    }
+
+    private fun speaksAfter(breaking: String) {
+        val speaker = speaker()
+        speaker.say(breaking)
+        Thread.sleep(SILENCE)
+        speaker.say("lost")
+        Thread.sleep(SILENCE)
+
+        speaker.say("two")
+
+        speech.waitFor("two")
+    }
+
+    private fun assertSilent(speaker: Speaker) {
+        speaker.say("Anna")
+        Thread.sleep(SILENCE)
+
+        assertEquals(emptyList<String>(), speech.said)
+    }
+
+    private fun speaker(
+        language: String = "en",
+        isEnabled: suspend () -> Boolean = { true },
+    ): Speaker {
+        val phone = Configuration().apply { setLocales(LocaleList.forLanguageTags(language)) }
+        return Speaker(context.createConfigurationContext(phone), isEnabled = isEnabled)
+    }
+
+    private companion object {
+        /** Long enough for a phrase to be said if there was one coming. */
+        const val SILENCE = 1_500L
+    }
+}

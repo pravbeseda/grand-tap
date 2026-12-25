@@ -18,14 +18,13 @@ import dev.kalugaman.grandtap.ui.palette
 private const val COLUMNS = 2
 val TileGap = 8.dp
 
-/** Six tiles in the colours of the theme. Without [onFilledTile] only the empty ones react. */
+/** Six tiles in the colours of the theme. */
 @Composable
 fun TileGrid(
     config: LauncherConfig,
     images: TileImages,
-    onEmptyTile: (Int) -> Unit,
+    onTile: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    onFilledTile: ((Int) -> Unit)? = null,
 ) {
     val palette = config.theme.palette
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TileGap)) {
@@ -33,11 +32,10 @@ fun TileGrid(
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 row.forEach { (index, tile) ->
                     val cell = Modifier.weight(1f).fillMaxHeight()
-                    val onTap = if (tile == Tile.Empty) onEmptyTile else onFilledTile
                     if (tile == Tile.Empty && config.setupDone) {
                         Spacer(cell)
                     } else {
-                        val tappable = if (onTap == null) cell else cell.clip(TileShape).clickable(role = Role.Button) { onTap(index) }
+                        val tappable = cell.clip(TileShape).clickable(role = Role.Button) { onTile(index) }
                         TileView(tile, palette.tiles[index], palette.onTile, images, tappable)
                     }
                 }

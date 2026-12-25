@@ -26,28 +26,29 @@ class InstalledApps(
                 .sortedByLabel()
         }
 
+    /** An update may rename the activity that the tile remembers. The app is still there then, so it gets a second try. */
     fun open(app: Tile.App): Boolean =
-        start(
+        context.tryToStart(
             launcherIntent()
                 .setComponent(ComponentName(app.packageName, app.activityName))
                 .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
-        )
+        ) || context.packageManager.getLaunchIntentForPackage(app.packageName)?.let(context::tryToStart) == true
 
-    fun openAndroidSettings(): Boolean = start(Intent(Settings.ACTION_SETTINGS))
+    fun openAndroidSettings(): Boolean = context.tryToStart(Intent(Settings.ACTION_SETTINGS))
 
     private fun launcherIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-
-    /** False when there is nothing to open: the app was removed, or it does not let others in. */
-    private fun start(intent: Intent): Boolean =
-        try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            true
-        } catch (ignored: ActivityNotFoundException) {
-            false
-        } catch (ignored: SecurityException) {
-            false
-        }
 }
+
+/** False when there is nothing to open: the app was removed, or it does not let others in. */
+fun Context.tryToStart(intent: Intent): Boolean =
+    try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (ignored: ActivityNotFoundException) {
+        false
+    } catch (ignored: SecurityException) {
+        false
+    }
 
 /** As a dictionary does in the language of the phone: a plain sort would put "apple" after "Zoom". */
 fun List<Tile.App>.sortedByLabel(): List<Tile.App> = sortedWith(compareBy(Collator.getInstance()) { it.label })

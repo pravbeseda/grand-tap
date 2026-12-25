@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.home
 
+import android.content.Context
 import android.os.Bundle
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
@@ -15,10 +16,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kalugaman.grandtap.GrandTapApp
+import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.call.CallResult
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
+import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
 import dev.kalugaman.grandtap.ui.palette
 import java.time.LocalDateTime
@@ -27,15 +32,30 @@ class HomeActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
     private val taps = TapFilter()
 
+    /** Kept only here: an activity that is created anew must not go on with a call. */
+    private val covers =
+        Covers(
+            taps = taps,
+            say = { app.speaker.say(it) },
+            onCancel = { app.speaker.say(getString(R.string.cancelled)) },
+            place = ::place,
+        )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // There is nowhere to go back to from the home screen.
-        onBackPressedDispatcher.addCallback(this) {}
+        onBackPressedDispatcher.addCallback(this) { covers.cancel() }
         setContent {
             val config by app.configStore.config.collectAsStateWithLifecycle(initialValue = null)
             config?.let { Home(it) }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The engine may have been updated or may have died since, and a cold one would answer the first tap too late.
+        app.speaker.hush()
     }
 
     override fun onResume() {
@@ -43,10 +63,17 @@ class HomeActivity : ComponentActivity() {
         taps.restart()
     }
 
-    // Android 8 brings the status bar back whenever another window takes the focus, so hiding it once is not enough.
+    // Not onStop: the Home button on the home screen itself only pauses it for a moment.
+    override fun onPause() {
+        super.onPause()
+        covers.cancel()
+    }
+
+    // The notification shade takes the focus without a pause. Android 8 brings the status bar back whenever another window
+    // takes the focus, so hiding it once is not enough.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideStatusBar()
+        if (hasFocus) hideStatusBar() else covers.cancel()
     }
 
     private fun hideStatusBar() {
@@ -61,15 +88,69 @@ class HomeActivity : ComponentActivity() {
         val now by app.deviceStatus.time.collectAsStateWithLifecycle(initialValue = LocalDateTime.now())
         val battery by app.deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
         LaunchedEffect(config.theme) { enableEdgeToEdge(navigationBarStyle = navigationBarStyle(config.theme)) }
-        HomeScreen(
-            config = config,
-            header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this)),
-            images = app.tileImages,
-            onHoldClock = { startActivity(SettingsActivity.locked(this)) },
-            onEmptyTile = { taps.tap { startActivity(SettingsActivity.forTile(this, it)) } },
-        )
+        val cover = covers.current
+        if (cover != null) {
+            CoverScreen(cover, config, app.tileImages, onCancel = { tap(covers::cancel) }, onTimeUp = covers::onTimeUp)
+        } else {
+            val header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this))
+            HomeScreen(
+                config = config,
+                header = header,
+                images = app.tileImages,
+                actions =
+                    HomeActions(
+                        onTapClock = { tap { app.speaker.say(spoken(header)) } },
+                        onHoldClock = { startActivity(SettingsActivity.locked(this)) },
+                        onTile = { index -> tap { act(index, config.tiles[index]) } },
+                    ),
+            )
+        }
     }
+
+    /** The buzz tells a tap that counts from an ignored one. */
+    private fun tap(action: () -> Unit) {
+        // The screen can still be touched until another one has covered it, and a call would then wait for the user to come back.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        taps.tap {
+            buzz()
+            action()
+        }
+    }
+
+    private fun act(
+        index: Int,
+        tile: Tile,
+    ) {
+        when (tile) {
+            Tile.Empty -> {
+                startActivity(SettingsActivity.forTile(this, index))
+            }
+
+            is Tile.Person -> {
+                covers.show(Cover.Countdown(tile, getString(R.string.calling, tile.label), app.caller.countdownMillis))
+            }
+
+            is Tile.App -> {
+                if (app.installedApps.open(tile)) {
+                    app.speaker.say(getString(R.string.opening, tile.label))
+                } else {
+                    covers.show(Cover.Notice(getString(R.string.app_not_found)))
+                }
+            }
+        }
+    }
+
+    private fun place(person: Tile.Person): Cover =
+        when (app.caller.call(person.phoneNumber)) {
+            CallResult.PLACED -> Cover.Placed(person)
+            CallResult.IN_DIALLER -> Cover.Placed(person, getString(R.string.press_green_button))
+            CallResult.BUSY -> Cover.Notice(getString(R.string.phone_busy))
+            CallResult.IMPOSSIBLE -> Cover.Notice(getString(R.string.cannot_call))
+        }
 }
+
+private fun Context.spoken(header: HeaderState): String =
+    listOfNotNull(header.time, header.battery?.let { getString(R.string.battery_level, it.percent) }).joinToString(". ")
 
 private fun navigationBarStyle(theme: ThemeChoice): SystemBarStyle {
     val background = theme.palette.background.toArgb()

@@ -128,13 +128,13 @@ class HomeScreenTest {
     }
 
     @Test
-    fun onlyAnEmptyTileCanBeTapped() {
+    fun tellsWhichTileWasTapped() {
         show(Shown(LauncherConfig().withTile(1) { Tile.Person("Anna", "555 0100") }))
 
         compose.onAllNodesWithContentDescription("Add")[2].performClick()
         compose.onNodeWithText("Anna").performClick()
 
-        assertEquals(listOf(3), tapped)
+        assertEquals(listOf(3, 1), tapped)
     }
 
     private var started = false
@@ -153,8 +153,7 @@ class HomeScreenTest {
                         config = shown.config,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), is24Hour = true),
                         images = images,
-                        onHoldClock = {},
-                        onEmptyTile = { tapped += it },
+                        actions = HomeActions({}, {}) { tapped += it },
                     )
                 }
             }

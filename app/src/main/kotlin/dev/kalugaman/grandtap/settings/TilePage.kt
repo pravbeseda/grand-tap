@@ -6,7 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,17 +62,17 @@ fun TilePage(
     }
 }
 
-/** The permission is only for the photo, so the choice goes on whatever the answer is. Null: no app to choose a number in. */
+/** A tile works without the permissions, so the choice goes on whatever the answers are. Null: no app to choose a number in. */
 @Composable
 private fun rememberPersonPicker(onPicked: (Uri?) -> Unit): () -> Unit {
     val pick = rememberLauncherForActivityResult(StartActivityForResult()) { result -> result.data?.data?.let(onPicked) }
     val ask =
-        rememberLauncherForActivityResult(RequestPermission()) {
+        rememberLauncherForActivityResult(RequestMultiplePermissions()) {
             try {
                 pick.launch(Intent(Intent.ACTION_PICK).setType(Phone.CONTENT_TYPE))
             } catch (ignored: ActivityNotFoundException) {
                 onPicked(null)
             }
         }
-    return { ask.launch(Manifest.permission.READ_CONTACTS) }
+    return { ask.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)) }
 }

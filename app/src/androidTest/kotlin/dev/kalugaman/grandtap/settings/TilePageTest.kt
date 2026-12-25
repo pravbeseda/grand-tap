@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.settings
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -31,15 +32,17 @@ class TilePageTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private var asked = emptyList<Any?>()
     private val number = "content://contacts/data/1".toUri()
 
     @Test
-    fun choosesANumberWhenAccessToContactsIsAllowed() {
+    fun choosesANumberWhenAccessIsAllowed() {
         assertEquals(listOf(number), choose(allowed = true) { ActivityResult(Activity.RESULT_OK, Intent().setData(number)) })
+        assertEquals(listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE), asked)
     }
 
     @Test
-    fun choosesANumberWhenAccessToContactsIsDenied() {
+    fun choosesANumberWhenAccessIsDenied() {
         assertEquals(listOf(number), choose(allowed = false) { ActivityResult(Activity.RESULT_OK, Intent().setData(number)) })
     }
 
@@ -68,7 +71,12 @@ class TilePageTest {
                             input: I,
                             options: ActivityOptionsCompat?,
                         ) {
-                            dispatchResult(requestCode, if (contract is StartActivityForResult) answer() else allowed)
+                            if (contract is StartActivityForResult) {
+                                dispatchResult(requestCode, answer())
+                            } else {
+                                asked = (input as Array<*>).toList()
+                                dispatchResult(requestCode, asked.associateWith { allowed })
+                            }
                         }
                     }
             }

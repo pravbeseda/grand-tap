@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -19,7 +20,10 @@ private val Smallest = 12.sp
 private val Largest = 300.sp
 private val Step = 1.sp
 
-/** One line of text, as large as the space allows. The system font scale has nothing to add and could only break the layout. */
+/**
+ * Text as large as the space allows, on one line unless it has a line break of its own. The system font scale has nothing to add
+ * and could only break the layout.
+ */
 @Composable
 fun BigText(
     text: String,
@@ -31,8 +35,7 @@ fun BigText(
         Box(modifier, contentAlignment = alignment) {
             BasicText(
                 text = text,
-                style = TextStyle(color = color, fontWeight = FontWeight.Bold, lineHeight = 1.em),
-                maxLines = 1,
+                style = TextStyle(color = color, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 1.em),
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(Smallest, Largest, Step),
             )
