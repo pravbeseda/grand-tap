@@ -27,6 +27,7 @@ import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.shell
+import dev.kalugaman.grandtap.speech.FakeSpeech
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +43,10 @@ import java.util.Locale
 class HomeActivityTest {
     @get:Rule
     val compose = createEmptyComposeRule()
+
+    /** Keeps the engine of the phone out of it. */
+    @get:Rule
+    val speech = FakeSpeech()
 
     private val context = ApplicationProvider.getApplicationContext<GrandTapApp>()
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation

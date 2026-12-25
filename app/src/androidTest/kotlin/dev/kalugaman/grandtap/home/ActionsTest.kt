@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.home
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.SystemClock
@@ -16,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.Calls
@@ -205,8 +207,8 @@ class ActionsTest {
 
     @Test
     fun saysWhichAppOpens() {
-        val installed = runBlocking { app.installedApps.list() }.first()
-        save(configured.withTile(1) { installed.copy(label = "Gone") })
+        val emptyApp = InstrumentationRegistry.getInstrumentation().context.packageName
+        save(configured.withTile(1) { Tile.App("Gone", emptyApp, Activity::class.java.name) })
         onTheHomeScreen { scenario ->
             // Not `tapUntil`: once the app has opened there is nothing left to tap.
             Thread.sleep(2 * QUIET_MILLIS)
@@ -214,8 +216,9 @@ class ActionsTest {
 
             speech.waitFor(text(R.string.opening, "Gone"))
             waitUntil { scenario.state == Lifecycle.State.CREATED }
+            shell("input keyevent KEYCODE_BACK")
+            waitUntil { scenario.state == Lifecycle.State.RESUMED }
         }
-        shell("input keyevent KEYCODE_HOME")
     }
 
     @Test

@@ -4,9 +4,9 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.installedApps
-import dev.kalugaman.grandtap.shell
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -38,12 +38,11 @@ class InstalledAppsTest {
 
     @Test
     fun opensAnAppWhoseActivityWasRenamed() {
-        val app = runBlocking { apps.list() }.first()
-        try {
-            assertEquals(true, apps.open(app.copy(activityName = "renamed.by.an.Update")))
-        } finally {
-            shell("input keyevent KEYCODE_HOME")
-        }
+        val opened = InstrumentationRegistry.getInstrumentation().addMonitor(HomeActivity::class.java.name, null, false)
+
+        assertEquals(true, apps.open(Tile.App("Grand Tap", context.packageName, "renamed.by.an.Update")))
+
+        requireNotNull(opened.waitForActivityWithTimeout(10_000)) { "Nothing opened" }.finish()
     }
 
     @Test
