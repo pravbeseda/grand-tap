@@ -40,6 +40,11 @@ class FakeSpeech : ExternalResource() {
         shell("run-as $engine touch files/download-$language")
     }
 
+    /** As an update of the engine does. `am force-stop` would end the test with it. */
+    fun stopEngine() {
+        shell("run-as $engine kill ${shell("pidof $engine").trim()}")
+    }
+
     private fun choose(engine: String) {
         shell(if (engine == NONE) "settings delete secure $TTS_DEFAULT_SYNTH" else "settings put secure $TTS_DEFAULT_SYNTH $engine")
     }

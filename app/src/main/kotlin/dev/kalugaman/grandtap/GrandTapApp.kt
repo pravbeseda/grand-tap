@@ -11,13 +11,14 @@ import dev.kalugaman.grandtap.home.TileImages
 import dev.kalugaman.grandtap.settings.PhotoFiles
 import dev.kalugaman.grandtap.settings.PickedContacts
 import dev.kalugaman.grandtap.settings.SettingsEditor
+import dev.kalugaman.grandtap.speech.EngineWatch
 import dev.kalugaman.grandtap.speech.Speaker
 import dev.kalugaman.grandtap.speech.SpeechFailures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.io.File
 
-/** Open, so that a test can say who was missed instead of the call log of the phone. */
+/** Open, so that a test can say who was missed instead of the call log of the phone, and how long a crashed engine rests. */
 open class GrandTapApp : Application() {
     val configStore by lazy { ConfigStore(File(filesDir, "config.json")) }
     val deviceStatus by lazy { DeviceStatus(this) }
@@ -28,7 +29,8 @@ open class GrandTapApp : Application() {
         val installed = packageManager.getPackageInfo(packageName, 0).firstInstallTime
         MissedCalls(contentResolver, installed, configStore.config, deviceStatus.time).call
     }
-    val speaker by lazy { Speaker(this) { configStore.config.first().speechEnabled } }
+    open val engineWatch by lazy { EngineWatch(this) }
+    val speaker by lazy { Speaker(this, engineWatch) { configStore.config.first().speechEnabled } }
     val pickedContacts by lazy { PickedContacts(contentResolver, photoFiles) }
     val settingsEditor by lazy { SettingsEditor(configStore, photoFiles) }
 

@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Window
@@ -29,6 +30,7 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
+import dev.kalugaman.grandtap.speech.isExploredByTouch
 import dev.kalugaman.grandtap.ui.palette
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -39,17 +41,20 @@ class HomeActivity : ComponentActivity() {
     private val taps = TapFilter()
 
     /** Kept only here: an activity that is created anew must not go on with a call. */
-    private val covers =
+    private val covers: Covers =
         Covers(
             taps = taps,
             say = { app.speaker.say(it) },
-            onCancel = { app.speaker.say(getString(R.string.cancelled)) },
+            isReadAloud = ::isExploredByTouch,
+            onCancel = { covers.tell(getString(R.string.cancelled)) },
             place = ::place,
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The keys change how loud the app speaks. On Android 8 they would turn down the ringer, and the user would miss calls.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // There is nowhere to go back to from the home screen.
         onBackPressedDispatcher.addCallback(this) { covers.cancel() }
         setContent {
@@ -79,7 +84,10 @@ class HomeActivity : ComponentActivity() {
     // takes the focus, so hiding it once is not enough.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) window.hideStatusBar() else covers.cancel()
+        when {
+            hasFocus -> window.hideStatusBar()
+            !app.engineWatch.closeCrashDialog() -> covers.cancel()
+        }
     }
 
     @Composable
@@ -164,16 +172,19 @@ class HomeActivity : ComponentActivity() {
     private fun close(call: MissedCall) {
         app.settingsEditor.change { it.closing(call, System.currentTimeMillis()) }
         covers.cancel()
-        app.speaker.say(getString(R.string.closed))
+        covers.tell(getString(R.string.closed))
     }
 
-    private fun place(person: Tile.Person): Cover =
-        when (app.caller.call(person.phoneNumber)) {
+    private fun place(person: Tile.Person): Cover {
+        // The dialog of a crashed engine that would not close: the user could not see the call start.
+        if (!hasWindowFocus()) return Cover.Notice(getString(R.string.cancelled))
+        return when (app.caller.call(person.phoneNumber)) {
             CallResult.PLACED -> Cover.Placed(person)
             CallResult.IN_DIALLER -> Cover.Placed(person, getString(R.string.press_green_button))
             CallResult.BUSY -> Cover.Notice(getString(R.string.phone_busy))
             CallResult.IMPOSSIBLE -> Cover.Notice(getString(R.string.cannot_call))
         }
+    }
 }
 
 private fun Window.hideStatusBar() =

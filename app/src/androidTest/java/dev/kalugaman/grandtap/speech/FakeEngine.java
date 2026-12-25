@@ -2,11 +2,15 @@ package dev.kalugaman.grandtap.speech;
 
 import android.media.AudioFormat;
 import android.os.Process;
+import android.os.SystemClock;
 import android.speech.tts.SynthesisCallback;
 import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.TextToSpeechService;
 import android.speech.tts.Voice;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -20,9 +24,11 @@ import java.util.Set;
 
 /**
  * A speech engine without sound that writes what it says to the file "said", one phrase on a line. It has a voice for each language
- * of the app, or only offers it for download while there is a file "download-" with the name of the language. Told to say "die",
- * it crashes; told to say "refuse", it breaks the next connection. In Java, because its process has no Kotlin library: the build
- * leaves out of the test package everything that the app already brings.
+ * of the app, or only offers it for download while there is a file "download-" with the name of the language. A British voice is
+ * always there, but it never takes that one by itself. A phrase that ends with "die" ends it without a trace, and one that
+ * ends with "throw" or "signal" crashes it, as an exception or an error in native code does; told to say "refuse", it breaks the
+ * next connection. In Java, because its process has no Kotlin library: the build leaves out of the test package everything that the
+ * app already brings.
  */
 public class FakeEngine extends TextToSpeechService {
     private static final Set<String> TO_DOWNLOAD = Collections.singleton(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
@@ -56,7 +62,8 @@ public class FakeEngine extends TextToSpeechService {
 
     @Override
     public List<Voice> onGetVoices() {
-        return Arrays.asList(voice("eng"), voice("rus"));
+        Voice british = new Voice("british", Locale.UK, Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false, Collections.emptySet());
+        return Arrays.asList(voice("eng"), voice("rus"), british);
     }
 
     private Voice voice(String language) {
@@ -80,11 +87,23 @@ public class FakeEngine extends TextToSpeechService {
     @Override
     protected void onSynthesizeText(SynthesisRequest request, SynthesisCallback callback) {
         String phrase = request.getCharSequenceText().toString();
-        if (phrase.equals("die")) Process.killProcess(Process.myPid());
+        if (phrase.endsWith("die")) Process.killProcess(Process.myPid());
+        if (phrase.endsWith("throw")) throw new IllegalStateException("A broken engine");
+        if (phrase.endsWith("signal")) signal();
         refuses = phrase.equals("refuse");
         write(phrase);
         callback.start(16_000, AudioFormat.ENCODING_PCM_16BIT, 1);
         callback.done();
+    }
+
+    /** The thread that speaks gets no further, as when the error is its own. */
+    private static void signal() {
+        try {
+            Os.kill(Process.myPid(), OsConstants.SIGSEGV);
+            SystemClock.sleep(10_000);
+        } catch (ErrnoException failure) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     private void write(String phrase) {

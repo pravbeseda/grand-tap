@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.BigText
+import dev.kalugaman.grandtap.ui.readOnReturn
 
 private const val PICTURE_SHARE = 0.7f
 val TileShape = RoundedCornerShape(20.dp)
@@ -64,7 +64,7 @@ fun TileView(
 private fun picture(
     tile: Tile,
     images: TileImages,
-) = produceState(initialValue = images.recent(tile), tile, images) { value = images.load(tile) }
+) = readOnReturn(images.recent(tile), tile) { images.load(tile) }
 
 @Composable
 private fun LabelledTile(

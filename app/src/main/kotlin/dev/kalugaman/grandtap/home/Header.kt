@@ -51,8 +51,9 @@ fun Header(
 ) {
     val color = if (state.needsCharging) OnAlert else palette.foreground
     val background = if (state.needsCharging) Alert else palette.background
-    // A missed call hides the battery, so a screen reader finds it on the clock.
-    val hiddenBattery = if (state.missed == null) null else state.battery?.let { stringResource(R.string.battery_level, it.percent) }
+    // A missed call and the warning hide the battery, so a screen reader finds it on the clock.
+    val battery = state.battery?.takeIf { state.missed != null || state.needsCharging }
+    val hiddenBattery = battery?.let { stringResource(R.string.battery_level, it.percent) }
     Column(
         modifier
             .fillMaxWidth()
@@ -124,7 +125,7 @@ private fun BatteryLevel(
 ) {
     val description = stringResource(R.string.battery_level, battery.percent)
     Row(
-        modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -4,6 +4,7 @@ import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -85,7 +86,8 @@ class HomeActivityTest {
         shell("dumpsys battery set level 80")
         try {
             ActivityScenario.launch(HomeActivity::class.java).use {
-                compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("80%").fetchSemanticsNodes().isNotEmpty() }
+                val level = context.getString(R.string.battery_level, 80)
+                compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(level).fetchSemanticsNodes().isNotEmpty() }
 
                 shell("dumpsys battery set level 15")
 
@@ -102,6 +104,14 @@ class HomeActivityTest {
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        }
+    }
+
+    /** On Android 8 they would turn down the ringer instead. */
+    @Test
+    fun theVolumeKeysChangeHowLoudTheAppSpeaks() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { assertEquals(AudioManager.STREAM_MUSIC, it.volumeControlStream) }
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -44,14 +45,19 @@ class TileImages(
         pixels: Int,
     ): ImageBitmap? =
         withContext(io) {
-            try {
-                context.packageManager
-                    .getActivityIcon(ComponentName(app.packageName, app.activityName))
-                    .toBitmap(pixels, pixels)
-                    .asImageBitmap()
-            } catch (ignored: PackageManager.NameNotFoundException) {
-                null
-            }
+            val packages = context.packageManager
+            // An update may rename the activity that the tile remembers.
+            val icon =
+                iconOrNull { packages.getActivityIcon(ComponentName(app.packageName, app.activityName)) }
+                    ?: iconOrNull { packages.getApplicationIcon(app.packageName) }
+            icon?.toBitmap(pixels, pixels)?.asImageBitmap()
+        }
+
+    private fun iconOrNull(find: () -> Drawable): Drawable? =
+        try {
+            find()
+        } catch (ignored: PackageManager.NameNotFoundException) {
+            null
         }
 
     private suspend fun photo(name: String): ImageBitmap? =

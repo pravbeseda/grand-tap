@@ -38,6 +38,16 @@ class SpeakerTest {
         assertSilent(speaker(language = "ru"))
     }
 
+    /** The one that the engine prefers is only offered; the British one is on the phone. */
+    @Test
+    fun takesAnyVoiceOfTheLanguageThatIsOnThePhone() {
+        speech.offerForDownload("eng")
+
+        speaker().say("Anna")
+
+        speech.waitFor("Anna")
+    }
+
     @Test
     fun staysSilentWhenSwitchedOff() = assertSilent(speaker { false })
 
@@ -66,6 +76,74 @@ class SpeakerTest {
 
     @Test
     fun speaksAgainAfterTheEngineDied() = speaksAfter("die")
+
+    /** A second crash within two minutes would put a dialog of Android over the home screen. */
+    @Test
+    fun leavesAnEngineAloneThatHasJustCrashed() {
+        val speaker = speaker(EngineWatch(context))
+        speaker.say("die")
+        Thread.sleep(SILENCE)
+
+        assertSilent(speaker)
+    }
+
+    /** It would crash again and again, and each time cover the home screen. */
+    @Test
+    fun leavesAnEngineAloneThatDidNotStart() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("refuse")
+        speech.waitFor("refuse")
+
+        speaker.say("lost")
+        Thread.sleep(ENGINE_START)
+
+        assertEquals(true, watch.needsRest)
+    }
+
+    @Test
+    fun leavesAnEngineAloneForMuchLongerAfterASecondCrashInARow() {
+        val watch = EngineWatch(context, restMillis = 1_000)
+        val speaker = speaker(watch)
+
+        speaker.say("die")
+        Thread.sleep(2 * SILENCE)
+        assertEquals("After the first crash", false, watch.needsRest)
+
+        speaker.say("die")
+        Thread.sleep(2 * SILENCE)
+        assertEquals("After the second crash", true, watch.needsRest)
+    }
+
+    @Test
+    fun aPhraseThatWasSaidEndsTheRowOfCrashes() {
+        val watch = EngineWatch(context, restMillis = 1_000)
+        val speaker = speaker(watch)
+
+        for (phrase in listOf("die", "one", "die")) {
+            speaker.say(phrase)
+            Thread.sleep(2 * SILENCE)
+        }
+
+        assertEquals(false, watch.needsRest)
+    }
+
+    /** An idle engine is also stopped for an update. */
+    @Test
+    fun doesNotTakeTheEndOfAnIdleEngineForACrash() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("one")
+        speech.waitFor("one")
+        Thread.sleep(SILENCE)
+        speech.stopEngine()
+        Thread.sleep(SILENCE)
+        assertEquals("A window on top would not cancel a call", false, watch.closeCrashDialog())
+
+        speaker.say("two")
+
+        speech.waitFor("two")
+    }
 
     /** Android asks the engine on a thread of its own, where the answer would end the app. */
     @Test
@@ -128,15 +206,19 @@ class SpeakerTest {
     }
 
     private fun speaker(
+        watch: EngineWatch = EngineWatch(context, restMillis = 0),
         language: String = "en",
         isEnabled: suspend () -> Boolean = { true },
     ): Speaker {
         val phone = Configuration().apply { setLocales(LocaleList.forLanguageTags(language)) }
-        return Speaker(context.createConfigurationContext(phone), isEnabled = isEnabled)
+        return Speaker(context.createConfigurationContext(phone), watch, isEnabled = isEnabled)
     }
 
     private companion object {
         /** Long enough for a phrase to be said if there was one coming. */
         const val SILENCE = 1_500L
+
+        /** An engine has 10 seconds to start. */
+        const val ENGINE_START = 11_500L
     }
 }

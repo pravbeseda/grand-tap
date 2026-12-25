@@ -72,8 +72,17 @@ class HomeScreenTest {
         show(Shown(filled, language = "ru"))
 
         for (text in names + listOf("20:58", "Среда", "100%")) {
-            compose.onNodeWithText(text).assertIsDisplayed()
+            compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aScreenReaderSaysTheBatteryOnce() {
+        show(Shown(filled, language = "ru"))
+
+        val battery = compose.onNodeWithContentDescription("Заряд 100%").fetchSemanticsNode()
+
+        assertEquals(false, SemanticsProperties.Text in battery.config)
     }
 
     @Test
@@ -133,7 +142,9 @@ class HomeScreenTest {
             show(Shown(filled, "ru", battery = Battery(percent, charging = false), missed = alexandra))
 
             compose.onNodeWithText("Александра", useUnmergedTree = true).assertIsDisplayed()
-            for (text in listOf("Среда", "$percent%", "Зарядите телефон")) compose.onNodeWithText(text).assertDoesNotExist()
+            for (text in listOf("Среда", "$percent%", "Зарядите телефон")) {
+                compose.onNodeWithText(text, useUnmergedTree = true).assertDoesNotExist()
+            }
             missedCall().performClick()
         }
 
@@ -178,15 +189,17 @@ class HomeScreenTest {
 
     /** It is not offered the tap on the clock, which would say it. */
     @Test
-    fun aScreenReaderFindsTheBatteryOnTheClockWhileAMissedCallHidesIt() {
-        val battery = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд 80%")
+    fun aScreenReaderFindsTheBatteryOnTheClockWhileItIsHidden() {
+        fun level(percent: Int) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд $percent%"))
         val shown = Shown(filled, "ru", battery = Battery(80, charging = false))
         show(shown)
-        compose.onNode(battery).assertDoesNotExist()
+        level(80).assertDoesNotExist()
 
         show(shown.copy(missed = alexandra))
+        level(80).assertIsDisplayed()
 
-        compose.onNode(battery).assertIsDisplayed()
+        show(shown.copy(battery = Battery(15, charging = false)))
+        level(15).assertIsDisplayed()
     }
 
     @Test

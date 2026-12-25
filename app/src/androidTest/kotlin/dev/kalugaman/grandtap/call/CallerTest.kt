@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import dev.kalugaman.grandtap.exploringByTouch
 import dev.kalugaman.grandtap.shell
 import org.junit.Assert.assertEquals
@@ -66,6 +68,16 @@ class CallerTest {
     @Test
     fun opensTheDiallerForAnEmergencyNumberAlsoDuringACall() {
         assertEquals(CallResult.IN_DIALLER, Caller(context) { true }.call("112"))
+    }
+
+    /** Newer versions know the local ones. A service code is no such number, however short it is. */
+    @Test
+    @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.P)
+    fun takesAShortNumberForAnEmergencyNumberWhereAndroidDoesNotTell() {
+        val busy = Caller(context) { true }
+
+        assertEquals(List(5) { CallResult.IN_DIALLER }, listOf("103", "999", "02", "1 0 3", "9-1-1").map(busy::call))
+        assertEquals(List(4) { CallResult.BUSY }, listOf("*100#", "*99", "0611", "555 0100").map(busy::call))
     }
 
     /** That it sees a call cannot be tested without making one. */
