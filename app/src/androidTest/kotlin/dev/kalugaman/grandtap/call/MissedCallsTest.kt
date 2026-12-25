@@ -94,7 +94,8 @@ class MissedCallsTest {
             runBlocking {
                 withTimeout(TIMEOUT) {
                     MissedCalls(phone, 0, flowOf(LauncherConfig()), minutes, flowOf(Unit))
-                        .person
+                        .call
+                        .map { it?.person }
                         .distinctUntilChanged()
                         .onEach { calls.rows = allowed }
                         .take(2)
@@ -129,7 +130,8 @@ class MissedCallsTest {
             runBlocking {
                 withTimeout(TIMEOUT) {
                     MissedCalls(phone, 0, config, minutes, changes.map {})
-                        .person
+                        .call
+                        .map { it?.person }
                         .distinctUntilChanged()
                         .onEach { steps.next()() }
                         .take(4)
@@ -163,7 +165,7 @@ class MissedCallsTest {
     private fun person(
         installed: Long = 0,
         changes: Flow<Unit> = flowOf(Unit),
-    ) = first(missedCalls(installed, changes).person)
+    ) = first(missedCalls(installed, changes).call.map { it?.person })
 
     private fun missedCalls(
         installed: Long = 0,

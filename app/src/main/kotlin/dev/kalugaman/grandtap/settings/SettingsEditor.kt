@@ -17,7 +17,7 @@ import kotlinx.coroutines.yield
 import java.io.IOException
 
 /**
- * Saves the helper's changes one at a time and in the order they were made. A change is finished in [scope] even when the
+ * Saves changes one at a time and in the order they were made. A change is finished in [scope] even when the
  * screen that asked for it is gone, and no photo is cleaned up while another one is still being copied.
  */
 class SettingsEditor(

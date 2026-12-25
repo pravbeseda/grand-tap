@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.view.MotionEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,11 +22,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.TestApp
 import dev.kalugaman.grandtap.call.Calls
+import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +37,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.util.Date
 
 /** What the tiles and the clock do. The countdown runs on the clock of the test, the first second of a screen on the real one. */
 @RunWith(AndroidJUnit4::class)
@@ -51,6 +56,7 @@ class ActionsTest {
     private val calling = hasContentDescription(text(R.string.calling, "Anna"), substring = true)
     private val tiles = hasText("Gone")
     private val boris = Tile.Person("Boris", "555 0101")
+    private val missedAt = System.currentTimeMillis()
     private val configured =
         LauncherConfig(setupDone = true)
             .withTile(0) { Tile.Person("Anna", "555 0100") }
@@ -61,7 +67,7 @@ class ActionsTest {
 
     @After
     fun reset() {
-        app.missedPerson.value = null
+        app.missedCall.value = null
         save(LauncherConfig())
     }
 
@@ -270,26 +276,86 @@ class ActionsTest {
 
     @Test
     fun aMissedCallIsCalledBackAfterTheSameCountdown() =
-        onTheHomeScreen {
-            app.missedPerson.value = boris
+        onTheMissedCall {
+            // Android writes a narrow space before "PM".
+            val time = DateFormat.getTimeFormat(app).format(Date(missedAt)).replace('\u202f', ' ')
+            speech.waitFor("${text(R.string.missed_call, "Boris")}. ${text(R.string.today)}, $time")
 
-            tapUntil(missed("Boris")) { isShown(hasContentDescription(text(R.string.calling, "Boris"), substring = true)) }
-            speech.waitFor(text(R.string.calling, "Boris"))
+            tapUntil(
+                hasText(text(R.string.call_back)),
+            ) { isShown(hasContentDescription(text(R.string.calling, "Boris"), substring = true)) }
             pass(4_100)
 
             assertEquals(listOf(boris.phoneNumber), calls.placed.map { call -> call.data?.schemeSpecificPart })
         }
 
+    @Test
+    fun aMissedCallIsClosedWithoutACall() =
+        onTheMissedCall {
+            tapUntil(hasText(text(R.string.close))) { isShown(tiles) }
+
+            speech.waitFor(text(R.string.closed))
+            waitUntil { closedCalls() == setOf(missedAt) }
+            assertNoCall()
+        }
+
+    /** A day ago is always yesterday. */
+    @Test
+    fun saysThatACallCameYesterday() =
+        onTheMissedCall(missedAt - 24 * 60 * 60 * 1_000) {
+            waitUntil { speech.said.any { "${text(R.string.missed_call, "Boris")}. ${text(R.string.yesterday)}, " in it } }
+        }
+
+    /** For example when the phone is full. */
+    @Test
+    fun saysSoWhenAMissedCallCannotBeClosed() {
+        // The settings are written to this file first.
+        val obstacle = File(app.filesDir, "config.json.tmp")
+        try {
+            onTheMissedCall {
+                check(File(obstacle, "in the way").mkdirs())
+
+                tapUntil(hasText(text(R.string.close))) { isShown(hasContentDescription(text(R.string.cannot_close))) }
+
+                speech.waitFor(text(R.string.cannot_close))
+                assertEquals(emptySet<Long>(), closedCalls())
+            }
+        } finally {
+            obstacle.deleteRecursively()
+        }
+    }
+
+    /** Also the way out for somebody who has not understood the question. */
+    @Test
+    fun leavingAMissedCallChangesNothing() {
+        val ways: List<(ActivityScenario<HomeActivity>) -> Unit> =
+            listOf(
+                { scenario -> scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } },
+                { scenario -> scenario.onActivity { it.startActivity(Intent(it, HomeActivity::class.java)) } },
+                { pass(60_100) },
+            )
+
+        for (leave in ways) {
+            onTheMissedCall {
+                leave(it)
+
+                waitFor(missed("Boris"))
+                assertEquals(emptySet<Long>(), closedCalls())
+                assertEquals(emptyList<Intent>(), calls.placed)
+            }
+        }
+    }
+
     /** The name may change while the finger is on its way. */
     @Test
     fun aTapOnAMissedCallThatHasJustChangedIsIgnored() =
         onTheHomeScreen {
-            app.missedPerson.value = Tile.Person("Anna", "555 0100")
+            app.missedCall.value = MissedCall(Tile.Person("Anna", "555 0100"), missedAt)
             waitFor(missed("Anna"))
             Thread.sleep(2 * QUIET_MILLIS)
 
             val changed = SystemClock.uptimeMillis()
-            app.missedPerson.value = boris
+            app.missedCall.value = MissedCall(boris, missedAt)
             waitFor(missed("Boris"))
             compose.onNode(missed("Boris")).performClick()
             assumeTrue("The phone is too slow for this test", SystemClock.uptimeMillis() - changed < QUIET_MILLIS)
@@ -302,9 +368,25 @@ class ActionsTest {
     @Test
     fun theClockAlsoSaysWhoWasMissed() =
         onTheHomeScreen {
-            app.missedPerson.value = boris
+            app.missedCall.value = MissedCall(boris, missedAt)
 
             tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
+        }
+
+    private fun onTheMissedCall(
+        date: Long = missedAt,
+        action: (ActivityScenario<HomeActivity>) -> Unit,
+    ) = onTheHomeScreen {
+        app.missedCall.value = MissedCall(boris, date)
+        tapUntil(missed("Boris")) { isShown(hasText(text(R.string.call_back))) }
+        action(it)
+    }
+
+    private fun closedCalls() =
+        runBlocking {
+            app.configStore.config
+                .first()
+                .closedCalls
         }
 
     private fun missed(name: String) = hasContentDescription(text(R.string.missed_call, name))

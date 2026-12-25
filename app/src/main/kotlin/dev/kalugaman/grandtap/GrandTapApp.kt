@@ -2,9 +2,9 @@ package dev.kalugaman.grandtap
 
 import android.app.Application
 import dev.kalugaman.grandtap.call.Caller
+import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.call.MissedCalls
 import dev.kalugaman.grandtap.config.ConfigStore
-import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.home.DeviceStatus
 import dev.kalugaman.grandtap.home.InstalledApps
 import dev.kalugaman.grandtap.home.TileImages
@@ -24,9 +24,9 @@ open class GrandTapApp : Application() {
     val tileImages by lazy { TileImages(this) }
     val installedApps by lazy { InstalledApps(this) }
     val caller by lazy { Caller(this) }
-    open val missedPerson: Flow<Tile.Person?> by lazy {
+    open val missedCall: Flow<MissedCall?> by lazy {
         val installed = packageManager.getPackageInfo(packageName, 0).firstInstallTime
-        MissedCalls(contentResolver, installed, configStore.config, deviceStatus.time).person
+        MissedCalls(contentResolver, installed, configStore.config, deviceStatus.time).call
     }
     val speaker by lazy { Speaker(this) { configStore.config.first().speechEnabled } }
     val pickedContacts by lazy { PickedContacts(contentResolver, photoFiles) }

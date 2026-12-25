@@ -3,6 +3,7 @@ package dev.kalugaman.grandtap.home
 import android.content.Context
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
@@ -18,15 +19,20 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.CallResult
+import dev.kalugaman.grandtap.call.MissedCall
+import dev.kalugaman.grandtap.call.closing
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
 import dev.kalugaman.grandtap.ui.palette
 import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.util.Locale
 
 class HomeActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
@@ -73,29 +79,37 @@ class HomeActivity : ComponentActivity() {
     // takes the focus, so hiding it once is not enough.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideStatusBar() else covers.cancel()
-    }
-
-    private fun hideStatusBar() {
-        WindowCompat.getInsetsController(window, window.decorView).run {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.statusBars())
-        }
+        if (hasFocus) window.hideStatusBar() else covers.cancel()
     }
 
     @Composable
     private fun Home(config: LauncherConfig) {
         val now by app.deviceStatus.time.collectAsStateWithLifecycle(initialValue = LocalDateTime.now())
         val battery by app.deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
-        val missed by app.missedPerson.collectAsStateWithLifecycle(initialValue = null)
+        val missed by app.missedCall.collectAsStateWithLifecycle(initialValue = null)
         LaunchedEffect(config.theme) { enableEdgeToEdge(navigationBarStyle = navigationBarStyle(config.theme)) }
+        // The helper's settings report their own failures; closing a missed call is all that this screen saves.
+        LaunchedEffect(Unit) {
+            app.settingsEditor.failures
+                .flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+                .collect { covers.show(Cover.Notice(getString(R.string.cannot_close))) }
+        }
+        val locale = LocalConfiguration.current.locales[0]
         val cover = covers.current
-        if (cover != null) {
+        if (cover is Cover.Missed) {
+            MissedCallScreen(
+                cover = cover,
+                palette = config.theme.palette,
+                onCallBack = { tap { call(cover.call.person) } },
+                onClose = { tap { close(cover.call) } },
+                onTimeUp = covers::onTimeUp,
+            )
+        } else if (cover != null) {
             CoverScreen(cover, config, app.tileImages, onCancel = { tap(covers::cancel) }, onTimeUp = covers::onTimeUp)
         } else {
             // A finger may still be on its way to the name that was there before.
             LaunchedEffect(missed) { taps.restart() }
-            val header = headerState(now, battery, LocalConfiguration.current.locales[0], DateFormat.is24HourFormat(this), missed)
+            val header = headerState(now, battery, locale, DateFormat.is24HourFormat(this), missed?.person)
             HomeScreen(
                 config = config,
                 header = header,
@@ -104,7 +118,7 @@ class HomeActivity : ComponentActivity() {
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
                         onHoldClock = { startActivity(SettingsActivity.locked(this)) },
-                        onMissedCall = { tap { call(it) } },
+                        onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         onTile = { index -> tap { act(index, config.tiles[index]) } },
                     ),
             )
@@ -147,6 +161,12 @@ class HomeActivity : ComponentActivity() {
     private fun call(person: Tile.Person) =
         covers.show(Cover.Countdown(person, getString(R.string.calling, person.label), app.caller.countdownMillis))
 
+    private fun close(call: MissedCall) {
+        app.settingsEditor.change { it.closing(call, System.currentTimeMillis()) }
+        covers.cancel()
+        app.speaker.say(getString(R.string.closed))
+    }
+
     private fun place(person: Tile.Person): Cover =
         when (app.caller.call(person.phoneNumber)) {
             CallResult.PLACED -> Cover.Placed(person)
@@ -154,6 +174,21 @@ class HomeActivity : ComponentActivity() {
             CallResult.BUSY -> Cover.Notice(getString(R.string.phone_busy))
             CallResult.IMPOSSIBLE -> Cover.Notice(getString(R.string.cannot_call))
         }
+}
+
+private fun Window.hideStatusBar() =
+    WindowCompat.getInsetsController(this, decorView).run {
+        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        hide(WindowInsetsCompat.Type.statusBars())
+    }
+
+private fun Context.cover(
+    missed: MissedCall,
+    locale: Locale,
+): Cover.Missed {
+    val came = callTime(missed.date, ZonedDateTime.now(), locale, DateFormat.is24HourFormat(this))
+    val day = getString(if (came.isToday) R.string.today else R.string.yesterday)
+    return Cover.Missed(missed, "${getString(R.string.missed_call, missed.person.label)}. $day, ${came.time}", day, came.time)
 }
 
 private fun Context.spoken(header: HeaderState): String =

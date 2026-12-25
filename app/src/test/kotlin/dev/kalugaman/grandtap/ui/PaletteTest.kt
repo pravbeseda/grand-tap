@@ -12,7 +12,9 @@ class PaletteTest {
     fun `every pair of text and background has a contrast of at least 7 to 1`() {
         for (theme in ThemeChoice.entries) {
             val palette = theme.palette
-            val pairs = palette.tiles.map { palette.onTile to it } + (palette.foreground to palette.background) + (OnAlert to Alert)
+            val pairs =
+                (palette.tiles + palette.go + palette.leave).map { palette.onTile to it } + (palette.foreground to palette.background) +
+                    (OnAlert to Alert)
 
             for ((text, background) in pairs) {
                 val contrast = contrast(text, background)

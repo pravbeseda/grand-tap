@@ -36,23 +36,35 @@ class Contact(
     val person: Tile.Person,
 )
 
-/** The last person who was missed and whom the user has not called or talked to since; never a stranger. */
-fun missedPerson(
+/** A call from somebody who can be called back; [date] is in epoch millis. */
+data class MissedCall(
+    val person: Tile.Person,
+    val date: Long,
+)
+
+/** The last call of a person whom the user has neither called nor talked to since; never one of a stranger or a closed one. */
+fun missedCall(
     calls: List<LoggedCall>,
-    tiles: List<Tile.Person>,
+    config: LauncherConfig,
     installed: Long,
     now: Long,
     contact: (String) -> Contact?,
-): Tile.Person? =
+): MissedCall? =
     calls
         .filter { it.number.isNotEmpty() && it.type in COUNTED && it.date in maxOf(installed, now - DAY_MILLIS)..now }
         .sortedByDescending { it.date }
         // The last call of a number is enough, and every name takes a query.
         .distinctBy { it.number }
-        .mapNotNull { call -> contact(call.number)?.let { it to call.type } }
+        .mapNotNull { call -> contact(call.number)?.let { it to call } }
         .distinctBy { (caller) -> caller.key }
-        .find { (_, type) -> type == Calls.MISSED_TYPE }
-        ?.let { (caller) -> caller.asOnTile(tiles, contact) }
+        .find { (_, call) -> call.type == Calls.MISSED_TYPE && call.date !in config.closedCalls }
+        ?.let { (caller, call) -> MissedCall(caller.asOnTile(config.tiles.filterIsInstance<Tile.Person>(), contact), call.date) }
+
+/** Forgets the closed calls that are too old to be shown anyway. */
+fun LauncherConfig.closing(
+    call: MissedCall,
+    now: Long,
+): LauncherConfig = copy(closedCalls = closedCalls.filter { it >= now - DAY_MILLIS }.toSet() + call.date)
 
 /** Another number of a person on a tile gets the name and the photo of the tile, but stays the number to call back. */
 private fun Contact.asOnTile(
@@ -74,9 +86,9 @@ class MissedCalls(
     io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Null also while the phone lets the app see no calls or no contacts. */
-    val person: Flow<Tile.Person?> =
+    val call: Flow<MissedCall?> =
         combine(config, minutes, changes) { current, _, _ ->
-            missedPerson(calls(), current.tiles.filterIsInstance<Tile.Person>(), installed, System.currentTimeMillis(), ::contact)
+            missedCall(calls(), current, installed, System.currentTimeMillis(), ::contact)
         }.retryWhen { _, _ ->
             emit(null)
             minutes.drop(1).first()

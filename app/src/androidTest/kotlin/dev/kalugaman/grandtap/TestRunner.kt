@@ -3,7 +3,7 @@ package dev.kalugaman.grandtap
 import android.app.Application
 import android.content.Context
 import androidx.test.runner.AndroidJUnitRunner
-import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.call.MissedCall
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class TestRunner : AndroidJUnitRunner() {
@@ -16,5 +16,5 @@ class TestRunner : AndroidJUnitRunner() {
 
 /** Never looks into the call log of the phone: a test says who was missed. */
 class TestApp : GrandTapApp() {
-    override val missedPerson = MutableStateFlow<Tile.Person?>(null)
+    override val missedCall = MutableStateFlow<MissedCall?>(null)
 }

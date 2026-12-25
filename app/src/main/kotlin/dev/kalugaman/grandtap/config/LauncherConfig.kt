@@ -42,6 +42,8 @@ data class LauncherConfig(
     val theme: ThemeChoice = ThemeChoice.BLACK,
     val speechEnabled: Boolean = true,
     val setupDone: Boolean = false,
+    /** When the missed calls came that the user has closed, in epoch millis. */
+    val closedCalls: Set<Long> = emptySet(),
 ) {
     init {
         require(tiles.size == TILE_COUNT) { "Expected $TILE_COUNT tiles, got ${tiles.size}" }

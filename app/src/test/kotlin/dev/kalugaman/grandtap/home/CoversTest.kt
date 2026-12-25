@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.home
 
+import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.config.Tile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -8,6 +9,8 @@ import org.junit.Test
 class CoversTest {
     private val anna = Tile.Person("Anna", "555 0100")
     private val boris = Tile.Person("Boris", "555 0101")
+
+    private val missed = Cover.Missed(MissedCall(anna, 0), "Missed call: Anna", "Today", "14:35")
 
     private var now = 0L
     private val taps = TapFilter { now }
@@ -102,6 +105,27 @@ class CoversTest {
         now += 100
         taps.tap { log += "tile" }
         assertEquals("tile", log.last())
+    }
+
+    @Test
+    fun `leaving a missed call is no cancelled call, and stops the voice`() {
+        covers.show(missed)
+
+        covers.cancel()
+
+        assertNull(covers.current)
+        assertEquals(listOf("say 'Missed call: Anna'", "say ''"), log)
+    }
+
+    @Test
+    fun `a missed call goes away by itself after a minute and calls nobody`() {
+        covers.show(missed)
+
+        covers.onTimeUp(missed)
+
+        assertNull(covers.current)
+        assertEquals(60_000L, missed.millis)
+        assertEquals(listOf("say 'Missed call: Anna'"), log)
     }
 
     private fun countDown(person: Tile.Person) = Cover.Countdown(person, "Calling: ${person.label}", 3_000).also(covers::show)
