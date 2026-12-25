@@ -58,7 +58,7 @@ Chosen as defaults, open to correction:
 - Touches in the first second are ignored so that a trembling second tap does not cancel. The 3 seconds start after that. Then a finger cancels when it lands, not when it lifts, and the app says "Cancelled".
 - Leaving the screen, pulling down the notification shade, locking the phone or pressing Back cancels. A call never starts from the background.
 - Once the call is placed, the name stays on the screen without "Cancel" until the phone shows the call, for 3 seconds at most: the tiles would look like a cancelled call.
-- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler.
+- While the phone rings or is in a call, no call is placed: "The phone is busy" is shown and spoken for 3 seconds. An emergency number still opens the dialler; Android 8 and 9 let the app recognise only 112 and 911 as such.
 - With TalkBack on, the countdown lasts at least 10 seconds, or as long as `getRecommendedTimeoutMillis` advises (API 29+).
 - Without `CALL_PHONE`, or for an emergency number, open the dialler with the number filled in (`ACTION_DIAL`). The app then says "Press the green button". When there is nothing to call with, "Cannot call" is shown and spoken for 3 seconds.
 

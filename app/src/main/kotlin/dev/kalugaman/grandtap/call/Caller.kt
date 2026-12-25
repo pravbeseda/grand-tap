@@ -12,6 +12,9 @@ import dev.kalugaman.grandtap.home.tryToStart
 private const val COUNTDOWN_MILLIS = 3_000
 private const val SCREEN_READER_COUNTDOWN_MILLIS = 10_000
 
+/** The same on every mobile network. */
+private val WORLDWIDE_EMERGENCY_NUMBERS = setOf("112", "911")
+
 enum class CallResult {
     PLACED,
 
@@ -56,11 +59,14 @@ class Caller(
         }
     }
 
-    /** Android 8 and 9 have no public list of these numbers and open the dialler for them on their own. */
+    /** Android 8 and 9 do not tell which numbers these are, but open the dialler for the local ones on their own. */
     private fun isEmergency(number: String): Boolean =
         try {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 context.getSystemService(TelephonyManager::class.java).isEmergencyNumber(number)
+            } else {
+                number.filter(Char::isDigit) in WORLDWIDE_EMERGENCY_NUMBERS
+            }
         } catch (ignored: IllegalStateException) {
             false
         } catch (ignored: UnsupportedOperationException) {

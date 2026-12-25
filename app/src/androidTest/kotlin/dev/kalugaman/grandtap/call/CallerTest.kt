@@ -4,10 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SdkSuppress
 import dev.kalugaman.grandtap.exploringByTouch
 import dev.kalugaman.grandtap.shell
 import org.junit.Assert.assertEquals
@@ -51,7 +49,6 @@ class CallerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
     fun opensTheDiallerForAnEmergencyNumber() {
         assertEquals(CallResult.IN_DIALLER, caller.call("112"))
 
@@ -67,7 +64,6 @@ class CallerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
     fun opensTheDiallerForAnEmergencyNumberAlsoDuringACall() {
         assertEquals(CallResult.IN_DIALLER, Caller(context) { true }.call("112"))
     }
