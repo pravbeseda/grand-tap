@@ -74,9 +74,9 @@ kover {
                 classes("*.HomeScreenKt", "*.HeaderKt", "*.TileGridKt", "*.TileViewKt", "*.BigTextKt", "*.HoldKt*")
                 classes("*.HomeActions", "*.CoverScreenKt*", "*.BuzzKt")
                 classes("*.GatePageKt*", "*.SettingsPageKt*", "*.MenuPageKt*", "*.MenuActions", "*.TilePageKt*")
-                classes("*.AppListKt*", "*.LabelDialogKt*", "*.ReadOnReturnKt*")
+                classes("*.AppListKt*", "*.LabelDialogKt*", "*.SetupChecklistKt*", "*.PhoneState*", "*.ReadOnReturnKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
-                classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*", "*.EngineWatch*")
+                classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*", "*.SpeechState", "*.EngineWatch*")
                 classes("*.MissedCalls", "*.MissedCalls\$*", "*.MissedCallsKt\$*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }

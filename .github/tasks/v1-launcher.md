@@ -80,8 +80,12 @@ Chosen as defaults, open to correction:
 ### Settings
 
 - Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
-- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (tiles, theme, speech, "Finish setup", all apps, Android settings, a setup checklist), a page per tile (person, app, label, clear) and the list of apps.
-- The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (tiles, theme, speech, "Finish setup" and in its place later the checklist, all apps, Android settings), a page per tile (person, app, label, clear) and the list of apps.
+- "Finish setup" leads to the checklist, because the setup is not finished while the phone still opens another home screen. Each point has a box that is ticked once the phone has it, and is looked at again whenever the helper comes back:
+  1. The permissions. When the phone no longer asks, its page of the app opens with a hint.
+  2. The SIM card for calls, only while Android would ask for one at every call: there are two or more, and none is chosen.
+  3. A voice, unless speech is off. It leads to the voices that the chosen speech engine offers. Without an engine that works it says that one has to be installed, and leads to the choice of an engine.
+  4. The default launcher, the last one, because newer versions of Android open the home screen as soon as it is chosen.
 - Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
 - A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `READ_CALL_LOG`, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
@@ -197,6 +201,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
 | `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
 | `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
+| `settings/PhoneState.kt` | Permissions, SIM card and default launcher, and the pages of Android where the points of the checklist are settled |
 | `settings/SettingsEditor.kt`, `settings/PickedContacts.kt`, `settings/PhotoFiles.kt` | Saving changes in order; a contact as a tile; photo copies |
 | `ui/Palette.kt`, `ui/BigText.kt`, `ui/ReadOnReturn.kt` | Colours of both themes; text that fills its space; what may have changed while another screen was in front |
 

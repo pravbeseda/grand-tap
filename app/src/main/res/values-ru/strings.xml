@@ -39,5 +39,19 @@
     <string name="today">Сегодня</string>
     <string name="yesterday">Вчера</string>
     <string name="speech">Говорить вслух</string>
+    <string name="check_phone">Проверить телефон</string>
+    <string name="permissions">Разрешения</string>
+    <string name="permissions_done">Всё разрешено.</string>
+    <string name="allow_there">Нажмите здесь «Разрешения» и разрешите всё.</string>
+    <string name="sim">SIM-карта для звонков</string>
+    <string name="sim_open">Телефон при каждом звонке спрашивает, с какой SIM-карты звонить. Нажмите здесь и выберите одну.</string>
+    <string name="voice">Голос</string>
+    <string name="voice_checking">Минутку…</string>
+    <string name="voice_done">Чтобы услышать его, нажмите на часы на главном экране. Там же кнопки громкости делают его громче.</string>
+    <string name="voice_missing">На телефоне нет русского голоса, поэтому Grand Tap молчит. Нажмите здесь, чтобы скачать голос.</string>
+    <string name="voice_no_engine">На телефоне нет приложения, которое умеет говорить. Установите его, например RHVoice, потом нажмите здесь и выберите его.</string>
+    <string name="home_screen">Главный экран</string>
+    <string name="home_screen_done">Телефон всегда возвращается к Grand Tap.</string>
+    <string name="home_screen_open">Нажмите здесь и выберите Grand Tap главным экраном. Тогда телефон всегда будет возвращаться к нему.</string>
     <string name="speech_language">ru</string>
 </resources>

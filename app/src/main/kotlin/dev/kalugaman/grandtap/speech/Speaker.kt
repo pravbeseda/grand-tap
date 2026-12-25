@@ -7,13 +7,16 @@ import android.speech.tts.Voice
 import android.view.accessibility.AccessibilityManager
 import dev.kalugaman.grandtap.R
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retry
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
@@ -22,6 +25,12 @@ private const val ENGINE_START_MILLIS = 10_000L
 /** With TalkBack on, TalkBack does the talking, and the app itself is silent. */
 fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
 
+/** [engine] is null when none is there, none is chosen, or the chosen one does not start. */
+data class SpeechState(
+    val engine: String?,
+    val hasVoice: Boolean,
+)
+
 /**
  * Says short phrases with the speech engine of the phone; silent when there is none, or no voice on the phone itself for the
  * language of the texts. It works off the main thread, because every call to an engine waits for it, and an engine can hang.
@@ -29,7 +38,7 @@ fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.j
 class Speaker(
     private val context: Context,
     private val watch: EngineWatch,
-    scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val io: CoroutineDispatcher = Dispatchers.IO,
     private val isEnabled: suspend () -> Boolean,
 ) {
     /** Only the latest phrase is worth saying, also when the engine is still starting. */
@@ -42,7 +51,7 @@ class Speaker(
             .receiveAsFlow()
             .onEach(::speak)
             .retry()
-            .launchIn(scope)
+            .launchIn(CoroutineScope(io))
     }
 
     /** Replaces the phrase that is being said. */
@@ -53,23 +62,42 @@ class Speaker(
     /** Silence, with the engine started, so that the next phrase is heard at once. */
     fun hush() = say("")
 
+    /** Whether the phone can speak to the user at all. Asks the engine, which takes a second or two, and always lets go of it. */
+    suspend fun state(): SpeechState =
+        withContext(NonCancellable + io) {
+            val (probe, isStarted) = connect()
+            try {
+                SpeechState(engine = probe.defaultEngine.takeIf { isStarted }, hasVoice = isStarted && probe.hasVoice())
+            } catch (ignored: RuntimeException) {
+                // Whatever a broken engine throws.
+                SpeechState(engine = null, hasVoice = false)
+            } finally {
+                probe.shutdown()
+            }
+        }
+
     /**
      * Connects anew for every phrase: a connection does not survive an update or a crash of the engine, and does not follow the
      * choice of another one.
      */
     private suspend fun speak(phrase: String) {
         if (watch.needsRest || !isWanted()) return keep(null)
-        val started = CompletableDeferred<Int>()
-        val fresh = TextToSpeech(context) { started.complete(it) }
-        val status = withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
+        val (fresh, isStarted) = connect()
         keep(fresh)
-        if (status != TextToSpeech.SUCCESS) return
+        if (!isStarted) return
         val latest = phrases.tryReceive().getOrNull() ?: phrase
         if (latest.isNotEmpty() && fresh.hasVoice()) {
             fresh.setAudioAttributes(AUDIBLE)
             watch.start(fresh)
             fresh.speak(latest, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
         }
+    }
+
+    /** False when the engine did not start; it may still be on its way. */
+    private suspend fun connect(): Pair<TextToSpeech, Boolean> {
+        val started = CompletableDeferred<Int>()
+        val fresh = TextToSpeech(context) { started.complete(it) }
+        return fresh to (withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() } == TextToSpeech.SUCCESS)
     }
 
     private suspend fun isWanted() = isEnabled() && !context.isExploredByTouch()

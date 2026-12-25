@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.intl.LocaleList
@@ -24,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.home.TileImages
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,13 +70,28 @@ class MenuPageTest {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Настройки")).assertExists()
     }
 
-    private fun show(fontScale: Float) {
+    @Test
+    fun leadsBackToTheChecklistAfterTheSetup() {
+        val opened = mutableListOf<Page>()
+        show(fontScale = 1f, LauncherConfig(setupDone = true)) { opened += it }
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Проверить телефон"))
+        compose.onNodeWithText("Проверить телефон").performClick()
+
+        assertEquals(listOf(Page.CHECKLIST), opened)
+    }
+
+    private fun show(
+        fontScale: Float,
+        config: LauncherConfig = LauncherConfig(),
+        onPage: (Page) -> Unit = {},
+    ) {
         compose.setContent {
             val phone =
                 DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then
                     DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.Locales(LocaleList("ru"))
             DeviceConfigurationOverride(phone) {
-                MaterialTheme { MenuPage(LauncherConfig(), TileImages(context), MenuActions({}, {}, {}, {}, {}, {})) }
+                MaterialTheme { MenuPage(config, TileImages(context), MenuActions({}, {}, {}, {}, onPage, {})) }
             }
         }
     }

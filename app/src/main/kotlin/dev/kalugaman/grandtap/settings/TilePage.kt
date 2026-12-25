@@ -1,6 +1,5 @@
 package dev.kalugaman.grandtap.settings
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -74,13 +73,5 @@ private fun rememberPersonPicker(onPicked: (Uri?) -> Unit): () -> Unit {
                 onPicked(null)
             }
         }
-    // The last two are one question to the helper.
-    val permissions =
-        arrayOf(
-            Manifest.permission.READ_CONTACTS,
-            Manifest.permission.READ_CALL_LOG,
-            Manifest.permission.CALL_PHONE,
-            Manifest.permission.READ_PHONE_STATE,
-        )
-    return { ask.launch(permissions) }
+    return { ask.launch(AskedPermissions) }
 }

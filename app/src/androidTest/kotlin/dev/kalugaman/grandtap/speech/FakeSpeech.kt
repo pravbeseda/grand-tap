@@ -13,7 +13,7 @@ import org.junit.rules.ExternalResource
 /** Makes [FakeEngine] the speech engine of the phone for the time of a test, and knows what it was told to say. */
 class FakeSpeech : ExternalResource() {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val engine = InstrumentationRegistry.getInstrumentation().context.packageName
+    val engine: String = InstrumentationRegistry.getInstrumentation().context.packageName
     private var usual = NONE
 
     val said: List<String>

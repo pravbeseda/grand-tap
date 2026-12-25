@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.exploringByTouch
 import dev.kalugaman.grandtap.shell
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -46,6 +47,22 @@ class SpeakerTest {
         speaker().say("Anna")
 
         speech.waitFor("Anna")
+    }
+
+    @Test
+    fun tellsTheHelperWhetherThereIsAVoice() {
+        speech.offerForDownload("rus")
+
+        assertEquals(SpeechState(speech.engine, hasVoice = true), stateOf(speaker()))
+        assertEquals(SpeechState(speech.engine, hasVoice = false), stateOf(speaker(language = "ru")))
+    }
+
+    /** It is on the phone, but nobody chose it, and Android takes only its own engines unasked. */
+    @Test
+    fun tellsTheHelperThatNoEngineIsChosen() {
+        speech.remove()
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker()))
     }
 
     @Test
@@ -142,6 +159,8 @@ class SpeakerTest {
 
         assertTrue(visible, TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE in visible)
     }
+
+    private fun stateOf(speaker: Speaker) = runBlocking { speaker.state() }
 
     private fun speaksAfter(breaking: String) {
         val speaker = speaker()

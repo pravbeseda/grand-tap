@@ -1,5 +1,8 @@
 package dev.kalugaman.grandtap.settings
 
+import android.app.Activity
+import android.app.Instrumentation.ActivityMonitor
+import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
@@ -28,6 +32,7 @@ import dev.kalugaman.grandtap.home.HOLD_MILLIS
 import dev.kalugaman.grandtap.home.HomeActivity
 import dev.kalugaman.grandtap.installedApps
 import dev.kalugaman.grandtap.shell
+import dev.kalugaman.grandtap.speech.FakeSpeech
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,11 +41,16 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
 class SettingsActivityTest {
     @get:Rule
     val compose = createEmptyComposeRule()
+
+    /** The checklist looks for a voice. */
+    @get:Rule
+    val speech = FakeSpeech()
 
     private val app = ApplicationProvider.getApplicationContext<GrandTapApp>()
     private val anna = Tile.Person("Anna", "555 0100")
@@ -63,10 +73,50 @@ class SettingsActivityTest {
             waitFor(hasText(text(R.string.all_apps)))
 
             compose.onNodeWithText(text(R.string.finish_setup)).performClick()
+            waitFor(hasText(text(R.string.voice_done)))
+            compose.onNodeWithText(text(R.string.back_to_home)).performClick()
 
             waitFor(clock)
             compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(text(R.string.add_tile)).fetchSemanticsNodes().isEmpty() }
             assertEquals(true, saved().setupDone)
+        }
+    }
+
+    @Test
+    fun needsNoVoiceWhenSpeechIsOff() {
+        save(LauncherConfig(speechEnabled = false))
+        onTheChecklist {
+            waitFor(hasText(text(R.string.home_screen)))
+
+            compose.onNodeWithText(text(R.string.voice)).assertDoesNotExist()
+        }
+    }
+
+    /** The engine of the tests has no list of voices, so the next page is the one of Android. */
+    @Test
+    fun opensTheFirstPageThatThePhoneHas() {
+        val android = "com.android.settings"
+        val asked = CopyOnWriteArrayList<Intent>()
+        val monitor =
+            object : ActivityMonitor() {
+                override fun onStartActivity(intent: Intent): ActivityResult? {
+                    asked += intent
+                    return if (intent.action.orEmpty().startsWith(android)) ActivityResult(Activity.RESULT_CANCELED, null) else null
+                }
+            }
+        onTheChecklist {
+            waitFor(hasText(text(R.string.voice_done)))
+            InstrumentationRegistry.getInstrumentation().addMonitor(monitor)
+            try {
+                compose.onNodeWithText(text(R.string.voice)).performClick()
+                compose.waitForIdle()
+            } finally {
+                InstrumentationRegistry.getInstrumentation().removeMonitor(monitor)
+            }
+
+            assertEquals(voicePages(speech.engine).map { it.action }, asked.map { it.action })
+            val inATaskOfItsOwn = asked.filter { it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 }
+            assertEquals("Back would lead to where Android's settings were left", emptyList<Intent>(), inATaskOfItsOwn)
         }
     }
 
@@ -181,6 +231,15 @@ class SettingsActivityTest {
             compose.waitUntil(TIMEOUT) { saved().tiles[2] == Tile.Empty }
         }
     }
+
+    private fun onTheChecklist(action: () -> Unit) =
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
+            waitFor(showsTheCode)
+            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            waitFor(hasText(text(R.string.finish_setup)))
+            compose.onNodeWithText(text(R.string.finish_setup)).performClick()
+            action()
+        }
 
     private fun sleepAndWakeUpAtHome(scenario: ActivityScenario<SettingsActivity>) {
         try {

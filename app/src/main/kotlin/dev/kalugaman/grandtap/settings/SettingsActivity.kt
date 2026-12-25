@@ -29,6 +29,7 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.home.HomeActivity
 import dev.kalugaman.grandtap.home.TileView
+import dev.kalugaman.grandtap.home.tryToStart
 import dev.kalugaman.grandtap.ui.palette
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -78,9 +79,9 @@ class SettingsActivity : ComponentActivity() {
                         onSpeech = { enabled -> app.settingsEditor.change { it.copy(speechEnabled = enabled) } },
                         onFinishSetup = {
                             app.settingsEditor.change { it.copy(setupDone = true) }
-                            finish()
+                            page = Page.CHECKLIST
                         },
-                        onAllApps = { page = Page.ALL_APPS },
+                        onPage = { page = it },
                         onAndroidSettings = { if (!app.installedApps.openAndroidSettings()) say(R.string.cannot_open) },
                     ),
                 )
@@ -95,6 +96,10 @@ class SettingsActivity : ComponentActivity() {
                     app.settingsEditor.change { it.withTile(index) { chosen } }
                     page = Page.TILE
                 }
+            }
+
+            Page.CHECKLIST -> {
+                Checklist(config)
             }
 
             Page.ALL_APPS -> {
@@ -124,6 +129,16 @@ class SettingsActivity : ComponentActivity() {
             onChange = { change -> app.settingsEditor.change { it.withTile(index, change) } },
         )
     }
+
+    @Composable
+    private fun Checklist(config: LauncherConfig) =
+        SetupChecklist(
+            phone = ::phoneState,
+            speech = if (config.speechEnabled) app.speaker::state else null,
+            onOpen = { pages -> if (pages.none(::tryToStart)) say(R.string.cannot_open) },
+            onRefused = { say(if (tryToStart(permissionPage())) R.string.allow_there else R.string.cannot_open) },
+            onHome = ::finish,
+        )
 
     private fun say(
         @StringRes text: Int,
