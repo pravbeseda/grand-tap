@@ -9,13 +9,13 @@ plugins {
 }
 
 android {
-    namespace = "io.github.pravbeseda.grandtap"
+    namespace = "dev.kalugaman.grandtap"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "io.github.pravbeseda.grandtap"
+        applicationId = "dev.kalugaman.grandtap"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

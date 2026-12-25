@@ -25,7 +25,7 @@ Agreed with the owner:
 
 Chosen as defaults, open to correction:
 
-- Name `Grand Tap`, `applicationId` `io.github.pravbeseda.grandtap` (cannot change after the first release), MIT licence.
+- Name `Grand Tap`, `applicationId` `dev.kalugaman.grandtap` (cannot change after the first release), MIT licence.
 - Android 8+ (`minSdk 26`), phones only, the home screen in portrait only. Interface in English and Russian.
 - The black theme is the default.
 - Kotlin, Jetpack Compose, a single `:app` module. No Google Play Services, analytics or network permission.
@@ -160,7 +160,7 @@ Set up in step 1, taken from the owner's SpendControl project. There are no base
 
 ## Files to Create
 
-Paths under `app/src/main/kotlin/io/github/pravbeseda/grandtap/` unless they start with `/`.
+Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with `/`.
 
 | File | Purpose |
 |---|---|
