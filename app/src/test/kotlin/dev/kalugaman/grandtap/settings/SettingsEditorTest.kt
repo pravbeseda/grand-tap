@@ -75,6 +75,18 @@ class SettingsEditorTest {
     }
 
     @Test
+    fun `keeps the photos of all three screens when something else changes`() {
+        val copies =
+            listOf(0, 6, 17).map { index ->
+                photos.create().also { copy -> after { editor.fill(index) { anna(copy.apply { writeText("picture") }.name) } } }
+            }
+
+        after { editor.change { it.copy(theme = ThemeChoice.WHITE) } }
+
+        assertEquals(listOf(true, true, true), copies.map { it.exists() })
+    }
+
+    @Test
     fun `deletes the old photo once the tile shows a new one`() {
         val old = photos.create().apply { writeText("old") }
         after { editor.fill(0) { anna(old.name) } }

@@ -23,7 +23,7 @@ class TileImages(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val recent = LruCache<Tile, ImageBitmap>(TILE_COUNT)
+    private val recent = LruCache<Tile, ImageBitmap>(HomePage.entries.size * TILE_COUNT)
 
     /** The picture as it was last loaded, so that a tile that comes back to the screen does not flash. */
     fun recent(tile: Tile): ImageBitmap? = recent[tile]

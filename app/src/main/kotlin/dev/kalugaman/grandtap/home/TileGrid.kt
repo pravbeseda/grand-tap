@@ -14,21 +14,23 @@ import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.palette
+import dev.kalugaman.grandtap.ui.tile
 
 private const val COLUMNS = 2
 val TileGap = 8.dp
 
-/** Six tiles in the colours of the theme. */
+/** The six tiles of one screen in the colours of the theme. */
 @Composable
 fun TileGrid(
     config: LauncherConfig,
+    page: HomePage,
     images: TileImages,
     onTile: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = config.theme.palette
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TileGap)) {
-        config.tiles.withIndex().chunked(COLUMNS).forEach { row ->
+        page.tiles.zip(config.allTiles.slice(page.tiles)).chunked(COLUMNS).forEach { row ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 row.forEach { (index, tile) ->
                     val cell = Modifier.weight(1f).fillMaxHeight()
@@ -36,7 +38,7 @@ fun TileGrid(
                         Spacer(cell)
                     } else {
                         val tappable = cell.clip(TileShape).clickable(role = Role.Button) { onTile(index) }
-                        TileView(tile, palette.tiles[index], palette.onTile, images, tappable)
+                        TileView(tile, palette.tile(index), palette.onTile, images, tappable)
                     }
                 }
             }

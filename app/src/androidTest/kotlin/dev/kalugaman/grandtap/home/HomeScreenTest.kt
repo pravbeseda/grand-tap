@@ -55,6 +55,7 @@ class HomeScreenTest {
     private val alexandra = Tile.Person("Александра Константинова", "555 0110")
 
     private val tapped = mutableListOf<Int>()
+    private val opened = mutableListOf<HomePage>()
     private var missedTaps = 0
     private var shown by mutableStateOf(Shown())
 
@@ -65,6 +66,7 @@ class HomeScreenTest {
         val battery: Battery = Battery(percent = 100, charging = false),
         val now: LocalDateTime = LocalDateTime.of(2026, 12, 23, 20, 58),
         val missed: Tile.Person? = null,
+        val page: HomePage = HomePage.MAIN,
     )
 
     @Test
@@ -221,6 +223,28 @@ class HomeScreenTest {
         assertEquals(listOf(3, 1), tapped)
     }
 
+    /** Clock, battery and missed calls stay on the main screen, and the way back is as large as the clock and in its place. */
+    @Test
+    fun aSideScreenHasAHugeWayBackInsteadOfTheClock() {
+        val people = names.map { Tile.Person(it, "555 0100") }
+        val sides = LauncherConfig(leftTiles = people, rightTiles = people, setupDone = true)
+        for (page in listOf(HomePage.LEFT, HomePage.RIGHT)) {
+            for (size in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
+                show(Shown(sides, "ru", size, Battery(5, charging = false), missed = alexandra, page = page))
+
+                assertEquals(listOf("Домой") + names, texts().map { it.config[SemanticsProperties.Text].single().text })
+                for (node in texts()) assertEquals(false, node.textLayout().hasVisualOverflow)
+                val letters = lineHeight(compose.onNodeWithText("Домой").fetchSemanticsNode().textLayout())
+                assertTrue("The letters are only $letters dp high", letters >= 70)
+            }
+            compose.onNodeWithText("Домой").performClick()
+            compose.onNodeWithText("Радио").performClick()
+        }
+
+        assertEquals(listOf(HomePage.MAIN, HomePage.MAIN), opened)
+        assertEquals(listOf(11, 17), tapped)
+    }
+
     /** Slow fingers stay longer than the phone takes for a tap. */
     @Test
     fun aLongPressIsATapLikeAnyOther() {
@@ -252,9 +276,10 @@ class HomeScreenTest {
                 DeviceConfigurationOverride(override) {
                     HomeScreen(
                         config = shown.config,
+                        page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { missedTaps++ }) { tapped += it },
+                        actions = HomeActions({}, {}, { missedTaps++ }, { opened += it }) { tapped += it },
                     )
                 }
             }

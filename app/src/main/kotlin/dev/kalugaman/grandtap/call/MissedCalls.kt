@@ -58,7 +58,7 @@ fun missedCall(
         .mapNotNull { call -> contact(call.number)?.let { it to call } }
         .distinctBy { (caller) -> caller.key }
         .find { (_, call) -> call.type == Calls.MISSED_TYPE && call.date !in config.closedCalls }
-        ?.let { (caller, call) -> MissedCall(caller.asOnTile(config.tiles.filterIsInstance<Tile.Person>(), contact), call.date) }
+        ?.let { (caller, call) -> MissedCall(caller.asOnTile(config.allTiles.filterIsInstance<Tile.Person>(), contact), call.date) }
 
 /** Forgets the closed calls that are too old to be shown anyway. */
 fun LauncherConfig.closing(

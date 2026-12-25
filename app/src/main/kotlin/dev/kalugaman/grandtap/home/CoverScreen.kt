@@ -33,6 +33,7 @@ import dev.kalugaman.grandtap.ui.Alert
 import dev.kalugaman.grandtap.ui.BigText
 import dev.kalugaman.grandtap.ui.OnAlert
 import dev.kalugaman.grandtap.ui.palette
+import dev.kalugaman.grandtap.ui.tile
 import kotlinx.coroutines.delay
 
 /** The part of the screen for the button at the bottom, which always leads back. */
@@ -64,9 +65,10 @@ fun CoverScreen(
         ) {
             cover.person?.let { person ->
                 // In the colour of the tile that was tapped.
-                val color = palette.tiles.getOrElse(config.tiles.indexOf(person)) { palette.foreground }
+                val place = config.allTiles.indexOf(person)
+                val color = if (place < 0) palette.foreground else palette.tile(place)
                 // Somebody without a tile comes with a full name, which gets large letters only with one word on a line.
-                val shown = if (person in config.tiles) person else person.copy(label = person.label.replace(' ', '\n'))
+                val shown = if (place >= 0) person else person.copy(label = person.label.replace(' ', '\n'))
                 TileView(shown, color, palette.onTile, images, Modifier.weight(1 - BOTTOM_SHARE).fillMaxWidth())
             }
             when (cover) {

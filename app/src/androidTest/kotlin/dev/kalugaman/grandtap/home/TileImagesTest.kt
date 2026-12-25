@@ -59,6 +59,16 @@ class TileImagesTest {
     }
 
     @Test
+    fun remembersThePicturesOfAllThreeScreens() =
+        withPhoto { anna ->
+            val people = List(18) { anna.copy(label = "Anna $it") }
+
+            people.forEach(::load)
+
+            assertEquals(emptyList<Tile>(), people.filter { images.recent(it) == null })
+        }
+
+    @Test
     fun hasNoPhotoWhenThePersonHasNoneOrTheFileIsLost() {
         assertNull(load(Tile.Person("Anna", "555 0100")))
         assertNull(load(Tile.Person("Anna", "555 0100", "lost.jpg")))

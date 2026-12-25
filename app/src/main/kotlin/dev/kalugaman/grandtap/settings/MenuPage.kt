@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,27 +23,34 @@ import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
+import dev.kalugaman.grandtap.home.HomePage
 import dev.kalugaman.grandtap.home.TileGap
 import dev.kalugaman.grandtap.home.TileGrid
 import dev.kalugaman.grandtap.home.TileImages
+import dev.kalugaman.grandtap.ui.BigText
 import dev.kalugaman.grandtap.ui.palette
 
 private val GridHeight = 264.dp
+private val TabHeight = 48.dp
 
 @Composable
 fun MenuPage(
     config: LauncherConfig,
+    shown: HomePage,
     images: TileImages,
+    onShow: (HomePage) -> Unit,
     actions: MenuActions,
 ) {
     SettingsPage(stringResource(R.string.settings)) {
         if (!config.setupDone) {
             item { Text(stringResource(R.string.way_back), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         }
+        item { ScreenTabs(shown, onShow) }
         item {
             // Here an empty tile can always be filled, also after the setup.
             TileGrid(
                 config = config.copy(setupDone = false),
+                page = shown,
                 images = images,
                 onTile = actions.onTile,
                 modifier =
@@ -49,6 +60,9 @@ fun MenuPage(
                         .background(config.theme.palette.background)
                         .padding(TileGap),
             )
+        }
+        if (shown != HomePage.MAIN) {
+            item { Text(stringResource(R.string.side_screen_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         }
         item {
             SwitchRow(R.string.white_theme, config.theme == ThemeChoice.WHITE) {
@@ -67,6 +81,26 @@ fun MenuPage(
         }
         item { ListItem(onClick = { actions.onPage(Page.ALL_APPS) }) { Text(stringResource(R.string.all_apps)) } }
         item { ListItem(onClick = actions.onAndroidSettings) { Text(stringResource(R.string.android_settings)) } }
+    }
+}
+
+@Composable
+private fun ScreenTabs(
+    shown: HomePage,
+    onShow: (HomePage) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    SecondaryTabRow(shown.ordinal) {
+        HomePage.entries.forEach { page ->
+            Tab(page == shown, { onShow(page) }, selectedContentColor = colors.primary, unselectedContentColor = colors.onSurfaceVariant) {
+                // The largest system font would break the words.
+                BigText(
+                    stringResource(page.title).replace(' ', '\n'),
+                    LocalContentColor.current,
+                    Modifier.fillMaxWidth().height(TabHeight).padding(4.dp),
+                )
+            }
+        }
     }
 }
 
