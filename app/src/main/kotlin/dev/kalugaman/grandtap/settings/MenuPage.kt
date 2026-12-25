@@ -56,14 +56,16 @@ fun MenuPage(
             }
         }
         item { SwitchRow(R.string.speech, config.speechEnabled, actions.onSpeech) }
-        if (!config.setupDone) {
+        if (config.setupDone) {
+            item { ListItem(onClick = { actions.onPage(Page.CHECKLIST) }) { Text(stringResource(R.string.check_phone)) } }
+        } else {
             item {
                 Button(actions.onFinishSetup, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.finish_setup))
                 }
             }
         }
-        item { ListItem(onClick = actions.onAllApps) { Text(stringResource(R.string.all_apps)) } }
+        item { ListItem(onClick = { actions.onPage(Page.ALL_APPS) }) { Text(stringResource(R.string.all_apps)) } }
         item { ListItem(onClick = actions.onAndroidSettings) { Text(stringResource(R.string.android_settings)) } }
     }
 }
@@ -88,6 +90,6 @@ class MenuActions(
     val onTheme: (ThemeChoice) -> Unit,
     val onSpeech: (Boolean) -> Unit,
     val onFinishSetup: () -> Unit,
-    val onAllApps: () -> Unit,
+    val onPage: (Page) -> Unit,
     val onAndroidSettings: () -> Unit,
 )

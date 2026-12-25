@@ -72,8 +72,8 @@ Chosen as defaults, open to correction:
 - Phrases put the name after a colon ("Calling: Anya", «Звоню: Аня»; "Opening: Radio", «Открываю: Радио»), because Russian names would otherwise need the right grammatical case.
 - Speech never delays or blocks an action. With no engine or no voice for the language, the app is silent.
 - Only a voice stored on the phone is used, so that no name is sent to a server.
-- A broken speech engine costs the phrase, never the home screen or a call. An engine that crashed before the end of a phrase, or did not start within 10 seconds, is left alone for 3 minutes, because a second crash within two minutes brings up a dialog of Android that covers the home screen. After a second failure in a row it is left alone for a day. Android 8 shows the dialog at the first crash; there the app closes it, and the countdown goes on.
-- Known limits on Android 8: the dialog of an engine that crashes in native code at its very start is not recognised and cancels a call, at most once per rest; and the dialog stays when another app is already in front, until the Home button is pressed.
+- A broken speech engine costs the phrase, never the home screen or a call. An engine that crashed before the end of a phrase, or did not start within 10 seconds, is left alone for 3 minutes, because a second crash within two minutes brings up a dialog of Android that covers the home screen. After a second failure in a row it is left alone for a day. The checklist asks it even then, because the helper may just have repaired it, and a voice that it finds ends the rest. So does the choice of another engine, whose crashes are counted anew. Android 8 shows the dialog at the first crash; there the app closes it, and the countdown goes on. That takes a broadcast whose constant is deprecated, so it is written as text; the owner has approved this one way round the check.
+- Known limits: an engine that crashes at its very start can still bring up the dialog on every version, because Android starts it again by itself. On Android 8 the dialog of an engine that crashes in native code at its very start is not recognised and cancels a call, at most once per rest; and the dialog stays when another app is already in front, until the Home button is pressed.
 - Any voice of the language that is on the phone will do: British English where the American voice is only offered for download.
 - On the home screen the volume keys change how loud the app speaks, never the ringer.
 - With TalkBack on, the app's own speech is off so that phrases are not spoken twice.
@@ -81,9 +81,13 @@ Chosen as defaults, open to correction:
 ### Settings
 
 - Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
-- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (tiles, theme, speech, "Finish setup", all apps, Android settings, a setup checklist), a page per tile (person, app, label, clear) and the list of apps.
-- The checklist covers the default launcher, permissions, an available voice and the default SIM for calls.
-- Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back: nothing on the home screen reveals the hold.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (tiles, theme, speech, "Finish setup" and in its place later the checklist, all apps, Android settings), a page per tile (person, app, label, clear) and the list of apps.
+- "Finish setup" leads to the checklist, because the setup is not finished while the phone still opens another home screen. Each point has a box that is ticked once the phone has it, and is looked at again whenever the helper comes back:
+  1. The permissions. When the phone gets no answer or no longer asks, its page of the app opens with a hint.
+  2. The SIM card for calls, only while Android would ask for one at every call: there are two or more, and none is chosen.
+  3. A voice, unless speech is off. It leads to the voices that the chosen speech engine offers. Without an engine that works and knows the language it says that one has to be installed, and leads to the choice of an engine. While a voice is missing, the page looks for it every 5 seconds, because it may be downloaded in the background.
+  4. The default launcher, the last one, because newer versions of Android open the home screen as soon as it is chosen.
+- Back from a tile leads to the menu, also after "+". Until setup is finished, the menu explains how to come back, and the checklist always does: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
 - A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `READ_CALL_LOG`, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
 - Opening an app from the list closes the settings, so Back from it leads home.
@@ -198,6 +202,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
 | `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
 | `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
+| `settings/PhoneState.kt` | Permissions, SIM card and default launcher, and the pages of Android where the points of the checklist are settled |
 | `settings/SettingsEditor.kt`, `settings/PickedContacts.kt`, `settings/PhotoFiles.kt` | Saving changes in order; a contact as a tile; photo copies |
 | `ui/Palette.kt`, `ui/BigText.kt`, `ui/ReadOnReturn.kt` | Colours of both themes; text that fills its space; what may have changed while another screen was in front |
 

@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.exploringByTouch
 import dev.kalugaman.grandtap.shell
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -46,6 +47,22 @@ class SpeakerTest {
         speaker().say("Anna")
 
         speech.waitFor("Anna")
+    }
+
+    @Test
+    fun tellsTheHelperWhetherThereIsAVoice() {
+        speech.offerForDownload("rus")
+
+        assertEquals(SpeechState(speech.engine, hasVoice = true), stateOf(speaker()))
+        assertEquals(SpeechState(speech.engine, hasVoice = false), stateOf(speaker(language = "ru")))
+    }
+
+    /** It is on the phone, but nobody chose it, and Android takes only its own engines unasked. */
+    @Test
+    fun tellsTheHelperThatNoEngineIsChosen() {
+        speech.remove()
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker()))
     }
 
     @Test
@@ -185,6 +202,71 @@ class SpeakerTest {
 
         assertTrue(visible, TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE in visible)
     }
+
+    /** Its list of voices would not help, and the helper has to choose another engine. */
+    @Test
+    fun anEngineThatDoesNotKnowTheLanguageIsNoneForTheHelper() {
+        speech.forget("rus")
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker(language = "ru")))
+        assertEquals(SpeechState(speech.engine, hasVoice = true), stateOf(speaker()))
+    }
+
+    /** The helper has repaired it and now wants to hear it. */
+    @Test
+    fun aVoiceThatTheHelperSeesEndsTheRestOfTheEngine() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("die")
+        Thread.sleep(SILENCE)
+        assertEquals(true, watch.needsRest)
+
+        assertEquals(true, stateOf(speaker).hasVoice)
+
+        speaker.say("Anna")
+        speech.waitFor("Anna")
+    }
+
+    /** Its voice may still be on its way when the helper leaves, so no check has found it yet. */
+    @Test
+    fun theRestOfACrashedEngineDoesNotSilenceAnotherOne() {
+        val watch = EngineWatch(context)
+        speaker(watch).say("die")
+        Thread.sleep(SILENCE)
+        assertEquals(true, watch.needsRest)
+
+        speech.chooseAnother()
+
+        assertEquals(false, watch.needsRest)
+    }
+
+    @Test
+    fun theCrashesOfAnotherEngineAreCountedAnew() {
+        val watch = EngineWatch(context, restMillis = 500)
+        watch.onCrash()
+        speech.chooseAnother()
+
+        watch.onCrash()
+
+        assertEquals(true, watch.needsRest)
+        Thread.sleep(700)
+        assertEquals("As long as after a second crash in a row", false, watch.needsRest)
+    }
+
+    /** The next phrase would only bring it down again. */
+    @Test
+    fun anEngineThatDoesNotStartForTheHelperIsLeftAloneToo() {
+        val watch = EngineWatch(context)
+        val speaker = speaker(watch)
+        speaker.say("refuse")
+        speech.waitFor("refuse")
+
+        assertEquals(SpeechState(engine = null, hasVoice = false), stateOf(speaker))
+
+        assertEquals(true, watch.needsRest)
+    }
+
+    private fun stateOf(speaker: Speaker) = runBlocking { speaker.state() }
 
     private fun speaksAfter(breaking: String) {
         val speaker = speaker()

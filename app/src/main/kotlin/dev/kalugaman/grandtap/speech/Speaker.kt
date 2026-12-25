@@ -7,13 +7,16 @@ import android.speech.tts.Voice
 import android.view.accessibility.AccessibilityManager
 import dev.kalugaman.grandtap.R
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retry
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
@@ -22,6 +25,12 @@ private const val ENGINE_START_MILLIS = 10_000L
 /** With TalkBack on, TalkBack does the talking, and the app itself is silent. */
 fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
 
+/** [engine] is null when none is there, none is chosen, or the chosen one does not start or does not know the language. */
+data class SpeechState(
+    val engine: String?,
+    val hasVoice: Boolean,
+)
+
 /**
  * Says short phrases with the speech engine of the phone; silent when there is none, or no voice on the phone itself for the
  * language of the texts. It works off the main thread, because every call to an engine waits for it, and an engine can hang.
@@ -29,9 +38,12 @@ fun Context.isExploredByTouch() = getSystemService(AccessibilityManager::class.j
 class Speaker(
     private val context: Context,
     private val watch: EngineWatch,
-    scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val io: CoroutineDispatcher = Dispatchers.IO,
     private val isEnabled: suspend () -> Boolean,
 ) {
+    /** Of the texts. */
+    private val textLanguage get() = Locale.forLanguageTag(context.getString(R.string.speech_language))
+
     /** Only the latest phrase is worth saying, also when the engine is still starting. */
     private val phrases = Channel<String>(Channel.CONFLATED)
     private var engine: TextToSpeech? = null
@@ -42,7 +54,7 @@ class Speaker(
             .receiveAsFlow()
             .onEach(::speak)
             .retry()
-            .launchIn(scope)
+            .launchIn(CoroutineScope(io))
     }
 
     /** Replaces the phrase that is being said. */
@@ -53,15 +65,31 @@ class Speaker(
     /** Silence, with the engine started, so that the next phrase is heard at once. */
     fun hush() = say("")
 
+    /** Whether the phone can speak to the user at all. Asks the engine, which takes a second or two, and always lets go of it. */
+    suspend fun state(): SpeechState =
+        withContext(NonCancellable + io) {
+            val (probe, status) = connect()
+            try {
+                val isUseful = status == TextToSpeech.SUCCESS && probe.isLanguageAvailable(textLanguage) != TextToSpeech.LANG_NOT_SUPPORTED
+                val hasVoice = isUseful && probe.hasVoice()
+                if (hasVoice) watch.onRecovery()
+                if (status == null) watch.onCrash()
+                SpeechState(engine = probe.defaultEngine.takeIf { isUseful }, hasVoice)
+            } catch (ignored: RuntimeException) {
+                // Whatever a broken engine throws.
+                SpeechState(engine = null, hasVoice = false)
+            } finally {
+                probe.shutdown()
+            }
+        }
+
     /**
      * Connects anew for every phrase: a connection does not survive an update or a crash of the engine, and does not follow the
      * choice of another one.
      */
     private suspend fun speak(phrase: String) {
         if (watch.needsRest || !isWanted()) return keep(null)
-        val started = CompletableDeferred<Int>()
-        val fresh = TextToSpeech(context) { started.complete(it) }
-        val status = withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
+        val (fresh, status) = connect()
         keep(fresh)
         when (status) {
             TextToSpeech.SUCCESS -> {
@@ -84,6 +112,13 @@ class Speaker(
         speak(phrase, TextToSpeech.QUEUE_FLUSH, null, PHRASE)
     }
 
+    /** The answer of the engine, or null when it gave none in time. */
+    private suspend fun connect(): Pair<TextToSpeech, Int?> {
+        val started = CompletableDeferred<Int>()
+        val fresh = TextToSpeech(context) { started.complete(it) }
+        return fresh to withTimeoutOrNull(ENGINE_START_MILLIS) { started.await() }
+    }
+
     private suspend fun isWanted() = isEnabled() && !context.isExploredByTouch()
 
     /** The last connection keeps the engine running until the next phrase. Closing it ends the phrase that is being said. */
@@ -96,11 +131,10 @@ class Speaker(
 
     /** The engine may prefer a voice that is not on the phone, such as the American one where only the British one is. */
     private fun TextToSpeech.hasVoice(): Boolean {
-        val language = Locale.forLanguageTag(context.getString(R.string.speech_language))
-        if (setLanguage(language) < TextToSpeech.LANG_AVAILABLE) return false
+        if (setLanguage(textLanguage) < TextToSpeech.LANG_AVAILABLE) return false
         return voice?.isOnPhone() == true ||
             voices.orEmpty().any {
-                it.isOnPhone() && it.locale.isO3Language == language.isO3Language && setVoice(it) == TextToSpeech.SUCCESS
+                it.isOnPhone() && it.locale.isO3Language == textLanguage.isO3Language && setVoice(it) == TextToSpeech.SUCCESS
             }
     }
 

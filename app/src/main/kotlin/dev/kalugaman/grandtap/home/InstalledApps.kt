@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.home
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -39,10 +40,10 @@ class InstalledApps(
     private fun launcherIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 }
 
-/** False when there is nothing to open: the app was removed, or it does not let others in. */
+/** False when there is nothing to open: the app was removed, or it does not let others in. Back leads to the activity that asks. */
 fun Context.tryToStart(intent: Intent): Boolean =
     try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(if (this is Activity) intent else intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (ignored: ActivityNotFoundException) {
         false

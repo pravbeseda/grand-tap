@@ -13,7 +13,7 @@ import org.junit.rules.ExternalResource
 /** Makes [FakeEngine] the speech engine of the phone for the time of a test, and knows what it was told to say. */
 class FakeSpeech : ExternalResource() {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val engine = InstrumentationRegistry.getInstrumentation().context.packageName
+    val engine: String = InstrumentationRegistry.getInstrumentation().context.packageName
     private var usual = NONE
 
     val said: List<String>
@@ -34,10 +34,19 @@ class FakeSpeech : ExternalResource() {
         choose(NONE)
     }
 
+    /** What the helper does in the settings of Android when the engine is broken. */
+    fun chooseAnother() = choose("com.example.engine")
+
     /** Takes the voice for a [language] off the phone; the engine still offers it. */
     fun offerForDownload(language: String) {
         shell("run-as $engine mkdir -p files")
         shell("run-as $engine touch files/download-$language")
+    }
+
+    /** As an engine that was never meant to speak this [language]. */
+    fun forget(language: String) {
+        shell("run-as $engine mkdir -p files")
+        shell("run-as $engine touch files/unknown-$language")
     }
 
     /** As an update of the engine does. `am force-stop` would end the test with it. */

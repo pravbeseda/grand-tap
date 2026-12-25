@@ -40,6 +40,20 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="speech">Speak aloud</string>
+    <string name="check_phone">Check the phone</string>
+    <string name="permissions">Permissions</string>
+    <string name="permissions_done">Everything is allowed.</string>
+    <string name="allow_there">“Permissions”: allow everything</string>
+    <string name="sim">SIM card for calls</string>
+    <string name="sim_open">The phone asks at every call which SIM card to use. Tap here and choose one.</string>
+    <string name="voice">Voice</string>
+    <string name="voice_checking">One moment…</string>
+    <string name="voice_done">The phone can speak. To hear it, tap the clock on the home screen. The volume keys make it louder there.</string>
+    <string name="voice_missing">The phone has no English voice, so Grand Tap is silent. Tap here to download one.</string>
+    <string name="voice_no_engine">No app that can speak English is chosen on the phone. Install one, such as RHVoice, then tap here and choose it.</string>
+    <string name="home_screen">Home screen</string>
+    <string name="home_screen_done">The phone always returns to Grand Tap.</string>
+    <string name="home_screen_open">Tap here and choose Grand Tap as the home app. The phone then always returns to it.</string>
     <!-- The language of these texts, for the choice of a voice. -->
     <string name="speech_language">en</string>
 </resources>

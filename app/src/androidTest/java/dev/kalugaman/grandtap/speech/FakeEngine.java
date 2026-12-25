@@ -24,7 +24,8 @@ import java.util.Set;
 
 /**
  * A speech engine without sound that writes what it says to the file "said", one phrase on a line. It has a voice for each language
- * of the app, or only offers it for download while there is a file "download-" with the name of the language. A British voice is
+ * of the app, or only offers it for download while there is a file "download-" with the name of the language; a file
+ * "unknown-" takes the language away. A British voice is
  * always there, but it never takes that one by itself. A phrase that ends with "die" ends it without a trace, and one that
  * ends with "throw" or "signal" crashes it, as an exception or an error in native code does; told to say "refuse", it breaks the
  * next connection. In Java, because its process has no Kotlin library: the build leaves out of the test package everything that the
@@ -42,7 +43,7 @@ public class FakeEngine extends TextToSpeechService {
             refuses = false;
             throw new IllegalStateException("A broken engine");
         }
-        return "eng rus".contains(language) ? TextToSpeech.LANG_AVAILABLE : TextToSpeech.LANG_NOT_SUPPORTED;
+        return "eng rus".contains(language) && !hasFile("unknown-" + language) ? TextToSpeech.LANG_AVAILABLE : TextToSpeech.LANG_NOT_SUPPORTED;
     }
 
     @Override
@@ -67,8 +68,12 @@ public class FakeEngine extends TextToSpeechService {
     }
 
     private Voice voice(String language) {
-        Set<String> features = getFileStreamPath("download-" + language).exists() ? TO_DOWNLOAD : Collections.emptySet();
+        Set<String> features = hasFile("download-" + language) ? TO_DOWNLOAD : Collections.emptySet();
         return new Voice(language, Locale.forLanguageTag(language), Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false, features);
+    }
+
+    private boolean hasFile(String name) {
+        return getFileStreamPath(name).exists();
     }
 
     @Override

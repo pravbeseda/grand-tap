@@ -9,4 +9,5 @@ enum class Page(
     TILE(MENU),
     TILE_APP(TILE),
     ALL_APPS(MENU),
+    CHECKLIST(MENU),
 }
