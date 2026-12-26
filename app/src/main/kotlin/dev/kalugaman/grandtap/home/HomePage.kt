@@ -12,7 +12,7 @@ import dev.kalugaman.grandtap.config.Tile
 import kotlin.math.abs
 
 /** How much of the width a finger has to cross. */
-private const val TURN_SHARE = 1f / 3
+private const val TURN_SHARE = 1f / 6
 
 /**
  * The three screens as they lie next to each other, with the places of their tiles in [LauncherConfig.allTiles], and the list of
@@ -47,16 +47,19 @@ fun LauncherConfig.after(
     swiped: HomePage,
 ): HomePage? = if (page == HomePage.MAIN) swiped.takeIf { it in sideScreens } else HomePage.MAIN
 
-/** The screen that a finger pulls in by moving this [way], or null when that is no swipe. Speed says nothing: a tremble is quick. */
+/** The side from which a finger pulls a screen in by moving this far to the right, or to the left when [x] is negative. */
+fun pulledBy(x: Float): HomePage? =
+    when {
+        x < 0 -> HomePage.RIGHT
+        x > 0 -> HomePage.LEFT
+        else -> null
+    }
+
+/** The screen that a finger has pulled in by moving this [way], or null when that is no swipe. Speed says nothing: a tremble is quick. */
 fun swipedTo(
     way: Offset,
     width: Int,
-): HomePage? =
-    when {
-        abs(way.x) < width * TURN_SHARE || abs(way.x) < 2 * abs(way.y) -> null
-        way.x < 0 -> HomePage.RIGHT
-        else -> HomePage.LEFT
-    }
+): HomePage? = if (abs(way.x) < width * TURN_SHARE || abs(way.x) <= abs(way.y)) null else pulledBy(way.x)
 
 /** The screen that the user has turned to. Kept only here: an activity that is created anew starts on the main one. */
 class Pages(

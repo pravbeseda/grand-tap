@@ -35,7 +35,7 @@ fun QuestionScreen(
     EndInTime(question, onTimeUp)
     val palette = config.theme.palette
     // Who has learned to swipe may try to get away with it, which must neither go on nor close.
-    val noSwipes = if (config.sideScreens.isEmpty()) Modifier else Modifier.swipeable {}
+    val noSwipes = if (config.sideScreens.isEmpty()) Modifier else Modifier.swipeable()
     Column(
         Modifier
             .fillMaxSize()

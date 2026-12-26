@@ -42,12 +42,12 @@ class HomePageTest {
         assertEquals(false, HomePage.ALL_APPS in onlyRight.sideScreens)
     }
 
-    /** On a phone 360 wide, by the plan: a third of the width, and at least twice as far sideways as up or down. */
+    /** On a phone 360 wide, by the plan: a sixth of the width, and further sideways than up or down. */
     @Test
-    fun `only a long and flat movement is a swipe, and it pulls the next screen in from the other side`() {
-        val left = listOf(Offset(120f, 0f), Offset(200f, 99f))
-        val right = listOf(Offset(-120f, 0f), Offset(-200f, 100f), Offset(-200f, -100f))
-        val none = listOf(Offset.Zero, Offset(-119f, 0f), Offset(119f, 0f), Offset(200f, 101f), Offset(0f, 300f))
+    fun `only a long movement to the side is a swipe, and it pulls the next screen in from the other side`() {
+        val left = listOf(Offset(60f, 0f), Offset(200f, 199f))
+        val right = listOf(Offset(-60f, 0f), Offset(-200f, 199f), Offset(-200f, -199f))
+        val none = listOf(Offset.Zero, Offset(-59f, 0f), Offset(59f, 0f), Offset(200f, 200f), Offset(0f, 300f))
 
         val swiped = (left + right + none).groupBy { swipedTo(it, width = 360) }
 

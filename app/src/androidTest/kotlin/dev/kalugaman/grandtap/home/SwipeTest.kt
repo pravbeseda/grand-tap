@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -12,8 +14,11 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.intl.LocaleList
@@ -23,6 +28,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.ui.palette
+import dev.kalugaman.grandtap.ui.tile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
@@ -32,7 +39,7 @@ import org.junit.runner.RunWith
 import java.time.LocalDateTime
 import java.util.Locale
 
-/** On a phone 360 dp wide, whatever the emulator is: up to 40 dp is a tap, and from 120 dp on it is a swipe. */
+/** On a phone 360 dp wide, whatever the emulator is: up to 40 dp is a tap, and from 60 dp on it is a swipe. */
 @RunWith(AndroidJUnit4::class)
 class SwipeTest {
     @get:Rule
@@ -64,7 +71,7 @@ class SwipeTest {
     /** A weak swipe that ends on the tile where it began must not call. */
     @Test
     fun nothingHappensBetweenATapAndASwipe() {
-        for (millis in speeds) for (x in listOf(-44, -115)) slide("M2", x, millis = millis)
+        for (millis in speeds) for (x in listOf(-44, -56)) slide("M2", x, millis = millis)
         slide("M2", x = -130, y = 130)
 
         assertEnd(HomePage.MAIN)
@@ -73,12 +80,12 @@ class SwipeTest {
     @Test
     fun aLongMovementTurnsThePageWhateverItsSpeedIsAndEveryOneLeadsBack() {
         for (millis in speeds) {
-            for (back in listOf(-125, 125)) {
-                slide("M2", x = -125, millis = millis)
+            for (back in listOf(-64, 64)) {
+                slide("M2", x = -64, millis = millis)
                 assertEquals(HomePage.RIGHT, page)
                 slide("R1", back, millis = millis)
                 assertEquals(HomePage.MAIN, page)
-                slide("M1", x = 125, millis = millis)
+                slide("M1", x = 64, millis = millis)
                 assertEquals(HomePage.LEFT, page)
                 slide("L2", back, millis = millis)
                 assertEquals(HomePage.MAIN, page)
@@ -156,6 +163,104 @@ class SwipeTest {
         assertEnd(HomePage.MAIN)
     }
 
+    /** The user sees that the screen is about to turn while the finger is still down. */
+    @Test
+    fun theScreenGoesWithTheFingerAndTheNextOneComesInBesideIt() {
+        val start = left("M1")
+
+        touch("M2") { glide(x = -150, y = 0, millis = 200) }
+
+        assertEquals(start - 150, left("M1"), 1f)
+        assertEquals(config.theme.palette.tile(HomePage.RIGHT.tiles.first), colorAt(x = 360 - 150 + 30))
+        assertEnd(HomePage.MAIN)
+
+        lift()
+
+        assertEquals(start, left("R1"), 1f)
+        assertEnd(HomePage.RIGHT)
+    }
+
+    /** It moves only once a tap is out of the question, so whoever sees it move knows that nobody will be called. */
+    @Test
+    fun theScreenStaysWhileTheFingerMayStillTap() {
+        val start = left("M1")
+
+        touch("M2") { glide(x = -38, y = 0, millis = 200) }
+
+        assertEquals(start, left("M1"), 1f)
+    }
+
+    @Test
+    fun theScreenGoesBackAfterAWeakSwipe() {
+        val start = left("M1")
+
+        slide("M2", x = -56)
+
+        assertEquals(start, left("M1"), 1f)
+        assertEnd(HomePage.MAIN)
+    }
+
+    /** Otherwise the next screen would wait behind the edge, and come sliding in when a screen reader or "Home" opens it at once. */
+    @Test
+    fun aWeakSwipeBetweenTwoFramesLeavesNothingBehind() {
+        val start = left("M1")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("M2").performTouchInput {
+            down(center)
+            moveBy(Offset(-56.dp.toPx(), 0f), delayMillis = 0)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.runOnUiThread { page = HomePage.RIGHT }
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+
+        assertEquals(start, left("R1"), 1f)
+    }
+
+    @Test
+    fun theScreenStaysWhereThereIsNoneBesideIt() {
+        config = config.copy(leftTiles = List(6) { Tile.Empty })
+        val start = left("M1")
+
+        touch("M1") { glide(x = 130, y = 0, millis = 200) }
+
+        assertEquals(start, left("M1"), 1f)
+    }
+
+    /** With two fingers no screen turns, so none may look as if it did. */
+    @Test
+    fun theScreenGoesBackWhenAnotherFingerLands() {
+        val start = left("M1")
+
+        touch("M2") {
+            glide(x = -100, y = 0, millis = 200)
+            down(1, center)
+            moveBy(0, Offset(-1f, 0f))
+        }
+
+        assertEquals(start, left("M1"), 1f)
+    }
+
+    /** A side screen that is on its way out still shows an edge, and a tap on that would call somebody from another screen. */
+    @Test
+    fun theScreenThatOnlyPassesByTakesNoTaps() {
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("M2").performTouchInput {
+            down(center)
+            glide(x = -56, y = 0, millis = 200)
+        }
+        compose.mainClock.advanceTimeBy(200)
+        assertEquals("The edge must be there", config.theme.palette.tile(HomePage.RIGHT.tiles.first), colorAt(x = 350))
+        lift()
+
+        compose.onRoot().performTouchInput { click(at(x = 350)) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEnd(HomePage.MAIN)
+    }
+
     /** Whoever uses only six tiles must not lose a tap to a swipe that leads nowhere. */
     @Test
     fun withoutSideScreensATapMaySlideAsFarAsTheTileReaches() {
@@ -194,6 +299,29 @@ class SwipeTest {
         assertEquals(tapped.toList(), done)
     }
 
+    private fun left(text: String): Float {
+        val node = compose.onNodeWithText(text).fetchSemanticsNode()
+        return with(node.layoutInfo.density) {
+            node.positionInRoot.x
+                .toDp()
+                .value
+        }
+    }
+
+    /** Near the top of the first row of tiles, above the pictures. */
+    private fun colorAt(x: Int): Color {
+        val screen = compose.onRoot().captureToImage()
+        val place = with(compose.density) { Offset(x.dp.toPx(), FIRST_ROW.dp.toPx()) }
+        return screen.toPixelMap()[place.x.toInt(), place.y.toInt()]
+    }
+
+    private fun TouchInjectionScope.at(x: Int) = Offset(x.dp.toPx(), FIRST_ROW.dp.toPx())
+
+    private fun lift() {
+        compose.onRoot().performTouchInput { up() }
+        if (compose.mainClock.autoAdvance) compose.waitForIdle()
+    }
+
     private fun slide(
         text: String,
         x: Int,
@@ -227,5 +355,6 @@ class SwipeTest {
 
     private companion object {
         val speeds = listOf(50L, 400L, 2_000L)
+        const val FIRST_ROW = 190
     }
 }

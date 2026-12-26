@@ -16,8 +16,12 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -28,9 +32,32 @@ import dev.kalugaman.grandtap.ui.palette
 
 private const val HEADER_SHARE = 0.27f
 
-/** On a side screen the way back takes the place of the clock, in the colour that it has on the page with the digits. */
+/** The open screen, and beside it the one that a finger pulls in. */
 @Composable
 fun HomeScreen(
+    config: LauncherConfig,
+    page: HomePage,
+    header: HeaderState,
+    images: TileImages,
+    actions: HomeActions,
+) {
+    val slide = rememberSlide(page)
+    val moving = slide.neighbours?.takeIf { page in it }
+    Box(Modifier.fillMaxSize().background(config.theme.palette.background).turnable(config, page, slide, actions.onPage)) {
+        for (shown in moving?.run { listOf(from, next) } ?: listOf(page)) {
+            // Each keeps its pictures while it moves, and a screen reader says the title of a pane that is new.
+            key(shown) {
+                val place = Modifier.graphicsLayer { translationX = size.width * (moving?.placeOf(shown) ?: 0f) }
+                val access = if (shown == page) Modifier.pane(config, page, actions.onPage) else Modifier.outOfReach()
+                Box(place.then(access)) { Page(config, shown, header, images, actions) }
+            }
+        }
+    }
+}
+
+/** On a side screen the way back takes the place of the clock, in the colour that it has on the page with the digits. */
+@Composable
+private fun Page(
     config: LauncherConfig,
     page: HomePage,
     header: HeaderState,
@@ -40,43 +67,33 @@ fun HomeScreen(
     val palette = config.theme.palette
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
     val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-    val title = stringResource(page.title)
-    // A screen reader says the title of a pane that is new.
-    key(page) {
-        Column(
+    Column(Modifier.fillMaxSize().background(palette.background)) {
+        if (page == HomePage.MAIN) {
+            Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
+        } else {
+            BigButton(
+                text = R.string.back_to_home,
+                color = palette.tiles.first(),
+                onColor = palette.onTile,
+                onTap = { actions.onPage(HomePage.MAIN) },
+                modifier =
+                    Modifier
+                        .weight(HEADER_SHARE)
+                        .windowInsetsPadding(top)
+                        .padding(start = TileGap, top = TileGap, end = TileGap),
+            )
+        }
+        Box(
             Modifier
-                .fillMaxSize()
-                .background(palette.background)
-                .semantics { paneTitle = title }
-                .turnable(config, page, actions.onPage),
+                .weight(1 - HEADER_SHARE)
+                .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(TileGap),
         ) {
-            if (page == HomePage.MAIN) {
-                Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
+            if (config.allTiles.all { it == Tile.Empty }) {
+                // Nobody would guess the hold on the clock.
+                BigButton(R.string.set_up, palette.tiles.first(), palette.onTile, actions.onSetUp, Modifier.fillMaxSize())
             } else {
-                BigButton(
-                    text = R.string.back_to_home,
-                    color = palette.tiles.first(),
-                    onColor = palette.onTile,
-                    onTap = { actions.onPage(HomePage.MAIN) },
-                    modifier =
-                        Modifier
-                            .weight(HEADER_SHARE)
-                            .windowInsetsPadding(top)
-                            .padding(start = TileGap, top = TileGap, end = TileGap),
-                )
-            }
-            Box(
-                Modifier
-                    .weight(1 - HEADER_SHARE)
-                    .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(TileGap),
-            ) {
-                if (config.allTiles.all { it == Tile.Empty }) {
-                    // Nobody would guess the hold on the clock.
-                    BigButton(R.string.set_up, palette.tiles.first(), palette.onTile, actions.onSetUp, Modifier.fillMaxSize())
-                } else {
-                    TileGrid(config, page, images, showsEmpty = false, actions.onTile)
-                }
+                TileGrid(config, page, images, showsEmpty = false, actions.onTile)
             }
         }
     }
@@ -87,10 +104,28 @@ fun HomeScreen(
 private fun Modifier.turnable(
     config: LauncherConfig,
     page: HomePage,
+    slide: Slide,
     onPage: (HomePage) -> Unit,
 ): Modifier {
     if (config.sideScreens.isEmpty()) return this
-    // For those who cannot swipe. The way back is a button.
+    // At the edges the phone would take a swipe for "Back".
+    return systemGestureExclusion().swipeable(
+        onPull = { way -> slide.pull(page, pulledBy(way)?.let { config.after(page, it) }, way) },
+        onLift = { swiped ->
+            swiped?.let { config.after(page, it) }?.let(onPage)
+            slide.release()
+        },
+    )
+}
+
+/** The side screens are offered to those who cannot swipe. The way back is a button. */
+@Composable
+private fun Modifier.pane(
+    config: LauncherConfig,
+    page: HomePage,
+    onPage: (HomePage) -> Unit,
+): Modifier {
+    val title = stringResource(page.title)
     val others =
         config.sideScreens.filter { page == HomePage.MAIN }.map { side ->
             CustomAccessibilityAction(stringResource(side.title)) {
@@ -98,11 +133,19 @@ private fun Modifier.turnable(
                 true
             }
         }
-    return semantics { customActions = others }
-        // At the edges the phone would take a swipe for "Back".
-        .systemGestureExclusion()
-        .swipeable { swiped -> config.after(page, swiped)?.let(onPage) }
+    return semantics {
+        paneTitle = title
+        customActions = others
+    }
 }
+
+/** For a screen that only passes by: a tap on its edge would call somebody from another screen. */
+private fun Modifier.outOfReach() =
+    clearAndSetSemantics {}.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
 
 class HomeActions(
     val onTapClock: () -> Unit,
