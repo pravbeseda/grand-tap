@@ -15,10 +15,12 @@ class TapFilter(
         last = now()
     }
 
-    fun tap(action: () -> Unit) {
+    /** True when the tap counted. */
+    fun tap(action: () -> Unit): Boolean {
         val time = now()
-        if (last?.let { time - it < QUIET_MILLIS } == true) return
+        if (last?.let { time - it < QUIET_MILLIS } == true) return false
         last = time
         action()
+        return true
     }
 }

@@ -42,16 +42,27 @@ class HomePageTest {
         assertEquals(false, HomePage.ALL_APPS in onlyRight.sideScreens)
     }
 
-    /** On a phone 360 wide, by the plan: a third of the width, and at least twice as far sideways as up or down. */
+    /** On a phone 360 wide, by the plan: a sixth of the width, and further sideways than up or down. */
     @Test
-    fun `only a long and flat movement is a swipe, and it pulls the next screen in from the other side`() {
-        val left = listOf(Offset(120f, 0f), Offset(200f, 99f))
-        val right = listOf(Offset(-120f, 0f), Offset(-200f, 100f), Offset(-200f, -100f))
-        val none = listOf(Offset.Zero, Offset(-119f, 0f), Offset(119f, 0f), Offset(200f, 101f), Offset(0f, 300f))
+    fun `only a long movement to the side is a swipe, and it pulls the next screen in from the other side`() {
+        val left = listOf(Offset(60f, 0f), Offset(200f, 199f))
+        val right = listOf(Offset(-60f, 0f), Offset(-200f, 199f), Offset(-200f, -199f))
+        val none = listOf(Offset.Zero, Offset(-59f, 0f), Offset(59f, 0f), Offset(200f, 200f), Offset(0f, 300f))
 
         val swiped = (left + right + none).groupBy { swipedTo(it, width = 360) }
 
         assertEquals(mapOf(HomePage.LEFT to left, HomePage.RIGHT to right, null to none), swiped)
+    }
+
+    /** By the plan: it stays while the finger may still tap, up to 40, and has caught up with it at 80. */
+    @Test
+    fun `the screen stays for a tap, and then catches up with the finger`() {
+        val shifts = mapOf(0f to 0f, 38f to 0f, 40f to 0f, 50f to 20f, 60f to 40f, 80f to 80f, 150f to 150f)
+
+        for ((finger, screen) in shifts) {
+            assertEquals(screen, shiftFor(finger, tapSlide = 40f), 0f)
+            assertEquals(-screen, shiftFor(-finger, tapSlide = 40f), 0f)
+        }
     }
 
     @Test
