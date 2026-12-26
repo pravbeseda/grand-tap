@@ -8,14 +8,16 @@ class TapFilterTest {
     fun `repeated taps within one second act once`() {
         var now = 0L
         val acted = mutableListOf<Long>()
+        val counted = mutableListOf<Long>()
         val filter = TapFilter { now }
 
         for (time in listOf(50L, 170, 900, 1_049, 1_050, 1_200)) {
             now = time
-            filter.tap { acted += time }
+            if (filter.tap { acted += time }) counted += time
         }
 
         assertEquals(listOf(50L, 1_050L), acted)
+        assertEquals(acted, counted)
     }
 
     @Test

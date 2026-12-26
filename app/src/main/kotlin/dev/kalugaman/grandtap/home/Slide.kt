@@ -50,7 +50,7 @@ class Slide {
         finger = way.takeIf { next != null }
     }
 
-    /** [turnedTo] is null after a weak swipe. */
+    /** [turnedTo] is null after a weak swipe, and after one that the phone has refused. */
     fun release(turnedTo: HomePage?) {
         this.turnedTo = turnedTo
         finger = null

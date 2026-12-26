@@ -105,7 +105,7 @@ private fun Modifier.turnable(
     config: LauncherConfig,
     page: HomePage,
     slide: Slide,
-    onPage: (HomePage) -> Unit,
+    onPage: (HomePage) -> Boolean,
 ): Modifier {
     if (config.sideScreens.isEmpty()) return this
     // At the edges the phone would take a swipe for "Back".
@@ -113,8 +113,8 @@ private fun Modifier.turnable(
         onPull = { way -> slide.pull(page, pulledBy(way)?.let { config.after(page, it) }, way) },
         onLift = { swiped ->
             val next = swiped?.let { config.after(page, it) }
-            next?.let(onPage)
-            slide.release(next)
+            val turned = next != null && onPage(next)
+            slide.release(next.takeIf { turned })
         },
     )
 }
@@ -124,7 +124,7 @@ private fun Modifier.turnable(
 private fun Modifier.pane(
     config: LauncherConfig,
     page: HomePage,
-    onPage: (HomePage) -> Unit,
+    onPage: (HomePage) -> Boolean,
 ): Modifier {
     val title = stringResource(page.title)
     val others =
@@ -153,6 +153,7 @@ class HomeActions(
     val onHoldClock: () -> Unit,
     val onSetUp: () -> Unit,
     val onMissedCall: () -> Unit,
-    val onPage: (HomePage) -> Unit,
+    /** Says whether the page has changed: a turn right after another one does not count. */
+    val onPage: (HomePage) -> Boolean,
     val onTile: (Int) -> Unit,
 )

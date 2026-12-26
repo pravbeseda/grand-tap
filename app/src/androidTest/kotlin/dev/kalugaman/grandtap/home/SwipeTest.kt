@@ -32,6 +32,7 @@ import dev.kalugaman.grandtap.ui.palette
 import dev.kalugaman.grandtap.ui.tile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,13 +48,14 @@ class SwipeTest {
 
     private val done = mutableListOf<Any>()
     private var page by mutableStateOf(HomePage.MAIN)
+    private var refusesTurns = false
     private var config by mutableStateOf(LauncherConfig(people("M"), people("L"), people("R"), setupDone = true))
 
     @Before
     fun show() {
         val images = TileImages(ApplicationProvider.getApplicationContext<Context>())
         val header = headerState(LocalDateTime.of(2026, 12, 23, 20, 58), Battery(80, false), Locale.US, is24Hour = true)
-        val actions = HomeActions({ done += "clock" }, { done += "hold" }, {}, { done += "missed" }, { page = it }) { done += it }
+        val actions = HomeActions({ done += "clock" }, { done += "hold" }, {}, { done += "missed" }, ::turnTo) { done += it }
         compose.setContent {
             val phone =
                 DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.Locales(LocaleList("en"))
@@ -218,6 +220,28 @@ class SwipeTest {
         assertEquals(start, left("R1"), 1f)
     }
 
+    /** The phone refuses a turn that follows another one too soon. The screen slides back, and Back does not wait for that. */
+    @Test
+    fun backDoesNotWaitForARefusedTurnToSlideBack() {
+        page = HomePage.RIGHT
+        val start = left("R1")
+        refusesTurns = true
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("R2").performTouchInput {
+            down(center)
+            glide(x = 64, y = 0, millis = 200)
+        }
+        compose.mainClock.advanceTimeBy(200)
+        lift()
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue("Still on its way", left("R1") > start + 1)
+
+        compose.runOnUiThread { page = HomePage.MAIN }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+
+        assertEquals(start, left("M1"), 1f)
+    }
+
     @Test
     fun theScreenStaysWhereThereIsNoneBesideIt() {
         config = config.copy(leftTiles = List(6) { Tile.Empty })
@@ -284,6 +308,11 @@ class SwipeTest {
         val right = pane("Right screen")
         assertNotEquals(main.id, right.id)
         assertEquals(emptyList<Any>(), right.config[SemanticsActions.CustomActions])
+    }
+
+    private fun turnTo(next: HomePage): Boolean {
+        if (!refusesTurns) page = next
+        return !refusesTurns
     }
 
     private fun people(prefix: String) = (1..6).map { Tile.Person("$prefix$it", "555 010$it") }
