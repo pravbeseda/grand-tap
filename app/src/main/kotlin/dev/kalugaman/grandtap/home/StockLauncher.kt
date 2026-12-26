@@ -51,8 +51,8 @@ class StockLauncher(
     }
 }
 
-/** An app that offers to be the home screen. */
-class HomeApp(
+/** An activity of another app that Android names when it is asked for one. */
+class Offer(
     val packageName: String,
     val activityName: String,
     val isSystem: Boolean,
@@ -60,5 +60,5 @@ class HomeApp(
 )
 
 /** Whoever helps will know the one that came with the phone. A negative priority marks the empty stopgap of Android. */
-fun List<HomeApp>.stockFirst(ownPackage: String): List<HomeApp> =
+fun List<Offer>.stockFirst(ownPackage: String): List<Offer> =
     filter { it.packageName != ownPackage && it.priority >= 0 }.sortedByDescending { it.isSystem }

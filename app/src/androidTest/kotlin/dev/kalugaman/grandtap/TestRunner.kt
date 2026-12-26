@@ -6,6 +6,7 @@ import androidx.test.runner.AndroidJUnitRunner
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.home.Flashlight
 import dev.kalugaman.grandtap.speech.EngineWatch
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class TestRunner : AndroidJUnitRunner() {
@@ -25,9 +26,17 @@ class TestApp : GrandTapApp() {
 
     /** Whether the light is on, or null when it cannot be switched. Not every emulator has one. */
     var light: Boolean? = false
+
+    /** The light answers once this is completed. */
+    var lightIsReady = CompletableDeferred(Unit)
+    var lightIsAsked = false
     override val flashlight: Flashlight by lazy {
         object : Flashlight(this) {
-            override suspend fun toggle() = light?.not().also { light = it }
+            override suspend fun toggle(): Boolean? {
+                lightIsAsked = true
+                lightIsReady.await()
+                return light?.not().also { light = it }
+            }
         }
     }
 

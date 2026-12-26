@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.ResolveInfo
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -25,7 +24,8 @@ class InstalledApps(
     suspend fun list(): List<Tile.App> =
         withContext(io) {
             val packages = context.packageManager
-            query(launcherIntent())
+            packages
+                .queryIntentActivities(launcherIntent(), 0)
                 .filter { it.activityInfo.packageName != context.packageName }
                 .map { Tile.App(it.loadLabel(packages).toString(), it.activityInfo.packageName, it.activityInfo.name) }
                 .sortedByLabel()
@@ -34,27 +34,22 @@ class InstalledApps(
     /** Null when the phone has no such app, or one without an icon. */
     suspend fun find(purpose: Purpose): Tile.App? =
         withContext(io) {
-            // The helper knows the apps that came with the phone.
-            val answers = answersTo(purpose).sortedByDescending { it.isSystem }.map { it.activityInfo }
-            answers.firstNotNullOfOrNull { answer ->
-                val icons = query(launcherIntent().setPackage(answer.packageName)).map { it.activityInfo }
-                // Some phones keep the calls and the contacts in one package, with an icon for each.
-                val icon =
-                    icons.find { icon -> answers.any { it.packageName == icon.packageName && it.name == icon.name } } ?: icons.firstOrNull()
-                icon?.let { Tile.App(context.getString(purpose.label), it.packageName, it.name) }
+            answersTo(purpose).iconAmong(query(launcherIntent()))?.let {
+                Tile.App(context.getString(purpose.label), it.packageName, it.activityName)
             }
         }
 
-    private fun answersTo(purpose: Purpose): List<ResolveInfo> =
+    /** Calls and messages only go to the app that the phone uses for them: many a messenger offers to send an SMS too. */
+    private fun answersTo(purpose: Purpose): List<Offer> =
         when (purpose) {
             Purpose.CALLS -> {
                 val chosen = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
-                query(Intent(Intent.ACTION_DIAL).setPackage(chosen))
+                chosen?.let { query(Intent(Intent.ACTION_DIAL).setPackage(it)) }.orEmpty()
             }
 
             Purpose.MESSAGES -> {
                 val chosen = Telephony.Sms.getDefaultSmsPackage(context)
-                query(Intent(Intent.ACTION_SENDTO, "smsto:".toUri()).setPackage(chosen))
+                chosen?.let { query(Intent(Intent.ACTION_SENDTO, "smsto:".toUri()).setPackage(it)) }.orEmpty()
             }
 
             Purpose.CAMERA -> {
@@ -63,7 +58,7 @@ class InstalledApps(
 
             // Android has no name for such an app, but the makers of phones use the same word in the names of their packages.
             Purpose.MAGNIFIER -> {
-                query(launcherIntent()).filter { "magnif" in it.activityInfo.packageName }
+                query(launcherIntent()).filter { "magnif" in it.packageName }
             }
 
             Purpose.GALLERY -> {
@@ -83,14 +78,15 @@ class InstalledApps(
     fun openStockLauncher(): Boolean {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         return query(home)
-            .map { HomeApp(it.activityInfo.packageName, it.activityInfo.name, it.isSystem, it.priority) }
             .stockFirst(context.packageName)
             .any { context.tryToStart(Intent(home).setClassName(it.packageName, it.activityName)) }
     }
 
-    private fun query(intent: Intent): List<ResolveInfo> = context.packageManager.queryIntentActivities(intent, 0)
-
-    private val ResolveInfo.isSystem get() = activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+    private fun query(intent: Intent): List<Offer> =
+        context.packageManager.queryIntentActivities(intent, 0).map { found ->
+            val isSystem = found.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            Offer(found.activityInfo.packageName, found.activityInfo.name, isSystem, found.priority)
+        }
 
     private fun launcherIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 }

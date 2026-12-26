@@ -17,6 +17,16 @@ enum class Purpose(
     GALLERY(R.string.gallery),
 }
 
+/**
+ * The icon that opens the app behind one of these answers. An app that came with the phone goes first, because the helper knows
+ * it. Some phones keep the calls and the contacts in one package, with an icon for each; then it is the icon that answers itself.
+ */
+fun List<Offer>.iconAmong(icons: List<Offer>): Offer? =
+    sortedByDescending { it.isSystem }.firstNotNullOfOrNull { answer ->
+        val own = icons.filter { it.packageName == answer.packageName }
+        own.find { icon -> any { it.packageName == icon.packageName && it.activityName == icon.activityName } } ?: own.firstOrNull()
+    }
+
 /** The tiles that a phone starts with, and those that the helper can go back to. */
 class DefaultLayout(
     private val text: (Int) -> String,

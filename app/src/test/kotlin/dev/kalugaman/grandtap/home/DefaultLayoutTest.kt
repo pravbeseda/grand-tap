@@ -56,6 +56,32 @@ class DefaultLayoutTest {
         assertEquals(used.copy(tiles = new.tiles, leftTiles = new.leftTiles, rightTiles = new.rightTiles), fill(used))
     }
 
+    @Test
+    fun `where one package holds the calls and the contacts, the icon of the calls is taken`() {
+        val icons = listOf(offer("com.example.phone", "Contacts"), offer("com.example.phone", "Calls"), offer("com.example.other", "Calls"))
+
+        assertEquals(icons[1], listOf(offer("com.example.phone", "Number"), offer("com.example.phone", "Calls")).iconAmong(icons))
+        assertEquals(icons[0], listOf(offer("com.example.phone", "Number")).iconAmong(icons))
+    }
+
+    @Test
+    fun `an app that came with the phone goes first, and one without an icon is passed over`() {
+        val hidden = offer("com.example.hidden", "Camera", isSystem = true)
+        val later = offer("com.example.later", "Camera")
+        val stock = offer("com.example.stock", "Camera", isSystem = true)
+
+        assertEquals(stock, listOf(later, hidden, stock).iconAmong(listOf(later, stock)))
+        assertEquals(later, listOf(later, hidden).iconAmong(listOf(later, stock)))
+        assertEquals(null, listOf(hidden).iconAmong(listOf(later, stock)))
+        assertEquals(null, emptyList<Offer>().iconAmong(listOf(later, stock)))
+    }
+
+    private fun offer(
+        packageName: String,
+        activityName: String,
+        isSystem: Boolean = false,
+    ) = Offer(packageName, activityName, isSystem, priority = 0)
+
     private fun fill(
         config: LauncherConfig,
         hasFlashlight: Boolean = true,

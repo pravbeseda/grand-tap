@@ -203,7 +203,10 @@ class HomeActivity : ComponentActivity() {
 
             is Tile.Flashlight -> {
                 lifecycleScope.launch {
-                    when (app.flashlight.toggle()) {
+                    val isOn = app.flashlight.toggle()
+                    // A camera can be slow to answer, and the user may have gone on to call by then.
+                    if (!isInFront || covers.current != null) return@launch
+                    when (isOn) {
                         true -> covers.tell(backHome(R.string.flashlight_on, pages))
                         false -> covers.tell(backHome(R.string.flashlight_off, pages))
                         null -> covers.show(Cover.Notice(getString(R.string.flashlight_fails)))

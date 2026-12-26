@@ -1,11 +1,14 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.ComponentName
+import android.provider.MediaStore
+import android.provider.Telephony
 import android.telecom.TelecomManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.TestApp
+import dev.kalugaman.grandtap.activities
 import dev.kalugaman.grandtap.config.ConfigStore
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.installedApps
@@ -40,15 +43,18 @@ class DefaultLayoutTest {
         assertEquals(Tile.Settings(app.getString(R.string.settings_tile)), config.rightTiles[5])
     }
 
+    /** The phone is asked by the shell, which sees every app. */
     @Test
-    fun theFirstTileOpensTheAppThatThePhoneCallsWith() {
+    fun callsMessagesAndPhotosOpenTheAppsThatThePhoneHasForThem() {
+        val icons = installedApps().map { it.packageName }.toSet()
         val dialer = app.getSystemService(TelecomManager::class.java).defaultDialerPackage
-        val hasIcon = installedApps().any { it.packageName == dialer }
+        val cameras = activities("-a ${MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA}").map { it.packageName }
 
-        val calls = onANewPhone { it.config.first() }.tiles[0] as? Tile.App
+        val tiles = onANewPhone { it.config.first() }.tiles.map { it as? Tile.App }
 
-        assertEquals(dialer.takeIf { hasIcon }, calls?.packageName)
-        assertEquals(app.getString(R.string.calls).takeIf { hasIcon }, calls?.label)
+        assertEquals(dialer.takeIf { it in icons }, tiles[0]?.packageName)
+        assertEquals(Telephony.Sms.getDefaultSmsPackage(app).takeIf { it in icons }, tiles[1]?.packageName)
+        assertEquals("Among $cameras", cameras.any { it in icons }, tiles[2]?.packageName in cameras)
     }
 
     private fun <T> onANewPhone(action: suspend (ConfigStore) -> T): T =

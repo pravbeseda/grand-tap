@@ -42,6 +42,9 @@ open class Flashlight(
             cameras.cameraIdList.firstOrNull { cameras.getCameraCharacteristics(it)[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true }
         } catch (ignored: CameraAccessException) {
             null
+        } catch (ignored: IllegalArgumentException) {
+            // The camera has gone since it was listed. A crash here would come back at every start of a new phone.
+            null
         }
 
     /** Asked anew every time, because the light can also be switched in the notification shade. */
@@ -74,6 +77,8 @@ open class Flashlight(
             cameras.setTorchMode(lamp, turnOn)
             true
         } catch (ignored: CameraAccessException) {
+            false
+        } catch (ignored: IllegalArgumentException) {
             false
         }
 }

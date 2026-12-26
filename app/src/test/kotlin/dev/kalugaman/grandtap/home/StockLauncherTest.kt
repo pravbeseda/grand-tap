@@ -125,10 +125,10 @@ class StockLauncherTest {
     fun `takes the home screen that came with the phone, then any other, and never itself or the stopgap of Android`() {
         val homes =
             listOf(
-                HomeApp("com.example.other", "Main", isSystem = false, priority = 0),
-                HomeApp("dev.kalugaman.grandtap", "Main", isSystem = false, priority = 0),
-                HomeApp("com.example.stopgap", "Main", isSystem = true, priority = -1000),
-                HomeApp("com.example.stock", "Main", isSystem = true, priority = 0),
+                Offer("com.example.other", "Main", isSystem = false, priority = 0),
+                Offer("dev.kalugaman.grandtap", "Main", isSystem = false, priority = 0),
+                Offer("com.example.stopgap", "Main", isSystem = true, priority = -1000),
+                Offer("com.example.stock", "Main", isSystem = true, priority = 0),
             )
 
         assertEquals(listOf("com.example.stock", "com.example.other"), homes.stockFirst("dev.kalugaman.grandtap").map { it.packageName })

@@ -50,7 +50,7 @@ Chosen as defaults, open to correction:
 ### First tiles
 
 - A phone on which nothing was ever changed gets its tiles before the home screen appears for the first time. From left to right, top to bottom: "Calls", "SMS", "Camera", "Flashlight", "Regular", "Apps". The left screen stays empty, and the right one has "Settings" at the bottom right.
-- "Calls" and "SMS" open the apps that the phone uses for them. For the camera and the gallery, an app that came with the phone goes before one that was installed later. The place of an app that the phone does not have stays empty.
+- "Calls" and "SMS" open the apps that the phone uses for them, and no other: many a messenger offers to send an SMS too. For the camera and the gallery, an app that came with the phone goes before one that was installed later. The place of an app that the phone does not have stays empty.
 - A phone without a light gets the magnifier instead of the flashlight, and without that the gallery. Android has no name for a magnifier, so it is known by the name of its package.
 - "Reset the tiles" in the settings brings all three screens back to this, after a question, because the people have to be chosen again. The theme and speech stay.
 

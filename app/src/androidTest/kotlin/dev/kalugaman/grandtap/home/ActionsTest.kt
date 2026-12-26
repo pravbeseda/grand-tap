@@ -36,6 +36,7 @@ import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
 import dev.kalugaman.grandtap.tapUntil
 import dev.kalugaman.grandtap.waitInRealTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -77,6 +78,8 @@ class ActionsTest {
     fun reset() {
         app.missedCall.value = null
         app.light = false
+        app.lightIsReady = CompletableDeferred(Unit)
+        app.lightIsAsked = false
         app.save(LauncherConfig())
     }
 
@@ -260,6 +263,24 @@ class ActionsTest {
             compose.tapUntil(hasText("Light")) { compose.isShown(hasContentDescription(text(R.string.flashlight_fails))) }
 
             speech.waitFor(text(R.string.flashlight_fails))
+        }
+    }
+
+    /** A camera can be slow to answer. Whoever has gone on to call by then would lose the call. */
+    @Test
+    fun aLateAnswerOfTheFlashlightLeavesTheCallAlone() {
+        app.light = null
+        app.lightIsReady = CompletableDeferred()
+        app.save(configured.withTile(2) { Tile.Flashlight("Light") })
+        onTheHomeScreen {
+            compose.tapUntil(hasText("Light")) { app.lightIsAsked }
+            compose.tapUntil(hasText("Anna")) { compose.isShown(calling) }
+
+            app.lightIsReady.complete(Unit)
+            Thread.sleep(500)
+            pass(4_100)
+
+            assertEquals(1, calls.placed.size)
         }
     }
 

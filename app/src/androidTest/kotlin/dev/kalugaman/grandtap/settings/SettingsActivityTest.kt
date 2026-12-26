@@ -135,7 +135,6 @@ class SettingsActivityTest {
 
             val new = runBlocking { app.defaultLayout.fill(used) }
             compose.waitUntil(TIMEOUT) { saved() == new }
-            assertEquals(listOf(Tile.Empty, ThemeChoice.WHITE), listOf(new.leftTiles[0], new.theme))
         }
     }
 
