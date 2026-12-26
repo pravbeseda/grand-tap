@@ -30,7 +30,9 @@ class ConfigStoreTest {
                     Tile.Empty,
                 ),
             leftTiles = List(6) { Tile.Person(label = "Left $it", phoneNumber = "555 011$it") },
-            rightTiles = List(6) { Tile.Person(label = "Right $it", phoneNumber = "555 012$it") },
+            rightTiles =
+                List(4) { Tile.Person(label = "Right $it", phoneNumber = "555 012$it") } +
+                    listOf(Tile.Flashlight(label = "Фонарик"), Tile.Settings(label = "Настройка")),
             theme = ThemeChoice.WHITE,
             speechEnabled = false,
             setupDone = true,
@@ -57,6 +59,28 @@ class ConfigStoreTest {
         afterRestart { store -> store.update { configured } }
 
         assertEquals(configured, afterRestart { it.config.first() })
+    }
+
+    @Test
+    fun `fills a new phone once, and also one whose file is damaged`() {
+        for (content in listOf(null, "not json")) {
+            file.delete()
+            content?.let(file::writeText)
+
+            val filled = afterRestart(::withAnna) { it.config.first() }
+
+            assertEquals("File: '$content'", withAnna(LauncherConfig()), filled)
+            assertEquals(filled, afterRestart({ error("Filled again") }) { it.config.first() })
+        }
+    }
+
+    @Test
+    fun `never fills a phone that was set up, even one without a tile`() {
+        for (saved in listOf(configured, LauncherConfig(setupDone = true), LauncherConfig(theme = ThemeChoice.WHITE))) {
+            afterRestart { store -> store.update { saved } }
+
+            assertEquals(saved, afterRestart(::withAnna) { it.config.first() })
+        }
     }
 
     @Test
@@ -111,13 +135,18 @@ class ConfigStoreTest {
     }
 
     /** Every call opens the file anew, as a fresh start of the app does. */
-    private fun <T> afterRestart(action: suspend (ConfigStore) -> T): T =
+    private fun <T> afterRestart(
+        fill: suspend (LauncherConfig) -> LauncherConfig = { it },
+        action: suspend (ConfigStore) -> T,
+    ): T =
         runBlocking {
             val job = Job()
             try {
-                action(ConfigStore(file, CoroutineScope(job)))
+                action(ConfigStore(file, CoroutineScope(job), fill))
             } finally {
                 job.cancelAndJoin()
             }
         }
+
+    private fun withAnna(config: LauncherConfig) = config.withTile(0) { Tile.Person("Anna", "555 0100") }
 }

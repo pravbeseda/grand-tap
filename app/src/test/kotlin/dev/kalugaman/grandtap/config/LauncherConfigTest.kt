@@ -21,6 +21,8 @@ class LauncherConfigTest {
         assertEquals(Tile.App("Music", "a.b", "a.b.C"), Tile.App("Radio", "a.b", "a.b.C").labelled("Music"))
         assertEquals(Tile.AllApps("Programs"), Tile.AllApps("Apps").labelled("Programs"))
         assertEquals(Tile.StockLauncher("For Boris"), Tile.StockLauncher("Regular phone").labelled("For Boris"))
+        assertEquals(Tile.Flashlight("Light"), Tile.Flashlight("Flashlight").labelled("Light"))
+        assertEquals(Tile.Settings("For Boris"), Tile.Settings("Settings").labelled("For Boris"))
         assertEquals(Tile.Empty, Tile.Empty.labelled("Anna"))
     }
 

@@ -63,6 +63,17 @@ fun TilePage(
                 supportingContent = { Text(stringResource(R.string.regular_phone_hint)) },
             ) { Text(stringResource(R.string.regular_phone)) }
         }
+        item {
+            val label = stringResource(R.string.flashlight)
+            ListItem(onClick = { onChange { Tile.Flashlight(label) } }) { Text(label) }
+        }
+        item {
+            val label = stringResource(R.string.settings_tile)
+            ListItem(
+                onClick = { onChange { Tile.Settings(label) } },
+                supportingContent = { Text(stringResource(R.string.settings_tile_hint)) },
+            ) { Text(stringResource(R.string.settings)) }
+        }
         if (tile != Tile.Empty) {
             item {
                 ListItem(onClick = { renaming = true }, supportingContent = { Text(tile.label) }) { Text(stringResource(R.string.label)) }

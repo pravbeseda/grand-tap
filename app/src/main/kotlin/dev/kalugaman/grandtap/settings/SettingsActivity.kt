@@ -35,7 +35,7 @@ import dev.kalugaman.grandtap.ui.tile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The helper's screens, behind the gate. */
+/** The helper's screens, behind the gate unless a tile of their own leads here. */
 class SettingsActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
 
@@ -59,7 +59,7 @@ class SettingsActivity : ComponentActivity() {
 
     @Composable
     private fun Pages(config: LauncherConfig) {
-        var page by rememberSaveable { mutableStateOf(Page.GATE) }
+        var page by rememberSaveable { mutableStateOf(if (intent.getBooleanExtra(NEEDS_CODE, true)) Page.GATE else Page.MENU) }
         var index by rememberSaveable { mutableIntStateOf(0) }
         BackHandler(enabled = page.back != null) { page.back?.let { page = it } }
         when (page) {
@@ -79,12 +79,12 @@ class SettingsActivity : ComponentActivity() {
                             index = it
                             page = Page.TILE
                         },
-                        onTheme = { theme -> app.settingsEditor.change { it.copy(theme = theme) } },
-                        onSpeech = { enabled -> app.settingsEditor.change { it.copy(speechEnabled = enabled) } },
+                        onChange = { change -> app.settingsEditor.change { change(it) } },
                         onFinishSetup = {
                             app.settingsEditor.change { it.copy(setupDone = true) }
                             page = Page.CHECKLIST
                         },
+                        onReset = { app.settingsEditor.change(app.defaultLayout::fill) },
                         onPage = { page = it },
                         onOpen = ::open,
                     ),
@@ -151,4 +151,8 @@ class SettingsActivity : ComponentActivity() {
     private fun say(
         @StringRes text: Int,
     ) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    companion object {
+        const val NEEDS_CODE = "needsCode"
+    }
 }

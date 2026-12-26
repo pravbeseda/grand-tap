@@ -60,14 +60,30 @@ fun TileView(
         }
 
         is Tile.AllApps -> {
-            LabelledTile(tile.label, onColor, shape) { Symbol(R.drawable.ic_apps, onColor, Modifier.padding(top = 8.dp)) }
+            SymbolTile(tile, R.drawable.ic_apps, onColor, shape)
         }
 
         is Tile.StockLauncher -> {
-            LabelledTile(tile.label, onColor, shape) { Symbol(R.drawable.ic_phone, onColor, Modifier.padding(top = 8.dp)) }
+            SymbolTile(tile, R.drawable.ic_phone, onColor, shape)
+        }
+
+        is Tile.Flashlight -> {
+            SymbolTile(tile, R.drawable.ic_flashlight, onColor, shape)
+        }
+
+        is Tile.Settings -> {
+            SymbolTile(tile, R.drawable.ic_settings, onColor, shape)
         }
     }
 }
+
+@Composable
+private fun SymbolTile(
+    tile: Tile,
+    @DrawableRes symbol: Int,
+    onColor: Color,
+    modifier: Modifier,
+) = LabelledTile(tile.label, onColor, modifier) { Symbol(symbol, onColor, Modifier.padding(top = 8.dp)) }
 
 /** Never the picture of the tile that was here before: a photo above the name of somebody else could lead to a wrong call. */
 @Composable

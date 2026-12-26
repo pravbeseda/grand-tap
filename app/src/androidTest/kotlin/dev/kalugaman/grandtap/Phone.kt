@@ -22,8 +22,10 @@ fun shell(command: String): String {
 }
 
 /** Everything the phone can open, whatever this app is allowed to see. */
-fun installedApps(): List<ComponentName> =
-    shell("cmd package query-activities --brief -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER}")
+fun installedApps(): List<ComponentName> = activities("-a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER}")
+
+fun activities(intent: String): List<ComponentName> =
+    shell("cmd package query-activities --brief $intent")
         .lines()
         .mapNotNull { ComponentName.unflattenFromString(it.trim()) }
 

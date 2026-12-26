@@ -31,7 +31,7 @@ class SettingsEditor(
     /** One event for every change that was not saved; the old settings are still there. */
     val failures: Flow<Unit> = failed
 
-    fun change(edit: (LauncherConfig) -> LauncherConfig) = enqueue { edit }
+    fun change(edit: suspend (LauncherConfig) -> LauncherConfig) = enqueue { edit }
 
     /** Puts what [read] finds on the tile; null means there was nothing usable. */
     fun fill(
@@ -39,7 +39,7 @@ class SettingsEditor(
         read: suspend () -> Tile?,
     ) = enqueue { read()?.let { tile -> { config -> config.withTile(index) { tile } } } }
 
-    private fun enqueue(prepare: suspend () -> ((LauncherConfig) -> LauncherConfig)?) {
+    private fun enqueue(prepare: suspend () -> (suspend (LauncherConfig) -> LauncherConfig)?) {
         // Undispatched, so that changes queue up in the order of the calls; then off the caller's thread, which draws the screen.
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             turn.withLock {

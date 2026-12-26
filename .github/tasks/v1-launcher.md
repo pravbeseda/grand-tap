@@ -18,13 +18,14 @@ Agreed with the owner:
 | 1 | Audience | Public and free, open repository. First tested on one real phone. No personal data in the repository |
 | 2 | Tap | One tap acts at once, with vibration and speech. Calls first show a full-screen "Cancel" for 3 seconds |
 | 3 | Speech | System `TextToSpeech`, offline, no AI. Can be turned off in settings; the cancel screen stays either way |
-| 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens), the list of all apps or the regular phone |
+| 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens), the list of all apps, the regular phone, the flashlight or the settings. A new phone starts with a layout of its own |
 | 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
-| 6 | Settings access | Hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
+| 6 | Settings access | A tile, at the bottom right of the right screen to start with, opens them at once. In reserve: hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
 | 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white |
 | 8 | Side screens | One left and one right of the main screen, opened by a swipe. A huge "Home" button takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
 | 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the screen goes off |
 | 10 | All apps | A tile opens a list of every app in large letters, scrolled by a finger. Eight rows on the screen to start with, to be tuned on the real phone |
+| 11 | First tiles | Calls and SMS, camera and flashlight, regular phone and all apps; the settings on the right screen. The helper can go back to them |
 
 Chosen as defaults, open to correction:
 
@@ -43,8 +44,21 @@ Chosen as defaults, open to correction:
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
 - A long press on a tile is a tap like any other, because slow fingers stay longer; it never edits the tile. On the main screen Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
-- An empty tile is blank and inert: tiles are filled only in the settings. While there is no tile at all, one huge "Set up" button stands in their place, because nobody would guess the hold on the clock. It leads to the digits, as the hold does.
+- An empty tile is blank and inert: tiles are filled only in the settings. While there is no tile at all, because the helper has cleared them, one huge "Set up" button stands in their place, because nobody would guess the hold on the clock. It leads to the digits, as the hold does.
 - A tile never shows the picture of the one that was in its place before, not even while its own is loading.
+
+### First tiles
+
+- A phone on which nothing was ever changed gets its tiles before the home screen appears for the first time. From left to right, top to bottom: "Calls", "SMS", "Camera", "Flashlight", "Regular", "Apps". The left screen stays empty, and the right one has "Settings" at the bottom right.
+- "Calls" and "SMS" open the apps that the phone uses for them, and no other: many a messenger offers to send an SMS too. For the camera and the gallery, an app that came with the phone goes before one that was installed later. The place of an app that the phone does not have stays empty.
+- A phone without a light gets the magnifier instead of the flashlight, and without that the gallery. Android has no name for a magnifier, so it is known by the name of its package.
+- "Reset the tiles" in the settings brings all three screens back to this, after a question, because the people have to be chosen again. The theme and speech stay.
+
+### Flashlight
+
+- The app switches the light itself: on most phones the flashlight is no app, only a button in the notification shade. That needs no permission.
+- A tap turns the light on or off, whoever turned it on, and the app says "Flashlight on" or "Flashlight off". When there is no light, or the camera is in use, "The flashlight does not work" is shown and spoken for 3 seconds.
+- The light stays on when the phone falls asleep: the user may need it for longer than the screen stays on.
 
 ### Side screens
 
@@ -110,8 +124,9 @@ Chosen as defaults, open to correction:
 
 ### Settings
 
-- Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
-- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, the choice of the default launcher, all apps, Android settings), a page per tile (person, app, all apps, regular phone, label, clear) and the list of apps.
+- The tile "Settings" opens the menu at once. The owner prefers the short way to the gate; a user who gets there by accident finds "Back" or wakes the phone up on the home screen.
+- Holding the clock works also without that tile. It opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because a finger that rests on the clock gets there by accident. The first wrong digit leads home.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, the choice of the default launcher, all apps, Android settings, the reset of the tiles), a page per tile (person, app, all apps, regular phone, flashlight, settings, label, clear) and the list of apps.
 - "Finish setup" leads to the checklist, because the setup is not finished while the phone still opens another home screen. Each point has a box that is ticked once the phone has it, and is looked at again whenever the helper comes back:
   1. The permissions. When the phone gets no answer or no longer asks, its page of the app opens with a hint.
   2. The SIM card for calls, only while Android would ask for one at every call: there are two or more, and none is chosen.
@@ -134,6 +149,8 @@ sealed interface Tile {
     data class App(val label: String, val packageName: String, val activityName: String) : Tile
     data class AllApps(val label: String) : Tile
     data class StockLauncher(val label: String) : Tile
+    data class Flashlight(val label: String) : Tile
+    data class Settings(val label: String) : Tile
 }
 
 data class LauncherConfig(
@@ -194,7 +211,9 @@ Each step is one pull request. They are sequential.
    - Verify: a trembling tap never turns the screen; every way back leads to the main screen; the settings of version 0.1.0 are kept.
 8. **Regular phone and all apps.** A tile for the home screen that came with the phone, and one for the list of every app.
    - Verify: Home, Back, a call, a sleep and a crash with Grand Tap as the default launcher, on Android 8 and 17, and with the launcher of the real phone.
-9. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
+9. **First tiles.** A layout for a new phone and the way back to it, the flashlight, the settings as a tile.
+   - Verify: a fresh install shows tiles that work; a phone that was set up keeps its own; the light on the real phone.
+10. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
 
 If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens and keeps an icon. The pictures are loaded again at every return to the home screen, so an app that was installed again gets its icon back.
@@ -223,7 +242,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | File | Purpose |
 |---|---|
 | `/settings.gradle.kts`, `/build.gradle.kts`, `/gradle/libs.versions.toml`, `/app/build.gradle.kts` | Build |
-| `/.github/workflows/ci.yml`, `/.github/workflows/release.yml` | Checks (step 1), release (step 9) |
+| `/.github/workflows/ci.yml`, `/.github/workflows/release.yml` | Checks (step 1), release (step 10) |
 | `/config/detekt/detekt.yml`, `/.editorconfig`, `/.gitleaks.toml`, `/renovate.json5`, `/.githooks/` | Quality control |
 | `/LICENSE`, `/AGENTS.md`, `/CLAUDE.md`, `/.gitignore` | Repository |
 | `/app/src/main/AndroidManifest.xml` | Home activity, settings activity, permissions, queries |
@@ -237,6 +256,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/QuestionScreen.kt` | The call countdown, the notices and the questions about a missed call and the regular phone: logic, screens |
 | `home/AllAppsScreen.kt`, `home/AppIcon.kt` | The list of all apps; the icon in a list |
+| `home/DefaultLayout.kt`, `home/Flashlight.kt` | The tiles of a new phone; the light |
 | `home/StockLauncher.kt` | Where the Home button leads while the regular phone is open, and when that ends |
 | `home/Buzz.kt` | Vibration |
 | `call/Caller.kt` | Length of the countdown, placing the call |
@@ -253,14 +273,14 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens and a corrupted one; which movement is a swipe and where it leads; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
-- **Compose UI:** six tiles render; double tap acts once; taps, slips and swipes at every speed; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only after the hold and the correct digits.
+- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
+- **Compose UI:** six tiles render; double tap acts once; taps, slips and swipes at every speed; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only by their tile, or after the hold and the correct digits; the tiles are reset only after the question.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and swipes by the user: 40 dp and a third of the width are guesses.
 
 ## Risks
 
-- **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 9. Source: https://developer.android.com/developer-verification
+- **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 10. Source: https://developer.android.com/developer-verification
 - **Call log access for APKs installed outside a store** works on an Android 17 emulator, with the APK opened from the Files app: the usual question appears. It also works on a Samsung phone with Android 17, installed over ADB. Another phone maker or installer may still refuse it. Without access the header simply shows no missed calls.
 - **Google Play** restricts call log access to default phone and assistant apps, so a Play version would have to drop missed calls or come after the dialler below.
 - **The notification shade** can still be pulled down. Blocking it needs kiosk mode, which was rejected as too hard to install.

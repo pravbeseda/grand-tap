@@ -8,7 +8,9 @@ import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.call.MissedCalls
 import dev.kalugaman.grandtap.call.isInPhoneCall
 import dev.kalugaman.grandtap.config.ConfigStore
+import dev.kalugaman.grandtap.home.DefaultLayout
 import dev.kalugaman.grandtap.home.DeviceStatus
+import dev.kalugaman.grandtap.home.Flashlight
 import dev.kalugaman.grandtap.home.HomeActivity
 import dev.kalugaman.grandtap.home.InstalledApps
 import dev.kalugaman.grandtap.home.StockLauncher
@@ -26,11 +28,13 @@ import java.io.File
 
 /** Open, so that a test can say who was missed instead of the call log of the phone, and how long a crashed engine rests. */
 open class GrandTapApp : Application() {
-    val configStore by lazy { ConfigStore(File(filesDir, "config.json")) }
+    val configStore by lazy { ConfigStore(File(filesDir, "config.json"), fill = defaultLayout::fill) }
     val deviceStatus by lazy { DeviceStatus(this) }
     val tileImages by lazy { TileImages(this) }
     val installedApps by lazy { InstalledApps(this) }
+    val defaultLayout by lazy { DefaultLayout(::getString, flashlight::isThere, installedApps::find) }
     val caller by lazy { Caller(this) }
+    open val flashlight by lazy { Flashlight(this) }
     open val stockLauncher by lazy { stockLauncher(installedApps::openStockLauncher) }
     open val missedCall: Flow<MissedCall?> by lazy {
         val installed = packageManager.getPackageInfo(packageName, 0).firstInstallTime
