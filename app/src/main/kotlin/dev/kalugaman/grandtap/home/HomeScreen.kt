@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.palette
 
 private const val HEADER_SHARE = 0.27f
@@ -38,9 +40,16 @@ fun HomeScreen(
     val palette = config.theme.palette
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
     val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val title = stringResource(page.title)
     // A screen reader says the title of a pane that is new.
     key(page) {
-        Column(Modifier.fillMaxSize().background(palette.background).turnable(config, page, actions.onPage)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(palette.background)
+                .semantics { paneTitle = title }
+                .turnable(config, page, actions.onPage),
+        ) {
             if (page == HomePage.MAIN) {
                 Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
             } else {
@@ -56,17 +65,19 @@ fun HomeScreen(
                             .padding(start = TileGap, top = TileGap, end = TileGap),
                 )
             }
-            TileGrid(
-                config = config,
-                page = page,
-                images = images,
-                onTile = actions.onTile,
-                modifier =
-                    Modifier
-                        .weight(1 - HEADER_SHARE)
-                        .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(TileGap),
-            )
+            Box(
+                Modifier
+                    .weight(1 - HEADER_SHARE)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(TileGap),
+            ) {
+                if (config.allTiles.all { it == Tile.Empty }) {
+                    // Nobody would guess the hold on the clock.
+                    BigButton(R.string.set_up, palette.tiles.first(), palette.onTile, actions.onSetUp, Modifier.fillMaxSize())
+                } else {
+                    TileGrid(config, page, images, showsEmpty = false, actions.onTile)
+                }
+            }
         }
     }
 }
@@ -79,7 +90,6 @@ private fun Modifier.turnable(
     onPage: (HomePage) -> Unit,
 ): Modifier {
     if (config.sideScreens.isEmpty()) return this
-    val title = stringResource(page.title)
     // For those who cannot swipe. The way back is a button.
     val others =
         config.sideScreens.filter { page == HomePage.MAIN }.map { side ->
@@ -88,10 +98,7 @@ private fun Modifier.turnable(
                 true
             }
         }
-    return semantics {
-        paneTitle = title
-        customActions = others
-    }
+    return semantics { customActions = others }
         // At the edges the phone would take a swipe for "Back".
         .systemGestureExclusion()
         .swipeable { swiped -> config.after(page, swiped)?.let(onPage) }
@@ -100,6 +107,7 @@ private fun Modifier.turnable(
 class HomeActions(
     val onTapClock: () -> Unit,
     val onHoldClock: () -> Unit,
+    val onSetUp: () -> Unit,
     val onMissedCall: () -> Unit,
     val onPage: (HomePage) -> Unit,
     val onTile: (Int) -> Unit,

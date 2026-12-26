@@ -30,10 +30,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.home.HOLD_MILLIS
 import dev.kalugaman.grandtap.home.HomeActivity
+import dev.kalugaman.grandtap.home.HomePage
 import dev.kalugaman.grandtap.installedApps
 import dev.kalugaman.grandtap.isShown
 import dev.kalugaman.grandtap.save
@@ -67,6 +69,7 @@ class SettingsActivityTest {
 
     @Test
     fun opensAfterHoldingTheClockAndTypingTheCode() {
+        app.save(LauncherConfig().withTile(0) { anna })
         ActivityScenario.launch(HomeActivity::class.java).use {
             waitFor(clock)
             compose.onNode(clock).performTouchInput {
@@ -74,8 +77,7 @@ class SettingsActivityTest {
                 advanceEventTime(HOLD_MILLIS + 100)
                 up()
             }
-            waitFor(showsTheCode)
-            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            typeTheCode()
             waitFor(hasText(text(R.string.all_apps)))
 
             compose.onNodeWithText(text(R.string.finish_setup)).performClick()
@@ -83,7 +85,6 @@ class SettingsActivityTest {
             compose.onNodeWithText(text(R.string.back_to_home)).performClick()
 
             waitFor(clock)
-            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(text(R.string.add_tile)).fetchSemanticsNodes().isEmpty() }
             assertEquals(true, saved().setupDone)
         }
     }
@@ -111,9 +112,8 @@ class SettingsActivityTest {
 
     @Test
     fun theMenuLeadsToTheChoiceOfTheDefaultLauncher() =
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
-            waitFor(showsTheCode)
-            compose.codeOnTheScreen().forEach(compose::typeDigit)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            typeTheCode()
             waitFor(hasText(text(R.string.speech)))
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.default_launcher)))
 
@@ -124,7 +124,7 @@ class SettingsActivityTest {
 
     @Test
     fun fallingAsleepReturnsToTheHomeScreen() {
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             waitFor(showsTheCode)
             sleepAndWakeUpAtHome(scenario)
         }
@@ -133,7 +133,7 @@ class SettingsActivityTest {
     @Test
     fun fallingAsleepOnAScreenAboveTheSettingsReturnsToTheHomeScreen() {
         val another = installedApps().first { it.packageName != app.packageName }
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             waitFor(showsTheCode)
             scenario.onActivity { it.startActivity(Intent().setComponent(another)) }
             compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.CREATED }
@@ -143,9 +143,8 @@ class SettingsActivityTest {
     }
 
     @Test
-    fun aTileOpenedFromTheHomeScreenLeadsOnToTheMenuAndThenHome() {
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use { scenario ->
-            waitFor(hasText(text(R.string.choose_app)))
+    fun backFromATileLeadsToTheMenuAndThenHome() {
+        onTheTile(0) { scenario ->
             compose.onNodeWithContentDescription(text(R.string.back)).performClick()
             waitFor(hasText(text(R.string.way_back)))
 
@@ -159,8 +158,7 @@ class SettingsActivityTest {
     @Test
     fun aTileOfASideScreenIsFilledAndLeadsBackToItsScreen() {
         val first = runBlocking { app.installedApps.list() }.first().label
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 16)).use {
-            waitFor(hasText(text(R.string.choose_app)))
+        onTheTile(16) {
             compose.onNodeWithText(text(R.string.choose_app)).performClick()
             waitFor(hasText(first))
             compose.onAllNodesWithText(first).onFirst().performClick()
@@ -178,10 +176,9 @@ class SettingsActivityTest {
     @Test
     fun theMenuComesBackWithTheScreenThatWasChosenThere() {
         val first = runBlocking { app.installedApps.list() }.first().label
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use {
+        ActivityScenario.launch(SettingsActivity::class.java).use {
             val rightScreen = hasText(text(R.string.right_screen).replace(' ', '\n'))
-            waitFor(hasText(text(R.string.choose_app)))
-            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+            typeTheCode()
             waitFor(rightScreen)
             compose.onNode(rightScreen).performClick()
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.all_apps)))
@@ -197,9 +194,8 @@ class SettingsActivityTest {
     @Test
     fun openingAnAppLeavesTheSettings() {
         val first = runBlocking { app.installedApps.list() }.first().label
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use { scenario ->
-            waitFor(hasText(text(R.string.choose_app)))
-            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            typeTheCode()
             waitFor(hasText(text(R.string.all_apps)))
             compose.onNodeWithText(text(R.string.all_apps)).performClick()
             waitFor(hasText(first))
@@ -213,8 +209,7 @@ class SettingsActivityTest {
     @Test
     fun putsAnAppOnTheTile() {
         val apps = runBlocking { app.installedApps.list() }
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 4)).use {
-            waitFor(hasText(text(R.string.choose_app)))
+        onTheTile(4) {
             compose.onNodeWithText(text(R.string.choose_app)).performClick()
             waitFor(hasText(apps.first().label))
             compose.onAllNodesWithText(apps.first().label).onFirst().performClick()
@@ -225,9 +220,18 @@ class SettingsActivityTest {
     }
 
     @Test
+    fun putsTheListOfAllAppsOnTheTile() {
+        onTheTile(4) {
+            compose.onNodeWithText(text(R.string.all_apps)).performClick()
+
+            waitFor(hasText(text(R.string.clear_tile)))
+            assertEquals(Tile.AllApps(text(R.string.apps)), saved().tiles[4])
+        }
+    }
+
+    @Test
     fun putsTheHomeScreenThatCameWithThePhoneOnTheTile() {
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 4)).use {
-            waitFor(hasText(text(R.string.regular_phone)))
+        onTheTile(4) {
             compose.onNodeWithText(text(R.string.regular_phone)).performClick()
 
             waitFor(hasText(text(R.string.clear_tile)))
@@ -237,9 +241,8 @@ class SettingsActivityTest {
 
     @Test
     fun turnsSpeechOff() {
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
-            waitFor(showsTheCode)
-            compose.codeOnTheScreen().forEach(compose::typeDigit)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            typeTheCode()
             waitFor(hasText(text(R.string.speech)))
 
             compose.onNodeWithText(text(R.string.speech)).performClick()
@@ -252,7 +255,10 @@ class SettingsActivityTest {
     fun keepsTheTileAndTheHalfTypedNameWhenThePhoneTurns() {
         // Digits, because the keyboard of Android 8 puts back a word that a test replaces behind its back.
         app.save(LauncherConfig().withTile(2) { anna.copy(label = "11") })
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 2)).use { scenario ->
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            typeTheCode()
+            waitFor(hasText("11"))
+            compose.onNodeWithText("11").performClick()
             waitFor(hasText(text(R.string.label)))
             compose.onNodeWithText(text(R.string.label)).performClick()
             compose.onNode(hasSetTextAction()).performTextReplacement("22")
@@ -269,9 +275,8 @@ class SettingsActivityTest {
     @Test
     fun keepsTheTileOpenedFromTheMenuWhenTheActivityIsLost() {
         app.save(LauncherConfig().withTile(2) { anna })
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
-            waitFor(showsTheCode)
-            compose.codeOnTheScreen().forEach(compose::typeDigit)
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            typeTheCode()
             waitFor(hasText(anna.label))
             compose.onNodeWithText(anna.label).performClick()
             waitFor(hasText(text(R.string.clear_tile)))
@@ -309,10 +314,28 @@ class SettingsActivityTest {
         return asked.map { it.action }
     }
 
+    private fun typeTheCode() {
+        waitFor(showsTheCode)
+        compose.codeOnTheScreen().forEach(compose::typeDigit)
+    }
+
+    /** On the page of a tile that is still empty, as all the others are. */
+    private fun onTheTile(
+        index: Int,
+        action: (ActivityScenario<SettingsActivity>) -> Unit,
+    ) = ActivityScenario.launch(SettingsActivity::class.java).use {
+        typeTheCode()
+        val screen = hasText(text(HomePage.of(index).title).replace(' ', '\n'))
+        waitFor(screen)
+        compose.onNode(screen).performClick()
+        compose.onAllNodesWithContentDescription(text(R.string.add_tile))[index % TILE_COUNT].performClick()
+        waitFor(hasText(text(R.string.choose_app)))
+        action(it)
+    }
+
     private fun onTheChecklist(action: () -> Unit) =
-        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
-            waitFor(showsTheCode)
-            compose.codeOnTheScreen().forEach(compose::typeDigit)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            typeTheCode()
             waitFor(hasText(text(R.string.finish_setup)))
             compose.onNodeWithText(text(R.string.finish_setup)).performClick()
             action()

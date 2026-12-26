@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,6 +58,7 @@ class HomeScreenTest {
     private val tapped = mutableListOf<Int>()
     private val opened = mutableListOf<HomePage>()
     private var missedTaps = 0
+    private var setUps = 0
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -204,21 +206,54 @@ class HomeScreenTest {
         level(15).assertIsDisplayed()
     }
 
+    /** Nothing else on the screen tells how to get to the settings. */
     @Test
-    fun offersToFillEmptyTilesOnlyUntilSetupIsDone() {
-        show(Shown(LauncherConfig(setupDone = false)))
-        compose.onAllNodesWithContentDescription("Add").assertCountEquals(6)
+    fun leadsToTheSettingsWhileThereIsNoTile() {
+        for (size in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
+            show(Shown(language = "ru", size = size))
 
-        show(Shown(LauncherConfig(setupDone = true)))
-        compose.onAllNodesWithContentDescription("Add").assertCountEquals(0)
+            assertEquals(
+                false,
+                compose
+                    .onNodeWithText("Настроить")
+                    .fetchSemanticsNode()
+                    .textLayout()
+                    .hasVisualOverflow,
+            )
+            compose.onNodeWithText("Настроить").performClick()
+        }
+
+        assertEquals(2, setUps)
+        assertEquals(emptyList<Int>(), tapped)
+    }
+
+    /** Also without side screens, because the list of all apps leads back here. */
+    @Test
+    fun aScreenReaderSaysTheNameOfTheScreen() {
+        show(Shown(filled, "ru"))
+
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Главный экран")).assertExists()
+    }
+
+    @Test
+    fun anEmptyTileIsBlankAndInert() {
+        for (tile in listOf(1, 13)) {
+            show(Shown(LauncherConfig().withTile(tile) { Tile.Person("Аня", "555 0100") }, "ru"))
+
+            compose.onNodeWithText("Настроить").assertDoesNotExist()
+            compose.onAllNodesWithContentDescription("Добавить").assertCountEquals(0)
+            compose.onRoot().performTouchInput { click(percentOffset(0.25f, 0.9f)) }
+        }
+
+        compose.waitForIdle()
+        assertEquals(emptyList<Int>(), tapped)
     }
 
     @Test
     fun tellsWhichTileWasTapped() {
-        show(Shown(LauncherConfig().withTile(1) { Tile.Person("Anna", "555 0100") }))
+        show(Shown(filled))
 
-        compose.onAllNodesWithContentDescription("Add")[2].performClick()
-        compose.onNodeWithText("Anna").performClick()
+        for (name in listOf("Врач", "Миша")) compose.onNodeWithText(name).performClick()
 
         assertEquals(listOf(3, 1), tapped)
     }
@@ -279,7 +314,7 @@ class HomeScreenTest {
                         page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { missedTaps++ }, { opened += it }) { tapped += it },
+                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { opened += it }) { tapped += it },
                     )
                 }
             }

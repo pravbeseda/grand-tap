@@ -31,11 +31,12 @@ fun BigText(
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.Center,
 ) {
+    val align = if (alignment == Alignment.CenterStart) TextAlign.Start else TextAlign.Center
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
         Box(modifier, contentAlignment = alignment) {
             BasicText(
                 text = text,
-                style = TextStyle(color = color, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 1.em),
+                style = TextStyle(color = color, fontWeight = FontWeight.Bold, textAlign = align, lineHeight = 1.em),
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(Smallest, Largest, Step),
             )

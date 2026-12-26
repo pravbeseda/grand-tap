@@ -14,22 +14,28 @@ import kotlin.math.abs
 /** How much of the width a finger has to cross. */
 private const val TURN_SHARE = 1f / 3
 
-/** The three screens as they lie next to each other, with the places of their tiles in [LauncherConfig.allTiles]. */
+/**
+ * The three screens as they lie next to each other, with the places of their tiles in [LauncherConfig.allTiles], and the list of
+ * all apps, which a tile opens.
+ */
 enum class HomePage(
     @param:StringRes val title: Int,
-    firstTile: Int,
+    val tiles: IntRange,
 ) {
-    LEFT(R.string.left_screen, TILE_COUNT),
-    MAIN(R.string.main_screen, 0),
-    RIGHT(R.string.right_screen, 2 * TILE_COUNT),
+    LEFT(R.string.left_screen, tilesFrom(TILE_COUNT)),
+    MAIN(R.string.main_screen, tilesFrom(0)),
+    RIGHT(R.string.right_screen, tilesFrom(2 * TILE_COUNT)),
+    ALL_APPS(R.string.all_apps, IntRange.EMPTY),
     ;
 
-    val tiles = firstTile until firstTile + TILE_COUNT
-
     companion object {
+        val withTiles = entries.filter { !it.tiles.isEmpty() }
+
         fun of(tile: Int) = entries.first { tile in it.tiles }
     }
 }
+
+private fun tilesFrom(first: Int) = first until first + TILE_COUNT
 
 /** Those that can be opened: a side screen without a tile would only be a place to get lost in. */
 val LauncherConfig.sideScreens: List<HomePage>

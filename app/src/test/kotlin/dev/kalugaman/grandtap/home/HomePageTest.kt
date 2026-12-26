@@ -35,6 +35,13 @@ class HomePageTest {
         }
     }
 
+    @Test
+    fun `the list of all apps has no tiles, and no swipe leads to it`() {
+        assertEquals(emptyList<Int>(), HomePage.ALL_APPS.tiles.toList())
+        assertEquals(listOf(HomePage.LEFT, HomePage.MAIN, HomePage.RIGHT), HomePage.withTiles)
+        assertEquals(false, HomePage.ALL_APPS in onlyRight.sideScreens)
+    }
+
     /** On a phone 360 wide, by the plan: a third of the width, and at least twice as far sideways as up or down. */
     @Test
     fun `only a long and flat movement is a swipe, and it pulls the next screen in from the other side`() {

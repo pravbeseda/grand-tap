@@ -36,6 +36,13 @@ sealed interface Tile {
         val activityName: String,
     ) : Tile
 
+    /** Opens a large list of every app. */
+    @Serializable
+    @SerialName("allApps")
+    data class AllApps(
+        override val label: String,
+    ) : Tile
+
     /** Opens the home screen that came with the phone. Which one that is, is looked up anew every time. */
     @Serializable
     @SerialName("stockLauncher")
@@ -80,6 +87,7 @@ fun Tile.labelled(label: String): Tile =
         label.isBlank() -> this
         this is Tile.Person -> copy(label = label.trim())
         this is Tile.App -> copy(label = label.trim())
+        this is Tile.AllApps -> copy(label = label.trim())
         this is Tile.StockLauncher -> copy(label = label.trim())
         else -> this
     }

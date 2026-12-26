@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -13,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
@@ -148,9 +150,14 @@ class HomeActivity : ComponentActivity() {
             }
         } else {
             // The helper may have cleared the last tile of the side screen.
-            val page = pages.current.takeIf { it in config.sideScreens } ?: HomePage.MAIN
+            val page = pages.current.takeIf { it == HomePage.ALL_APPS || it in config.sideScreens } ?: HomePage.MAIN
             // A finger may still be on its way to the name or the tile that was there before.
             LaunchedEffect(missed, page) { taps.restart() }
+            if (page == HomePage.ALL_APPS) {
+                val apps by produceState(emptyList<Tile.App>()) { value = app.installedApps.list() }
+                AllAppsScreen(config, apps, app.tileImages, { tap { pages.turnTo(HomePage.MAIN) } }) { tap { act(it) } }
+                return
+            }
             val header = headerState(now, battery, locale, DateFormat.is24HourFormat(this), missed?.person)
             HomeScreen(
                 config = config,
@@ -160,10 +167,11 @@ class HomeActivity : ComponentActivity() {
                 actions =
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
-                        onHoldClock = { startActivity(SettingsActivity.locked(this)) },
+                        onHoldClock = ::openSettings,
+                        onSetUp = { tap(::openSettings) },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         onPage = { next -> tap { pages.turnTo(next) } },
-                        onTile = { index -> tap { act(index, config.allTiles[index]) } },
+                        onTile = { index -> tap { act(config.allTiles[index]) } },
                     ),
             )
         }
@@ -179,17 +187,16 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun act(
-        index: Int,
-        tile: Tile,
-    ) {
+    private fun act(tile: Tile) {
         when (tile) {
-            Tile.Empty -> {
-                startActivity(SettingsActivity.forTile(this, index))
-            }
+            Tile.Empty -> {}
 
             is Tile.Person -> {
                 covers.show(countdown(tile, app.caller))
+            }
+
+            is Tile.AllApps -> {
+                pages.turnTo(HomePage.ALL_APPS)
             }
 
             is Tile.StockLauncher -> {
@@ -241,6 +248,8 @@ class HomeActivity : ComponentActivity() {
         }
     }
 }
+
+private fun Context.openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
 
 private fun Window.hideStatusBar() =
     WindowCompat.getInsetsController(this, decorView).run {

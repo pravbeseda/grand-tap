@@ -50,6 +50,13 @@ fun TilePage(
         }
         item { ListItem(onClick = onChooseApp) { Text(stringResource(R.string.choose_app)) } }
         item {
+            val label = stringResource(R.string.apps)
+            ListItem(
+                onClick = { onChange { Tile.AllApps(label) } },
+                supportingContent = { Text(stringResource(R.string.all_apps_hint)) },
+            ) { Text(stringResource(R.string.all_apps)) }
+        }
+        item {
             val label = stringResource(R.string.regular)
             ListItem(
                 onClick = { onChange { Tile.StockLauncher(label) } },

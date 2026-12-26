@@ -4,6 +4,8 @@
     <string name="battery_level">Заряд %1$d%%</string>
     <string name="charge_phone">Зарядите телефон</string>
     <string name="all_apps">Все приложения</string>
+    <string name="all_apps_hint">Открывает крупный список, из которого можно запустить любое приложение телефона.</string>
+    <string name="apps">Приложения</string>
     <string name="android_settings">Настройки Android</string>
     <string name="back">Назад</string>
     <string name="back_to_home">Домой</string>
@@ -16,6 +18,7 @@
     <string name="not_saved">Изменение не сохранено. Попробуйте ещё раз.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="save">Сохранить</string>
+    <string name="set_up">Настроить</string>
     <string name="settings">Настройки</string>
     <string name="left_screen">Левый экран</string>
     <string name="main_screen">Главный экран</string>
