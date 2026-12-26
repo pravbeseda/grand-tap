@@ -1,7 +1,8 @@
 package dev.kalugaman.grandtap.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,17 +17,23 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
@@ -93,7 +100,7 @@ private fun LazyItemScope.AppRow(
         Modifier
             .fillMaxWidth()
             .fillParentMaxHeight(1f / ROWS)
-            .clickable(role = Role.Button, onClick = onTap)
+            .tappable(onTap)
             .drawBehind { drawLine(palette.leave, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
             .padding(horizontal = TileGap),
         Arrangement.spacedBy(TileGap),
@@ -113,6 +120,29 @@ private fun LazyItemScope.AppRow(
 fun inTwoLines(name: String): String {
     val middle = name.indices.filter { name[it] == ' ' }.minByOrNull { maxOf(it, name.lastIndex - it) }
     return if (middle == null || name.length <= LETTERS_IN_ONE_LINE) name else name.replaceRange(middle, middle + 1, "\n")
+}
+
+/** A click would be lost when the finger slips off the row, before the list takes it for a scroll. */
+@Composable
+private fun Modifier.tappable(onTap: () -> Unit): Modifier {
+    val currentOnTap by rememberUpdatedState(onTap)
+    return semantics(mergeDescendants = true) {
+        role = Role.Button
+        onClick {
+            currentOnTap()
+            true
+        }
+    }.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown()
+            do {
+                // The last pass, because the list looks at the finger after the row does.
+                val changes = awaitPointerEvent(PointerEventPass.Final).changes
+                if (changes.any { it.isConsumed }) return@awaitEachGesture
+            } while (changes.any { it.pressed })
+            currentOnTap()
+        }
+    }
 }
 
 /** The usual threshold would take the tap of a trembling finger for the start of a scroll. */

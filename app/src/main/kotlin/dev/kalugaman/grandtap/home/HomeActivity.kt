@@ -168,6 +168,7 @@ class HomeActivity : ComponentActivity() {
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
                         onHoldClock = ::openSettings,
+                        onSetUp = { tap(::openSettings) },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         onPage = { next -> tap { pages.turnTo(next) } },
                         onTile = { index -> tap { act(config.allTiles[index]) } },
@@ -188,9 +189,7 @@ class HomeActivity : ComponentActivity() {
 
     private fun act(tile: Tile) {
         when (tile) {
-            Tile.Empty -> {
-                openSettings()
-            }
+            Tile.Empty -> {}
 
             is Tile.Person -> {
                 covers.show(countdown(tile, app.caller))

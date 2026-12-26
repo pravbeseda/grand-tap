@@ -89,14 +89,19 @@ class AllAppsScreenTest {
             repeat(4) { moveBy(Offset(0f, 5.dp.toPx())) }
             up()
         }
-        assertEquals(listOf("Камера"), opened)
+        compose.onNodeWithText("Камера").performTouchInput {
+            down(Offset(centerX, bottom - 5.dp.toPx()))
+            repeat(4) { moveBy(Offset(0f, 5.dp.toPx())) }
+            up()
+        }
+        assertEquals(listOf("Камера", "Камера"), opened)
 
         compose.onNodeWithText("Калькулятор").performTouchInput {
             down(center)
             repeat(20) { moveBy(Offset(0f, -10.dp.toPx())) }
             up()
         }
-        assertEquals(listOf("Камера"), opened)
+        assertEquals(listOf("Камера", "Камера"), opened)
         compose.onNodeWithText("Календарь").assertDoesNotExist()
     }
 

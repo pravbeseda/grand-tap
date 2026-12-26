@@ -60,7 +60,7 @@ Chosen as defaults, open to correction:
 
 ### All apps
 
-- The list is one more page of the home screen, in the colours of the theme: "Home" on top, in the colour that it has on the side screens, and eight rows with an icon and a name below. Fewer rows would not make long names larger, because those are as wide as the screen. A name of more than 12 letters is broken into two lines.
+- The list is one more page of the home screen, in the colours of the theme: "Home" on top, in the colour that it has on the side screens, and eight rows with an icon and a name below. Fewer rows would not make long names larger, because those are as wide as the screen. A name of more than 12 letters is broken into two lines at a space; a single long word stays whole.
 - A finger that slides up to 24 dp still taps; the usual 8 dp would take a trembling tap for the start of a scroll. The page does not turn by a swipe: a thumb that scrolls moves sideways too.
 - "Home", Back, the Home button and the phone falling asleep lead to the main screen, and so does an app that was opened from the list.
 

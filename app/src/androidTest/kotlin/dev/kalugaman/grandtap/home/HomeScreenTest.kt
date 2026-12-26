@@ -58,6 +58,7 @@ class HomeScreenTest {
     private val tapped = mutableListOf<Int>()
     private val opened = mutableListOf<HomePage>()
     private var missedTaps = 0
+    private var setUps = 0
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -222,7 +223,16 @@ class HomeScreenTest {
             compose.onNodeWithText("Настроить").performClick()
         }
 
-        assertEquals(listOf(0, 0), tapped)
+        assertEquals(2, setUps)
+        assertEquals(emptyList<Int>(), tapped)
+    }
+
+    /** Also without side screens, because the list of all apps leads back here. */
+    @Test
+    fun aScreenReaderSaysTheNameOfTheScreen() {
+        show(Shown(filled, "ru"))
+
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Главный экран")).assertExists()
     }
 
     @Test
@@ -304,7 +314,7 @@ class HomeScreenTest {
                         page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { missedTaps++ }, { opened += it }) { tapped += it },
+                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { opened += it }) { tapped += it },
                     )
                 }
             }
