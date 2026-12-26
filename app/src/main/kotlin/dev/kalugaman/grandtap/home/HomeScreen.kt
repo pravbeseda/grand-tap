@@ -67,7 +67,7 @@ private fun Page(
     val palette = config.theme.palette
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
     val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-    Column(Modifier.fillMaxSize().background(palette.background)) {
+    Column(Modifier.fillMaxSize()) {
         if (page == HomePage.MAIN) {
             Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
         } else {
@@ -112,8 +112,9 @@ private fun Modifier.turnable(
     return systemGestureExclusion().swipeable(
         onPull = { way -> slide.pull(page, pulledBy(way)?.let { config.after(page, it) }, way) },
         onLift = { swiped ->
-            swiped?.let { config.after(page, it) }?.let(onPage)
-            slide.release()
+            val next = swiped?.let { config.after(page, it) }
+            next?.let(onPage)
+            slide.release(next)
         },
     )
 }

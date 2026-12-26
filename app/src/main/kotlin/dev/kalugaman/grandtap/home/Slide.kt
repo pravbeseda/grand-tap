@@ -35,6 +35,7 @@ class Slide {
     var neighbours by mutableStateOf<Neighbours?>(null)
         private set
     private var finger by mutableStateOf<Float?>(null)
+    private var turnedTo: HomePage? = null
 
     /** [next] is null when there is no screen on that side: nothing may then look as if it would turn. */
     fun pull(
@@ -46,14 +47,20 @@ class Slide {
             val pulled = Neighbours(from, next, side = if (way < 0) 1 else -1)
             if (pulled != neighbours) neighbours = pulled
         }
-        finger = if (next == null) 0f else way
+        finger = way.takeIf { next != null }
     }
 
-    fun release() {
+    /** [turnedTo] is null after a weak swipe. */
+    fun release(turnedTo: HomePage?) {
+        this.turnedTo = turnedTo
         finger = null
     }
 
-    suspend fun move(page: HomePage) =
+    /** Starts anew with every [page]. */
+    suspend fun move(page: HomePage) {
+        // Back, "Home" or the sleep of the phone: only a turn by the finger is worth watching.
+        if (page != turnedTo) neighbours = null
+        turnedTo = null
         // Both, because a quick finger is gone again before anybody looks.
         snapshotFlow { finger to neighbours }.collectLatest { (way, moved) ->
             if (moved == null) return@collectLatest
@@ -65,6 +72,7 @@ class Slide {
                 neighbours = null
             }
         }
+    }
 }
 
 @Composable
