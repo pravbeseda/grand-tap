@@ -18,12 +18,13 @@ Agreed with the owner:
 | 1 | Audience | Public and free, open repository. First tested on one real phone. No personal data in the repository |
 | 2 | Tap | One tap acts at once, with vibration and speech. Calls first show a full-screen "Cancel" for 3 seconds |
 | 3 | Speech | System `TextToSpeech`, offline, no AI. Can be turned off in settings; the cancel screen stays either way |
-| 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens) or the regular phone |
+| 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens), the list of all apps or the regular phone |
 | 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
 | 6 | Settings access | Hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
 | 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white |
 | 8 | Side screens | One left and one right of the main screen, opened by a swipe. A huge "Home" button takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
 | 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the screen goes off |
+| 10 | All apps | A tile opens a list of every app in large letters, scrolled by a finger. Eight rows on the screen to start with, to be tuned on the real phone |
 
 Chosen as defaults, open to correction:
 
@@ -56,6 +57,12 @@ Chosen as defaults, open to correction:
 - On the screen of a missed call a swipe neither calls back nor closes, once there is a side screen: who has learned to swipe may try to get away with it.
 - A screen reader says the name of the screen, and offers the side screens as actions of the main one; two fingers swipe as well. Known limit: its focus may land on the tile in the old place instead of "Home".
 - A swipe may start at the very edge, where the phone would take it for Back. Android allows this over the whole height only to the default launcher; otherwise the edge is Back, which leads to the main screen too.
+
+### All apps
+
+- The list is one more page of the home screen, in the colours of the theme: "Home" on top, in the colour that it has on the side screens, and eight rows with an icon and a name below. Fewer rows would not make long names larger, because those are as wide as the screen. A name of more than 12 letters is broken into two lines.
+- A finger that slides up to 24 dp still taps; the usual 8 dp would take a trembling tap for the start of a scroll. The page does not turn by a swipe: a thumb that scrolls moves sideways too.
+- "Home", Back, the Home button and the phone falling asleep lead to the main screen, and so does an app that was opened from the list.
 
 ### Regular phone
 
@@ -104,12 +111,13 @@ Chosen as defaults, open to correction:
 ### Settings
 
 - Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
-- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, the choice of the default launcher, all apps, Android settings), a page per tile (person, app, regular phone, label, clear) and the list of apps.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, the choice of the default launcher, all apps, Android settings), a page per tile (person, app, all apps, regular phone, label, clear) and the list of apps.
 - "Finish setup" leads to the checklist, because the setup is not finished while the phone still opens another home screen. Each point has a box that is ticked once the phone has it, and is looked at again whenever the helper comes back:
   1. The permissions. When the phone gets no answer or no longer asks, its page of the app opens with a hint.
   2. The SIM card for calls, only while Android would ask for one at every call: there are two or more, and none is chosen.
   3. A voice, unless speech is off. It leads to the voices that the chosen speech engine offers. Without an engine that works and knows the language it says that one has to be installed, and leads to the choice of an engine. While a voice is missing, the page looks for it every 5 seconds, because it may be downloaded in the background.
   4. The default launcher, the last one, because newer versions of Android open the home screen as soon as it is chosen.
+- On Android 8 the choice of the default launcher opens the page "Default apps", where the list is one tap further.
 - The tab of a side screen says how the screen is opened. The names on the tabs stay whole with the largest system font.
 - Back from a tile leads to the menu. The menu always comes back with the tab that was open, or of the tile. Until setup is finished, the menu explains how to come back, and the checklist always does: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
@@ -124,6 +132,7 @@ sealed interface Tile {
     data object Empty : Tile
     data class Person(val label: String, val phoneNumber: String, val photoFile: String?) : Tile
     data class App(val label: String, val packageName: String, val activityName: String) : Tile
+    data class AllApps(val label: String) : Tile
     data class StockLauncher(val label: String) : Tile
 }
 
@@ -183,7 +192,7 @@ Each step is one pull request. They are sequential.
    - Verify: a fresh install on the real phone can be set up without a computer, then runs for a week without intervention.
 7. **Side screens.** Six more tiles on the left and on the right.
    - Verify: a trembling tap never turns the screen; every way back leads to the main screen; the settings of version 0.1.0 are kept.
-8. **Regular phone.** A tile for the home screen that came with the phone.
+8. **Regular phone and all apps.** A tile for the home screen that came with the phone, and one for the list of every app.
    - Verify: Home, Back, a call, a sleep and a crash with Grand Tap as the default launcher, on Android 8 and 17, and with the launcher of the real phone.
 9. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
@@ -227,6 +236,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `home/HomePage.kt`, `home/Swipe.kt` | The three screens, which one is open and which movement leads where; the finger |
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/QuestionScreen.kt` | The call countdown, the notices and the questions about a missed call and the regular phone: logic, screens |
+| `home/AllAppsScreen.kt`, `home/AppIcon.kt` | The list of all apps; the icon in a list |
 | `home/StockLauncher.kt` | Where the Home button leads while the regular phone is open, and when that ends |
 | `home/Buzz.kt` | Vibration |
 | `call/Caller.kt` | Length of the countdown, placing the call |
@@ -235,7 +245,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `settings/SettingsActivity.kt`, `settings/Page.kt`, `settings/SettingsPage.kt` | The settings activity, where Back leads, the common frame |
 | `settings/SettingsGate.kt`, `settings/GatePage.kt` | The digits: logic and page |
 | `settings/MenuPage.kt`, `settings/TilePage.kt`, `settings/LabelDialog.kt`, `settings/AppList.kt`, `settings/SetupChecklist.kt` | Helper's pages |
-| `settings/PhoneState.kt` | Permissions, SIM card and default launcher, and the pages of Android where the points of the checklist are settled |
+| `settings/PhoneState.kt` | Permissions, SIM card and default launcher, and the pages of Android to which the menu and the checklist lead |
 | `settings/SettingsEditor.kt`, `settings/PickedContacts.kt`, `settings/PhotoFiles.kt` | Saving changes in order; a contact as a tile; photo copies |
 | `ui/Palette.kt`, `ui/BigText.kt`, `ui/ReadOnReturn.kt` | Colours of both themes; text that fills its space; what may have changed while another screen was in front |
 
@@ -244,7 +254,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
 - **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens and a corrupted one; which movement is a swipe and where it leads; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
-- **Compose UI:** six tiles render; double tap acts once; taps, slips and swipes at every speed; every way back from a side screen and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only after the hold and the correct digits.
+- **Compose UI:** six tiles render; double tap acts once; taps, slips and swipes at every speed; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only after the hold and the correct digits.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and swipes by the user: 40 dp and a third of the width are guesses.
 

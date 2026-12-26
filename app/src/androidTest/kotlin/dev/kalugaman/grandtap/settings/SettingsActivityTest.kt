@@ -220,6 +220,16 @@ class SettingsActivityTest {
     }
 
     @Test
+    fun putsTheListOfAllAppsOnTheTile() {
+        onTheTile(4) {
+            compose.onNodeWithText(text(R.string.all_apps)).performClick()
+
+            waitFor(hasText(text(R.string.clear_tile)))
+            assertEquals(Tile.AllApps(text(R.string.apps)), saved().tiles[4])
+        }
+    }
+
+    @Test
     fun putsTheHomeScreenThatCameWithThePhoneOnTheTile() {
         onTheTile(4) {
             compose.onNodeWithText(text(R.string.regular_phone)).performClick()

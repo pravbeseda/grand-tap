@@ -5,6 +5,9 @@
     <string name="battery_level">Battery %1$d%%</string>
     <string name="charge_phone">Charge the phone</string>
     <string name="all_apps">All apps</string>
+    <string name="all_apps_hint">Opens a list in large letters, from which any app of the phone can be opened.</string>
+    <!-- On the tile, where one short word gets the largest letters. -->
+    <string name="apps">Apps</string>
     <string name="android_settings">Android settings</string>
     <string name="back">Back</string>
     <string name="back_to_home">Home</string>

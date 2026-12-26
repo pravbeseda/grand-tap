@@ -14,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
@@ -149,9 +150,14 @@ class HomeActivity : ComponentActivity() {
             }
         } else {
             // The helper may have cleared the last tile of the side screen.
-            val page = pages.current.takeIf { it in config.sideScreens } ?: HomePage.MAIN
+            val page = pages.current.takeIf { it == HomePage.ALL_APPS || it in config.sideScreens } ?: HomePage.MAIN
             // A finger may still be on its way to the name or the tile that was there before.
             LaunchedEffect(missed, page) { taps.restart() }
+            if (page == HomePage.ALL_APPS) {
+                val apps by produceState(emptyList<Tile.App>()) { value = app.installedApps.list() }
+                AllAppsScreen(config, apps, app.tileImages, { tap { pages.turnTo(HomePage.MAIN) } }) { tap { act(it) } }
+                return
+            }
             val header = headerState(now, battery, locale, DateFormat.is24HourFormat(this), missed?.person)
             HomeScreen(
                 config = config,
@@ -188,6 +194,10 @@ class HomeActivity : ComponentActivity() {
 
             is Tile.Person -> {
                 covers.show(countdown(tile, app.caller))
+            }
+
+            is Tile.AllApps -> {
+                pages.turnTo(HomePage.ALL_APPS)
             }
 
             is Tile.StockLauncher -> {

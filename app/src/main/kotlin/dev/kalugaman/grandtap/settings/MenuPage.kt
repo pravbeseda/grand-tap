@@ -95,7 +95,7 @@ private fun ScreenTabs(
 ) {
     val colors = MaterialTheme.colorScheme
     SecondaryTabRow(shown.ordinal) {
-        HomePage.entries.forEach { page ->
+        HomePage.withTiles.forEach { page ->
             Tab(page == shown, { onShow(page) }, selectedContentColor = colors.primary, unselectedContentColor = colors.onSurfaceVariant) {
                 // The largest system font would break the words.
                 BigText(
