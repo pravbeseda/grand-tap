@@ -10,6 +10,7 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 import kotlin.math.abs
+import kotlin.math.sign
 
 /** How much of the width a finger has to cross. */
 private const val TURN_SHARE = 1f / 6
@@ -60,6 +61,15 @@ fun swipedTo(
     way: Offset,
     width: Int,
 ): HomePage? = if (abs(way.x) < width * TURN_SHARE || abs(way.x) <= abs(way.y)) null else pulledBy(way.x)
+
+/**
+ * How far the screen goes with a finger that has moved by [x]: not at all as far as a tap may slide, and then twice as fast as the
+ * finger until it has caught up.
+ */
+fun shiftFor(
+    x: Float,
+    tapSlide: Float,
+): Float = sign(x) * (2 * (abs(x) - tapSlide)).coerceIn(0f, abs(x))
 
 /** The screen that the user has turned to. Kept only here: an activity that is created anew starts on the main one. */
 class Pages(

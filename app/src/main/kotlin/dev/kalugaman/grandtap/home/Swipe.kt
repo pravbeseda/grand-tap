@@ -18,7 +18,7 @@ import kotlin.math.abs
 private val TapSlide = 40.dp
 
 /**
- * Tells how far a single finger has slid to the side, as a share of the width, and once it lifts, which screen it has pulled in.
+ * Tells how far a single finger takes the screen along, as a share of the width, and once it lifts, which screen it has pulled in.
  * It sees every finger before the tiles do, and takes it away from them when one has slid too far for a tap. The stock pager is
  * not used, because it turns at a short, quick slip and loses a tap that slides a little.
  */
@@ -45,7 +45,7 @@ fun Modifier.swipeable(
                 event.changes.filter { it.id in slid }.forEach { it.consume() }
                 if (slid.isNotEmpty()) {
                     val way = if (starts.size == 1) ways.single() else Offset.Zero
-                    currentOnPull(way.x / size.width)
+                    currentOnPull(shiftFor(way.x, TapSlide.toPx()) / size.width)
                     if (lifted) swiped = swipedTo(way, size.width)
                 }
             } while (event.changes.any { it.pressed })

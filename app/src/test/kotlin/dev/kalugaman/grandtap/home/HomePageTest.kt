@@ -54,6 +54,17 @@ class HomePageTest {
         assertEquals(mapOf(HomePage.LEFT to left, HomePage.RIGHT to right, null to none), swiped)
     }
 
+    /** By the plan: it stays while the finger may still tap, up to 40, and has caught up with it at 80. */
+    @Test
+    fun `the screen stays for a tap, and then catches up with the finger`() {
+        val shifts = mapOf(0f to 0f, 38f to 0f, 40f to 0f, 50f to 20f, 60f to 40f, 80f to 80f, 150f to 150f)
+
+        for ((finger, screen) in shifts) {
+            assertEquals(screen, shiftFor(finger, tapSlide = 40f), 0f)
+            assertEquals(-screen, shiftFor(-finger, tapSlide = 40f), 0f)
+        }
+    }
+
     @Test
     fun `says a screen only when it is another one`() {
         val said = mutableListOf<HomePage>()

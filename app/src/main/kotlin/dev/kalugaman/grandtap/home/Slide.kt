@@ -1,12 +1,11 @@
 package dev.kalugaman.grandtap.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,11 +21,11 @@ data class Neighbours(
     val side: Int,
 ) {
     /** All movements are shares of the width. */
-    val shift = Animatable(0f)
+    var shift by mutableFloatStateOf(0f)
 
     operator fun contains(page: HomePage) = page == from || page == next
 
-    fun placeOf(page: HomePage): Float = if (page == next) shift.value + side else shift.value
+    fun placeOf(page: HomePage): Float = if (page == next) shift + side else shift
 }
 
 /** Moves the screens with the finger, so that a turn is seen before it happens, and to their places once it has lifted. */
@@ -34,26 +33,30 @@ class Slide {
     /** Null while nothing moves. */
     var neighbours by mutableStateOf<Neighbours?>(null)
         private set
-    private var finger by mutableStateOf<Float?>(null)
+    private var isHeld by mutableStateOf(false)
     private var turnedTo: HomePage? = null
 
-    /** [next] is null when there is no screen on that side: nothing may then look as if it would turn. */
+    /**
+     * Puts the screens where the finger is. Never an animation: the next movement of the finger would end it before its first step.
+     * [next] is null when there is no screen on that side: nothing may then look as if it would turn.
+     */
     fun pull(
         from: HomePage,
         next: HomePage?,
-        way: Float,
+        shift: Float,
     ) {
-        if (next != null) {
-            val pulled = Neighbours(from, next, side = if (way < 0) 1 else -1)
-            if (pulled != neighbours) neighbours = pulled
-        }
-        finger = way.takeIf { next != null }
+        isHeld = next != null
+        if (next == null) return
+        val pulled = Neighbours(from, next, side = if (shift < 0) 1 else -1)
+        val moved = neighbours?.takeIf { it == pulled } ?: pulled
+        moved.shift = shift
+        neighbours = moved
     }
 
     /** [turnedTo] is null after a weak swipe, and after one that the phone has refused. */
     fun release(turnedTo: HomePage?) {
         this.turnedTo = turnedTo
-        finger = null
+        isHeld = false
     }
 
     /** Starts anew with every [page]. */
@@ -61,16 +64,11 @@ class Slide {
         // Back, "Home" or the sleep of the phone: only a turn by the finger is worth watching.
         if (page != turnedTo) neighbours = null
         turnedTo = null
-        // Both, because a quick finger is gone again before anybody looks.
-        snapshotFlow { finger to neighbours }.collectLatest { (way, moved) ->
-            if (moved == null) return@collectLatest
-            if (way != null) {
-                // The screen starts late, when a tap is out of the question, and then has to catch up with the finger.
-                moved.shift.animateTo(way, spring(stiffness = Spring.StiffnessHigh))
-            } else {
-                moved.shift.animateTo(if (page == moved.next) -moved.side.toFloat() else 0f, tween(SETTLE_MILLIS))
-                neighbours = null
-            }
+        snapshotFlow { neighbours.takeUnless { isHeld } }.collectLatest { left ->
+            if (left == null) return@collectLatest
+            val rest = if (page == left.next) -left.side.toFloat() else 0f
+            animate(left.shift, rest, animationSpec = tween(SETTLE_MILLIS)) { shift, _ -> left.shift = shift }
+            neighbours = null
         }
     }
 }

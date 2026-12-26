@@ -182,6 +182,20 @@ class SwipeTest {
         assertEnd(HomePage.RIGHT)
     }
 
+    /** A real finger is somewhere else in every frame. */
+    @Test
+    fun theScreenKeepsUpWithAFingerThatNeverRests() {
+        val start = left("M1")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("M2").performTouchInput { down(center) }
+
+        for (way in 10..200 step 10) {
+            compose.onNodeWithText("M2").performTouchInput { moveBy(Offset(-10.dp.toPx(), 0f)) }
+            compose.mainClock.advanceTimeByFrame()
+            if (way >= 100) assertEquals(start - way, left("M1"), 11f)
+        }
+    }
+
     /** It moves only once a tap is out of the question, so whoever sees it move knows that nobody will be called. */
     @Test
     fun theScreenStaysWhileTheFingerMayStillTap() {

@@ -20,13 +20,24 @@ class SlideTest {
     @Test
     fun `both screens go with the finger, and the next one comes from the other side`() =
         onPhone {
-            slide.pull(HomePage.MAIN, HomePage.RIGHT, way = -0.3f)
+            slide.pull(HomePage.MAIN, HomePage.RIGHT, shift = -0.3f)
             frames(30)
             assertEquals(listOf(-0.3f, 0.7f), places(HomePage.MAIN, HomePage.RIGHT))
 
-            slide.pull(HomePage.MAIN, HomePage.LEFT, way = 0.2f)
+            slide.pull(HomePage.MAIN, HomePage.LEFT, shift = 0.2f)
             frames(30)
             assertEquals(listOf(0.2f, -0.8f), places(HomePage.MAIN, HomePage.LEFT))
+        }
+
+    /** A real finger never rests: it is somewhere else in every frame. */
+    @Test
+    fun `the screens go with a finger that keeps moving`() =
+        onPhone {
+            for (step in 1..20) {
+                slide.pull(HomePage.MAIN, HomePage.RIGHT, shift = -0.02f * step)
+                frames(1)
+                assertEquals(-0.02f * step, place(HomePage.MAIN))
+            }
         }
 
     @Test
@@ -43,7 +54,7 @@ class SlideTest {
     @Test
     fun `after a weak swipe the screen slides back`() =
         onPhone {
-            slide.pull(HomePage.MAIN, HomePage.RIGHT, way = -0.15f)
+            slide.pull(HomePage.MAIN, HomePage.RIGHT, shift = -0.15f)
             frames(30)
             slide.release(turnedTo = null)
             frames(5)
@@ -56,7 +67,7 @@ class SlideTest {
     @Test
     fun `nothing moves where there is no screen`() =
         onPhone {
-            slide.pull(HomePage.MAIN, next = null, way = 0.5f)
+            slide.pull(HomePage.MAIN, next = null, shift = 0.5f)
             frames(5)
 
             assertNull(slide.neighbours)
@@ -70,7 +81,7 @@ class SlideTest {
             frames(5)
             val before = place(HomePage.RIGHT)
 
-            slide.pull(HomePage.RIGHT, next = null, way = -0.2f)
+            slide.pull(HomePage.RIGHT, next = null, shift = -0.2f)
             frames(5)
             assertTrue("On to its place", place(HomePage.RIGHT) < before)
 
@@ -93,7 +104,7 @@ class SlideTest {
     @Test
     fun `Back does not wait for a weak swipe to slide back`() =
         onPhone(HomePage.RIGHT) {
-            slide.pull(HomePage.RIGHT, HomePage.MAIN, way = 0.15f)
+            slide.pull(HomePage.RIGHT, HomePage.MAIN, shift = 0.15f)
             frames(30)
             slide.release(turnedTo = null)
             frames(5)
@@ -105,7 +116,7 @@ class SlideTest {
         }
 
     private suspend fun Phone.turnFromMainToRight() {
-        slide.pull(HomePage.MAIN, HomePage.RIGHT, way = -0.3f)
+        slide.pull(HomePage.MAIN, HomePage.RIGHT, shift = -0.3f)
         frames(30)
         slide.release(turnedTo = HomePage.RIGHT)
         open(HomePage.RIGHT)

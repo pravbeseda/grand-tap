@@ -110,7 +110,7 @@ private fun Modifier.turnable(
     if (config.sideScreens.isEmpty()) return this
     // At the edges the phone would take a swipe for "Back".
     return systemGestureExclusion().swipeable(
-        onPull = { way -> slide.pull(page, pulledBy(way)?.let { config.after(page, it) }, way) },
+        onPull = { shift -> slide.pull(page, pulledBy(shift)?.let { config.after(page, it) }, shift) },
         onLift = { swiped ->
             val next = swiped?.let { config.after(page, it) }
             val turned = next != null && onPage(next)
