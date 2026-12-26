@@ -228,6 +228,17 @@ class SettingsActivityTest {
     }
 
     @Test
+    fun putsTheHomeScreenThatCameWithThePhoneOnTheTile() {
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 4)).use {
+            waitFor(hasText(text(R.string.regular_phone)))
+            compose.onNodeWithText(text(R.string.regular_phone)).performClick()
+
+            waitFor(hasText(text(R.string.clear_tile)))
+            assertEquals(Tile.StockLauncher(text(R.string.regular)), saved().tiles[4])
+        }
+    }
+
+    @Test
     fun turnsSpeechOff() {
         ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
             waitFor(showsTheCode)

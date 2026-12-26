@@ -49,6 +49,13 @@ fun TilePage(
             ) { Text(stringResource(R.string.choose_person)) }
         }
         item { ListItem(onClick = onChooseApp) { Text(stringResource(R.string.choose_app)) } }
+        item {
+            val label = stringResource(R.string.regular)
+            ListItem(
+                onClick = { onChange { Tile.StockLauncher(label) } },
+                supportingContent = { Text(stringResource(R.string.regular_phone_hint)) },
+            ) { Text(stringResource(R.string.regular_phone)) }
+        }
         if (tile != Tile.Empty) {
             item {
                 ListItem(onClick = { renaming = true }, supportingContent = { Text(tile.label) }) { Text(stringResource(R.string.label)) }

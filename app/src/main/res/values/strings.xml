@@ -39,6 +39,14 @@
     <string name="closed">Closed</string>
     <string name="missed_call">Missed call: %1$s</string>
     <string name="opening">Opening: %1$s</string>
+    <string name="open">Open</string>
+    <!-- One word or two on a line, for the largest letters. -->
+    <string name="open_regular_phone">Open the\nregular\nphone?</string>
+    <string name="how_to_come_back">To come back, turn the screen off.</string>
+    <!-- On the tile, where one short word gets the largest letters. -->
+    <string name="regular">Regular</string>
+    <string name="regular_phone">Regular phone</string>
+    <string name="regular_phone_hint">Opens the home screen that came with the phone, for somebody who helps. Grand Tap comes back when the screen goes off.</string>
     <string name="phone_busy">The phone is busy</string>
     <string name="press_green_button">Press the green button</string>
     <string name="today">Today</string>

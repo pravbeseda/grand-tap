@@ -25,7 +25,7 @@ class ConfigStoreTest {
                     Tile.Person(label = "Анна", phoneNumber = "+1 555 0100", photoFile = "tile-0.jpg"),
                     Tile.Person(label = "Doctor", phoneNumber = "555 0101"),
                     Tile.App(label = "Radio", packageName = "com.example.radio", activityName = "com.example.radio.Main"),
-                    Tile.Empty,
+                    Tile.StockLauncher(label = "Обычный телефон"),
                     Tile.Empty,
                     Tile.Empty,
                 ),

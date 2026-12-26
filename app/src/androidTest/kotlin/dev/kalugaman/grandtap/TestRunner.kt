@@ -19,6 +19,9 @@ class TestRunner : AndroidJUnitRunner() {
 class TestApp : GrandTapApp() {
     override val missedCall = MutableStateFlow<MissedCall?>(null)
 
+    var hasStockLauncher = true
+    override val stockLauncher by lazy { stockLauncher { hasStockLauncher && installedApps.openStockLauncher() } }
+
     /** Long enough for the next call of a test, and short enough to wait for at its end. */
     override val engineWatch by lazy { EngineWatch(this, restMillis = 20_000) }
 }

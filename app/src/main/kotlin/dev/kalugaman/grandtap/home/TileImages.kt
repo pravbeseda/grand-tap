@@ -33,7 +33,7 @@ class TileImages(
             when (tile) {
                 is Tile.Person -> tile.photoFile?.let { photo(it) }
                 is Tile.App -> icon(tile, ICON_PIXELS)
-                Tile.Empty -> null
+                is Tile.StockLauncher, Tile.Empty -> null
             }
         if (picture == null) recent.remove(tile) else recent.put(tile, picture)
         return picture

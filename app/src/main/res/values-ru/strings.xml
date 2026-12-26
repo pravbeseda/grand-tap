@@ -38,6 +38,12 @@
     <string name="closed">Закрыто</string>
     <string name="missed_call">Пропущенный звонок: %1$s</string>
     <string name="opening">Открываю: %1$s</string>
+    <string name="open">Открыть</string>
+    <string name="open_regular_phone">Открыть\nобычный\nтелефон?</string>
+    <string name="how_to_come_back">Чтобы вернуться, погасите экран.</string>
+    <string name="regular">Обычный</string>
+    <string name="regular_phone">Обычный телефон</string>
+    <string name="regular_phone_hint">Открывает главный экран, который был на телефоне с самого начала, для того, кто помогает. Когда экран погаснет, вернётся Grand Tap.</string>
     <string name="phone_busy">Телефон занят</string>
     <string name="press_green_button">Нажмите зелёную кнопку</string>
     <string name="today">Сегодня</string>

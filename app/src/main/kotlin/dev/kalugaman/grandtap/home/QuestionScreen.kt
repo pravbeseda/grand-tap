@@ -23,18 +23,18 @@ import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.ui.BigText
 import dev.kalugaman.grandtap.ui.palette
 
-/** Who was missed and when. The way out is where the countdown has its "Cancel". */
+/** The way out is where the countdown has its "Cancel". */
 @Composable
-fun MissedCallScreen(
-    cover: Cover.Missed,
+fun QuestionScreen(
+    question: Cover.Question,
     config: LauncherConfig,
-    onCallBack: () -> Unit,
+    onGoOn: () -> Unit,
     onClose: () -> Unit,
     onTimeUp: (Cover) -> Unit,
 ) {
-    EndInTime(cover, onTimeUp)
+    EndInTime(question, onTimeUp)
     val palette = config.theme.palette
-    // Who has learned to swipe may try to get away with it, which must neither call nor close.
+    // Who has learned to swipe may try to get away with it, which must neither go on nor close.
     val noSwipes = if (config.sideScreens.isEmpty()) Modifier else Modifier.swipeable {}
     Column(
         Modifier
@@ -51,13 +51,13 @@ fun MissedCallScreen(
                 .weight(1 - 2 * BOTTOM_SHARE)
                 .fillMaxWidth()
                 .readAtOnce()
-                .clearAndSetSemantics { contentDescription = cover.phrase },
+                .clearAndSetSemantics { contentDescription = question.phrase },
         ) {
-            for (text in listOf(shortName(cover.call.person.label), cover.day, cover.time)) {
+            for (text in question.lines) {
                 BigText(text, palette.foreground, Modifier.weight(1f).fillMaxWidth())
             }
         }
-        BigButton(R.string.call_back, palette.go, palette.onTile, onCallBack, Modifier.weight(BOTTOM_SHARE))
+        BigButton(question.goOn, palette.go, palette.onTile, onGoOn, Modifier.weight(BOTTOM_SHARE))
         BigButton(R.string.close, palette.leave, palette.onTile, onClose, Modifier.weight(BOTTOM_SHARE))
     }
 }

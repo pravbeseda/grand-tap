@@ -12,6 +12,12 @@ class CoversTest {
 
     private val missed = Cover.Missed(MissedCall(anna, 0), "Missed call: Anna", "Today", "14:35")
 
+    private val leaving =
+        Cover.Leaving(
+            "Open the regular phone? To come back, turn the screen off.",
+            listOf("Open the", "regular", "phone?"),
+        )
+
     private var now = 0L
     private val taps = TapFilter { now }
     private val log = mutableListOf<String>()
@@ -117,6 +123,27 @@ class CoversTest {
 
         assertNull(covers.current)
         assertEquals(listOf("say 'Missed call: Anna'", "say ''"), log)
+    }
+
+    @Test
+    fun `leaving the question about the stock launcher stops the voice too`() {
+        covers.show(leaving)
+
+        covers.cancel()
+
+        assertNull(covers.current)
+        assertEquals(listOf("say 'Open the regular phone? To come back, turn the screen off.'", "say ''"), log)
+    }
+
+    @Test
+    fun `nothing is opened when nobody answers for a minute`() {
+        covers.show(leaving)
+
+        covers.onTimeUp(leaving)
+
+        assertNull(covers.current)
+        assertEquals(60_000L, leaving.millis)
+        assertEquals(1, log.size)
     }
 
     @Test

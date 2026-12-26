@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.provider.Settings
 import dev.kalugaman.grandtap.config.Tile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,6 +35,18 @@ class InstalledApps(
                 .setComponent(ComponentName(app.packageName, app.activityName))
                 .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
         ) || context.packageManager.getLaunchIntentForPackage(app.packageName)?.let(context::tryToStart) == true
+
+    /** The next one gets a try when the phone does not let others open the first. */
+    fun openStockLauncher(): Boolean {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return context.packageManager
+            .queryIntentActivities(home, 0)
+            .map { found ->
+                val isSystem = found.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                HomeApp(found.activityInfo.packageName, found.activityInfo.name, isSystem, found.priority)
+            }.stockFirst(context.packageName)
+            .any { context.tryToStart(Intent(home).setClassName(it.packageName, it.activityName)) }
+    }
 
     fun openAndroidSettings(): Boolean = context.tryToStart(Intent(Settings.ACTION_SETTINGS))
 

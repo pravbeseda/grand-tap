@@ -1,8 +1,10 @@
 package dev.kalugaman.grandtap.home
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.config.Tile
 
@@ -33,14 +35,32 @@ sealed interface Cover {
         override val millis = MESSAGE_MILLIS
     }
 
-    /** Who was missed and when, until the user calls back, closes it or walks away. */
+    /** Has two buttons: the green one goes on, and the grey one closes it, as walking away does. */
+    sealed interface Question : Cover {
+        val lines: List<String>
+
+        @get:StringRes
+        val goOn: Int
+        override val millis get() = CHOICE_MILLIS
+    }
+
+    /** Who was missed and when. */
     class Missed(
         val call: MissedCall,
         override val phrase: String,
-        val day: String,
-        val time: String,
-    ) : Cover {
-        override val millis = CHOICE_MILLIS
+        day: String,
+        time: String,
+    ) : Question {
+        override val lines = listOf(shortName(call.person.label), day, time)
+        override val goOn = R.string.call_back
+    }
+
+    /** Whether to open the stock launcher, where the user would be lost after a tap by accident. */
+    class Leaving(
+        override val phrase: String,
+        override val lines: List<String>,
+    ) : Question {
+        override val goOn = R.string.open
     }
 
     /** What went wrong with the last tap. */
@@ -74,10 +94,10 @@ class Covers(
     /** A screen reader keeps the app itself silent, so it gets something to read. */
     fun tell(phrase: String) = if (isReadAloud()) show(Cover.Notice(phrase)) else say(phrase)
 
-    /** Takes back a call, or leaves a missed one as it is; what has already happened goes away by itself. */
+    /** Takes back a call, or leaves a question without an answer; what has already happened goes away by itself. */
     fun cancel() {
         val left = current
-        if (left !is Cover.Countdown && left !is Cover.Missed) return
+        if (left !is Cover.Countdown && left !is Cover.Question) return
         change(null)
         if (left is Cover.Countdown) onCancel() else say("")
     }
