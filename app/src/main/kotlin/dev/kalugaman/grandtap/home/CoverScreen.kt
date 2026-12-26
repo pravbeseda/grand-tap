@@ -77,7 +77,7 @@ fun CoverScreen(
                 // One word on a line gives the largest letters.
                 is Cover.Notice -> RedText(cover.phrase.replace(' ', '\n'), Modifier.weight(BOTTOM_SHARE))
 
-                is Cover.Placed, is Cover.Missed -> Unit
+                is Cover.Placed, is Cover.Question -> Unit
             }
         }
     }

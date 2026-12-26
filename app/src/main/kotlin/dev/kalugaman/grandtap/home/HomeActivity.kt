@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.CallResult
+import dev.kalugaman.grandtap.call.Caller
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.call.closing
 import dev.kalugaman.grandtap.config.LauncherConfig
@@ -51,8 +52,7 @@ class HomeActivity : ComponentActivity() {
             isReadAloud = ::isExploredByTouch,
             onCancel = {
                 // Whoever was lost on a side screen would find the same wrong person there again.
-                val phrases = listOfNotNull(R.string.cancelled, HomePage.MAIN.title.takeIf { pages.leave() })
-                covers.tell(phrases.joinToString(". ") { getString(it) })
+                covers.tell(spoken(listOfNotNull(R.string.cancelled, HomePage.MAIN.title.takeIf { pages.leave() })))
             },
             place = ::place,
         )
@@ -75,6 +75,9 @@ class HomeActivity : ComponentActivity() {
                 pages.leave()
             }
         }
+        // One that is created anew gets the last of them again.
+        if (savedInstanceState == null) app.stockLauncher.follow(intent)
+        addOnNewIntentListener { app.stockLauncher.follow(it) }
         setContent {
             val config by app.configStore.config.collectAsStateWithLifecycle(initialValue = null)
             config?.let { Home(it) }
@@ -125,13 +128,16 @@ class HomeActivity : ComponentActivity() {
         }
         val locale = LocalConfiguration.current.locales[0]
         val cover = covers.current
-        if (cover is Cover.Missed) {
-            MissedCallScreen(
-                cover = cover,
+        if (cover is Cover.Question) {
+            QuestionScreen(
+                question = cover,
                 config = config,
-                onCallBack = { tap { call(cover.call.person) } },
-                onClose = { tap { close(cover.call) } },
-                onTimeUp = covers::onTimeUp,
+                onGoOn = { tap { goOn(cover) } },
+                onClose = { tap { close(cover) } },
+                onTimeUp = { ended ->
+                    covers.onTimeUp(ended)
+                    pages.turnTo(HomePage.MAIN)
+                },
             )
         } else if (cover != null) {
             CoverScreen(cover, config, app.tileImages, onCancel = { tap(covers::cancel) }) { ended ->
@@ -183,7 +189,11 @@ class HomeActivity : ComponentActivity() {
             }
 
             is Tile.Person -> {
-                call(tile)
+                covers.show(countdown(tile, app.caller))
+            }
+
+            is Tile.StockLauncher -> {
+                covers.show(leaving())
             }
 
             is Tile.App -> {
@@ -196,13 +206,28 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun call(person: Tile.Person) =
-        covers.show(Cover.Countdown(person, getString(R.string.calling, person.label), app.caller.countdownMillis))
+    private fun goOn(question: Cover.Question) {
+        when (question) {
+            is Cover.Missed -> {
+                covers.show(countdown(question.call.person, app.caller))
+            }
 
-    private fun close(call: MissedCall) {
-        app.settingsEditor.change { it.closing(call, System.currentTimeMillis()) }
+            is Cover.Leaving -> {
+                covers.cancel()
+                pages.leave()
+                if (app.stockLauncher.open()) {
+                    app.speaker.say(getString(R.string.opening, getString(R.string.regular_phone)))
+                } else {
+                    covers.show(Cover.Notice(getString(R.string.app_not_found)))
+                }
+            }
+        }
+    }
+
+    private fun close(question: Cover.Question) {
+        if (question is Cover.Missed) app.settingsEditor.change { it.closing(question.call, System.currentTimeMillis()) }
         covers.cancel()
-        covers.tell(getString(R.string.closed))
+        covers.tell(spoken(listOfNotNull(R.string.closed, HomePage.MAIN.title.takeIf { pages.leave() })))
     }
 
     private fun place(person: Tile.Person): Cover {
@@ -231,6 +256,18 @@ private fun Context.cover(
     val day = getString(if (came.isToday) R.string.today else R.string.yesterday)
     return Cover.Missed(missed, "${getString(R.string.missed_call, missed.person.label)}. $day, ${came.time}", day, came.time)
 }
+
+private fun Context.countdown(
+    person: Tile.Person,
+    caller: Caller,
+) = Cover.Countdown(person, getString(R.string.calling, person.label), caller.countdownMillis)
+
+private fun Context.leaving(): Cover.Leaving {
+    val question = getString(R.string.open_regular_phone)
+    return Cover.Leaving("${question.replace('\n', ' ')} ${getString(R.string.how_to_come_back)}", question.lines())
+}
+
+private fun Context.spoken(phrases: List<Int>): String = phrases.joinToString(". ") { getString(it) }
 
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(

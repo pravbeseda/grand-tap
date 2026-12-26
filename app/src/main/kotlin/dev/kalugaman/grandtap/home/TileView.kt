@@ -58,6 +58,10 @@ fun TileView(
                 icon?.let { Image(it, null, Modifier.fillMaxSize().padding(top = 8.dp)) }
             }
         }
+
+        is Tile.StockLauncher -> {
+            LabelledTile(tile.label, onColor, shape) { Symbol(R.drawable.ic_apps, onColor, Modifier.padding(top = 8.dp)) }
+        }
     }
 }
 

@@ -40,7 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class MissedCallScreenTest {
+class QuestionScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -48,7 +48,7 @@ class MissedCallScreenTest {
     private var shown by mutableStateOf(Shown(missed("Аня", "Сегодня", "14:35")))
 
     private data class Shown(
-        val cover: Cover.Missed,
+        val question: Cover.Question,
         val language: String = "ru",
         val phone: DpSize = DpSize(412.dp, 915.dp),
         val theme: ThemeChoice = ThemeChoice.BLACK,
@@ -79,6 +79,16 @@ class MissedCallScreenTest {
         shown = shown.copy(config = LauncherConfig())
         swipe()
         assertEquals(listOf("call back", "close"), tapped)
+    }
+
+    @Test
+    fun asksWhetherToOpenTheStockLauncher() {
+        shown = shown.copy(question = leaving)
+        show()
+
+        compose.onNodeWithContentDescription("Открыть обычный телефон? Чтобы вернуться, погасите экран.").assertIsFocused()
+        compose.onNodeWithText("Открыть", useUnmergedTree = false).assertExists()
+        compose.onNodeWithText("Закрыть").assertExists()
     }
 
     /** It reads what gets the focus: who called and when, and then finds two buttons. */
@@ -119,16 +129,18 @@ class MissedCallScreenTest {
     @Test
     fun writesEveryTextLargeAndWhole() {
         show()
-        val covers =
+        val questions =
             listOf(
+                "ru" to leaving,
+                "en" to Cover.Leaving("Open the regular phone?", listOf("Open the", "regular", "phone?")),
                 "ru" to missed("Аня", "Сегодня", "14:35"),
                 "ru" to missed("Анна Сергеевна Константинова", "Вчера", "09:05"),
                 "en" to missed("Doctor Johnson", "Yesterday", "12:35 PM"),
             )
 
         for (phone in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
-            for ((language, cover) in covers) {
-                shown = Shown(cover, language, phone)
+            for ((language, question) in questions) {
+                shown = Shown(question, language, phone)
                 compose.waitForIdle()
                 val layouts = compose.onAllNodes(isText, useUnmergedTree = true).fetchSemanticsNodes().map { it.textLayout() }
                 assertEquals("$shown", 5, layouts.size)
@@ -154,10 +166,10 @@ class MissedCallScreenTest {
                     DeviceConfigurationOverride.FontScale(2f) then
                     DeviceConfigurationOverride.Locales(LocaleList(shown.language))
             DeviceConfigurationOverride(phone) {
-                MissedCallScreen(
-                    shown.cover,
+                QuestionScreen(
+                    shown.question,
                     shown.config.copy(theme = shown.theme),
-                    onCallBack = { tapped += "call back" },
+                    onGoOn = { tapped += "call back" },
                     onClose = { tapped += "close" },
                     onTimeUp = {},
                 )
@@ -166,6 +178,8 @@ class MissedCallScreenTest {
     }
 
     private companion object {
+        val leaving =
+            Cover.Leaving("Открыть обычный телефон? Чтобы вернуться, погасите экран.", listOf("Открыть", "обычный", "телефон?"))
         val isText = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     }
 }
