@@ -56,6 +56,8 @@ private fun Context.asksForSim(): Boolean =
 
 fun homePages() = listOf(Intent(Settings.ACTION_HOME_SETTINGS))
 
+fun androidPages() = listOf(Intent(Settings.ACTION_SETTINGS))
+
 fun simPages() = listOf(Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS))
 
 /** The voices that [engine] offers, then the choice of an engine. That page has no public name, but Android has had it all along. */

@@ -50,6 +50,8 @@
     <string name="yesterday">Вчера</string>
     <string name="speech">Говорить вслух</string>
     <string name="check_phone">Проверить телефон</string>
+    <string name="default_launcher">Лончер по умолчанию</string>
+    <string name="default_launcher_hint">К чему всегда возвращается телефон: к Grand Tap или к другому приложению</string>
     <string name="permissions">Разрешения</string>
     <string name="permissions_done">Всё разрешено.</string>
     <string name="allow_there">«Разрешения»: разрешите всё</string>

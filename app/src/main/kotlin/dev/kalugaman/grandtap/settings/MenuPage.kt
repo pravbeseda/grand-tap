@@ -1,5 +1,6 @@
 package dev.kalugaman.grandtap.settings
 
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,8 +80,14 @@ fun MenuPage(
                 }
             }
         }
+        item {
+            ListItem(
+                onClick = { actions.onOpen(homePages()) },
+                supportingContent = { Text(stringResource(R.string.default_launcher_hint)) },
+            ) { Text(stringResource(R.string.default_launcher)) }
+        }
         item { ListItem(onClick = { actions.onPage(Page.ALL_APPS) }) { Text(stringResource(R.string.all_apps)) } }
-        item { ListItem(onClick = actions.onAndroidSettings) { Text(stringResource(R.string.android_settings)) } }
+        item { ListItem(onClick = { actions.onOpen(androidPages()) }) { Text(stringResource(R.string.android_settings)) } }
     }
 }
 
@@ -125,5 +132,6 @@ class MenuActions(
     val onSpeech: (Boolean) -> Unit,
     val onFinishSetup: () -> Unit,
     val onPage: (Page) -> Unit,
-    val onAndroidSettings: () -> Unit,
+    /** Takes the pages of Android to try, one after another. */
+    val onOpen: (List<Intent>) -> Unit,
 )

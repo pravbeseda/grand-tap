@@ -87,7 +87,7 @@ class SettingsActivity : ComponentActivity() {
                             page = Page.CHECKLIST
                         },
                         onPage = { page = it },
-                        onAndroidSettings = { if (!app.installedApps.openAndroidSettings()) say(R.string.cannot_open) },
+                        onOpen = ::open,
                     ),
                 )
             }
@@ -140,10 +140,14 @@ class SettingsActivity : ComponentActivity() {
         SetupChecklist(
             phone = ::phoneState,
             speech = if (config.speechEnabled) app.speaker::state else null,
-            onOpen = { pages -> if (pages.none(::tryToStart)) say(R.string.cannot_open) },
+            onOpen = ::open,
             onRefused = { say(if (tryToStart(permissionPage())) R.string.allow_there else R.string.cannot_open) },
             onHome = ::finish,
         )
+
+    private fun open(pages: List<Intent>) {
+        if (pages.none(::tryToStart)) say(R.string.cannot_open)
+    }
 
     private fun say(
         @StringRes text: Int,

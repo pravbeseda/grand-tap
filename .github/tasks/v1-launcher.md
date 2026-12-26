@@ -104,7 +104,7 @@ Chosen as defaults, open to correction:
 ### Settings
 
 - Holding the clock opens the gate: a huge "Home" button, three different digits and a large keypad. It looks like the home screen, because it is the only settings page the user can reach by accident. The first wrong digit leads home.
-- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, all apps, Android settings), a page per tile (person, app, regular phone, label, clear) and the list of apps.
+- Behind it are ordinary Material 3 pages that follow the phone's font size and dark mode: a menu (the tiles with a tab for each screen, theme, speech, "Finish setup" and in its place later the checklist, the choice of the default launcher, all apps, Android settings), a page per tile (person, app, regular phone, label, clear) and the list of apps.
 - "Finish setup" leads to the checklist, because the setup is not finished while the phone still opens another home screen. Each point has a box that is ticked once the phone has it, and is looked at again whenever the helper comes back:
   1. The permissions. When the phone gets no answer or no longer asks, its page of the app opens with a hint.
   2. The SIM card for calls, only while Android would ask for one at every call: there are two or more, and none is chosen.
