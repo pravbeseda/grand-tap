@@ -14,6 +14,7 @@ import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -103,6 +104,21 @@ class AllAppsScreenTest {
         }
         assertEquals(listOf("Камера", "Камера"), opened)
         compose.onNodeWithText("Календарь").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTouchThatStopsTheListOpensNothing() {
+        show()
+        val list = compose.onNode(hasScrollAction())
+        compose.mainClock.autoAdvance = false
+
+        list.performTouchInput { swipeUp(durationMillis = 50) }
+        compose.mainClock.advanceTimeBy(100)
+        list.performTouchInput { click() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test

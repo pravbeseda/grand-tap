@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -31,9 +32,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
@@ -122,21 +121,19 @@ fun inTwoLines(name: String): String {
     return if (middle == null || name.length <= LETTERS_IN_ONE_LINE) name else name.replaceRange(middle, middle + 1, "\n")
 }
 
-/** A click would be lost when the finger slips off the row, before the list takes it for a scroll. */
+/**
+ * A click for the keys of the phone and a screen reader. It never sees a finger, because it would lose the tap of one that slips
+ * off the row before the list takes that for a scroll.
+ */
 @Composable
 private fun Modifier.tappable(onTap: () -> Unit): Modifier {
     val currentOnTap by rememberUpdatedState(onTap)
-    return semantics(mergeDescendants = true) {
-        role = Role.Button
-        onClick {
-            currentOnTap()
-            true
-        }
-    }.pointerInput(Unit) {
+    return clickable(role = Role.Button, onClick = onTap).pointerInput(Unit) {
         awaitEachGesture {
-            awaitFirstDown()
+            awaitFirstDown().consume()
+            // The last pass, because the list looks at the finger after the row does. The first of them is still that of the touch.
+            awaitPointerEvent(PointerEventPass.Final)
             do {
-                // The last pass, because the list looks at the finger after the row does.
                 val changes = awaitPointerEvent(PointerEventPass.Final).changes
                 if (changes.any { it.isConsumed }) return@awaitEachGesture
             } while (changes.any { it.pressed })

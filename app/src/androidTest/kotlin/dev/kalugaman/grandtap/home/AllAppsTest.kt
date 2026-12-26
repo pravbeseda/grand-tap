@@ -2,6 +2,7 @@ package dev.kalugaman.grandtap.home
 
 import android.content.Intent
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -87,6 +88,23 @@ class AllAppsTest {
             }
         }
     }
+
+    /** Phones for elderly people often have keys. */
+    @Test
+    fun theKeysOfThePhoneOpenAnAppToo() =
+        inTheList { scenario ->
+            Thread.sleep(QUIET_MILLIS)
+            waitInRealTime {
+                if (!compose.isShown(first and isFocused())) shell("input keyevent KEYCODE_DPAD_DOWN")
+                compose.waitForIdle()
+                compose.isShown(first and isFocused())
+            }
+
+            shell("input keyevent KEYCODE_ENTER")
+
+            waitInRealTime { scenario.state == Lifecycle.State.CREATED }
+            pressHome()
+        }
 
     @Test
     fun aTapRightAfterTheListAppearedOpensNothing() =
