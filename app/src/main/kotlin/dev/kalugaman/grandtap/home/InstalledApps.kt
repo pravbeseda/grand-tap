@@ -6,6 +6,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.ResolveInfo
+import android.provider.MediaStore
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import androidx.core.net.toUri
 import dev.kalugaman.grandtap.config.Tile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -20,11 +25,50 @@ class InstalledApps(
     suspend fun list(): List<Tile.App> =
         withContext(io) {
             val packages = context.packageManager
-            packages
-                .queryIntentActivities(launcherIntent(), 0)
+            query(launcherIntent())
                 .filter { it.activityInfo.packageName != context.packageName }
                 .map { Tile.App(it.loadLabel(packages).toString(), it.activityInfo.packageName, it.activityInfo.name) }
                 .sortedByLabel()
+        }
+
+    /** Null when the phone has no such app, or one without an icon. */
+    suspend fun find(purpose: Purpose): Tile.App? =
+        withContext(io) {
+            // The helper knows the apps that came with the phone.
+            val answers = answersTo(purpose).sortedByDescending { it.isSystem }.map { it.activityInfo }
+            answers.firstNotNullOfOrNull { answer ->
+                val icons = query(launcherIntent().setPackage(answer.packageName)).map { it.activityInfo }
+                // Some phones keep the calls and the contacts in one package, with an icon for each.
+                val icon =
+                    icons.find { icon -> answers.any { it.packageName == icon.packageName && it.name == icon.name } } ?: icons.firstOrNull()
+                icon?.let { Tile.App(context.getString(purpose.label), it.packageName, it.name) }
+            }
+        }
+
+    private fun answersTo(purpose: Purpose): List<ResolveInfo> =
+        when (purpose) {
+            Purpose.CALLS -> {
+                val chosen = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
+                query(Intent(Intent.ACTION_DIAL).setPackage(chosen))
+            }
+
+            Purpose.MESSAGES -> {
+                val chosen = Telephony.Sms.getDefaultSmsPackage(context)
+                query(Intent(Intent.ACTION_SENDTO, "smsto:".toUri()).setPackage(chosen))
+            }
+
+            Purpose.CAMERA -> {
+                query(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+            }
+
+            // Android has no name for such an app, but the makers of phones use the same word in the names of their packages.
+            Purpose.MAGNIFIER -> {
+                query(launcherIntent()).filter { "magnif" in it.activityInfo.packageName }
+            }
+
+            Purpose.GALLERY -> {
+                query(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY))
+            }
         }
 
     /** An update may rename the activity that the tile remembers. The app is still there then, so it gets a second try. */
@@ -38,14 +82,15 @@ class InstalledApps(
     /** The next one gets a try when the phone does not let others open the first. */
     fun openStockLauncher(): Boolean {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return context.packageManager
-            .queryIntentActivities(home, 0)
-            .map { found ->
-                val isSystem = found.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
-                HomeApp(found.activityInfo.packageName, found.activityInfo.name, isSystem, found.priority)
-            }.stockFirst(context.packageName)
+        return query(home)
+            .map { HomeApp(it.activityInfo.packageName, it.activityInfo.name, it.isSystem, it.priority) }
+            .stockFirst(context.packageName)
             .any { context.tryToStart(Intent(home).setClassName(it.packageName, it.activityName)) }
     }
+
+    private fun query(intent: Intent): List<ResolveInfo> = context.packageManager.queryIntentActivities(intent, 0)
+
+    private val ResolveInfo.isSystem get() = activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
 
     private fun launcherIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 }

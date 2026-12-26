@@ -35,6 +35,21 @@
     <string name="app_not_found">App not found</string>
     <string name="call_back">Call back</string>
     <string name="calling">Calling: %1$s</string>
+    <!-- On the tiles, where one short word gets the largest letters. -->
+    <string name="calls">Calls</string>
+    <string name="messages">SMS</string>
+    <string name="camera">Camera</string>
+    <string name="flashlight">Flashlight</string>
+    <string name="magnifier">Magnifier</string>
+    <string name="gallery">Gallery</string>
+    <string name="settings_tile">Settings</string>
+    <string name="settings_tile_hint">Opens these settings at once, without the digits.</string>
+    <string name="flashlight_on">Flashlight on</string>
+    <string name="flashlight_off">Flashlight off</string>
+    <string name="flashlight_fails">The flashlight does not work</string>
+    <string name="reset_tiles">Reset the tiles</string>
+    <string name="reset_tiles_question">The tiles of all three screens will be as on a new phone. The people on them will have to be chosen again.</string>
+    <string name="reset">Reset</string>
     <string name="cancel">Cancel</string>
     <string name="cancelled">Cancelled</string>
     <string name="cannot_call">Cannot call</string>

@@ -76,6 +76,7 @@ class ActionsTest {
     @After
     fun reset() {
         app.missedCall.value = null
+        app.light = false
         app.save(LauncherConfig())
     }
 
@@ -237,6 +238,28 @@ class ActionsTest {
             waitInRealTime { scenario.state == Lifecycle.State.CREATED }
             shell("input keyevent KEYCODE_BACK")
             waitInRealTime { scenario.state == Lifecycle.State.RESUMED }
+        }
+    }
+
+    @Test
+    fun theFlashlightSaysWhetherItIsOn() {
+        app.save(configured.withTile(2) { Tile.Flashlight("Light") })
+        onTheHomeScreen {
+            for ((isOn, phrase) in listOf(true to R.string.flashlight_on, false to R.string.flashlight_off)) {
+                compose.tapUntil(hasText("Light")) { app.light == isOn }
+                speech.waitFor(text(phrase))
+            }
+        }
+    }
+
+    @Test
+    fun aFlashlightThatDoesNotWorkIsReported() {
+        app.light = null
+        app.save(configured.withTile(2) { Tile.Flashlight("Light") })
+        onTheHomeScreen {
+            compose.tapUntil(hasText("Light")) { compose.isShown(hasContentDescription(text(R.string.flashlight_fails))) }
+
+            speech.waitFor(text(R.string.flashlight_fails))
         }
     }
 

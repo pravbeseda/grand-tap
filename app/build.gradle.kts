@@ -77,6 +77,7 @@ kover {
                 classes("*.AppListKt*", "*.LabelDialogKt*", "*.SetupChecklistKt*", "*.PhoneState*", "*.ReadOnReturnKt*")
                 classes("*.GrandTapApp", "*.DeviceStatus", "*.DeviceStatus\$*", "*.TileImages", "*.TileImages\$*")
                 classes("*.InstalledApps*", "*.PickedContacts*", "*.Caller", "*.Speaker*", "*.EngineWatch*")
+                classes("*.Flashlight", "*.Flashlight\$*")
                 classes("*.MissedCalls", "*.MissedCalls\$*", "*.MissedCallsKt\$*")
                 annotatedBy("androidx.compose.runtime.Composable")
             }

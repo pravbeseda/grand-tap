@@ -11,6 +11,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,10 +53,7 @@ class HomeActivity : ComponentActivity() {
             taps = taps,
             say = { app.speaker.say(it) },
             isReadAloud = ::isExploredByTouch,
-            onCancel = {
-                // Whoever was lost on a side screen would find the same wrong person there again.
-                covers.tell(spoken(listOfNotNull(R.string.cancelled, HomePage.MAIN.title.takeIf { pages.leave() })))
-            },
+            onCancel = { covers.tell(backHome(R.string.cancelled, pages)) },
             place = ::place,
         )
     private val pages: Pages = Pages { app.speaker.say(getString(it.title)) }
@@ -167,8 +165,8 @@ class HomeActivity : ComponentActivity() {
                 actions =
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
-                        onHoldClock = ::openSettings,
-                        onSetUp = { tap(::openSettings) },
+                        onHoldClock = { openSettings() },
+                        onSetUp = { tap { openSettings() } },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         onPage = { next -> tap { pages.turnTo(next) } },
                         onTile = { index -> tap { act(config.allTiles[index]) } },
@@ -203,6 +201,21 @@ class HomeActivity : ComponentActivity() {
                 covers.show(leaving())
             }
 
+            is Tile.Flashlight -> {
+                lifecycleScope.launch {
+                    when (app.flashlight.toggle()) {
+                        true -> covers.tell(backHome(R.string.flashlight_on, pages))
+                        false -> covers.tell(backHome(R.string.flashlight_off, pages))
+                        null -> covers.show(Cover.Notice(getString(R.string.flashlight_fails)))
+                    }
+                }
+            }
+
+            is Tile.Settings -> {
+                app.speaker.say(getString(R.string.opening, tile.label))
+                openSettings(needsCode = false)
+            }
+
             is Tile.App -> {
                 if (app.installedApps.open(tile)) {
                     app.speaker.say(getString(R.string.opening, tile.label))
@@ -234,7 +247,7 @@ class HomeActivity : ComponentActivity() {
     private fun close(question: Cover.Question) {
         if (question is Cover.Missed) app.settingsEditor.change { it.closing(question.call, System.currentTimeMillis()) }
         covers.cancel()
-        covers.tell(spoken(listOfNotNull(R.string.closed, HomePage.MAIN.title.takeIf { pages.leave() })))
+        covers.tell(backHome(R.string.closed, pages))
     }
 
     private fun place(person: Tile.Person): Cover {
@@ -249,7 +262,8 @@ class HomeActivity : ComponentActivity() {
     }
 }
 
-private fun Context.openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
+private fun Context.openSettings(needsCode: Boolean = true) =
+    startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.NEEDS_CODE, needsCode))
 
 private fun Window.hideStatusBar() =
     WindowCompat.getInsetsController(this, decorView).run {
@@ -276,7 +290,11 @@ private fun Context.leaving(): Cover.Leaving {
     return Cover.Leaving("${question.replace('\n', ' ')} ${getString(R.string.how_to_come_back)}", question.lines())
 }
 
-private fun Context.spoken(phrases: List<Int>): String = phrases.joinToString(". ") { getString(it) }
+/** Leaves a side screen and says so: whoever was lost there would find the same wrong person again. */
+private fun Context.backHome(
+    @StringRes done: Int,
+    pages: Pages,
+): String = listOfNotNull(done, HomePage.MAIN.title.takeIf { pages.leave() }).joinToString(". ") { getString(it) }
 
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(

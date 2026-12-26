@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -18,10 +19,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -31,6 +34,7 @@ import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.TILE_COUNT
+import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.home.HOLD_MILLIS
@@ -41,6 +45,8 @@ import dev.kalugaman.grandtap.isShown
 import dev.kalugaman.grandtap.save
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
+import dev.kalugaman.grandtap.tapUntil
+import dev.kalugaman.grandtap.waitInRealTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -86,6 +92,50 @@ class SettingsActivityTest {
 
             waitFor(clock)
             assertEquals(true, saved().setupDone)
+        }
+    }
+
+    @Test
+    fun aTileOpensThemWithoutTheCode() {
+        app.save(LauncherConfig().withTile(17) { Tile.Settings("Helper") }.withTile(12) { anna })
+        ActivityScenario.launch(HomeActivity::class.java).use {
+            waitInRealTime {
+                if (compose.isShown(clock)) compose.onRoot().performTouchInput { swipeLeft() }
+                compose.waitForIdle()
+                compose.isShown(hasText("Helper"))
+            }
+
+            compose.tapUntil(hasText("Helper")) { compose.isShown(hasText(text(R.string.speech))) }
+
+            speech.waitFor(text(R.string.opening, "Helper"))
+        }
+    }
+
+    /** The people have to be chosen again afterwards. */
+    @Test
+    fun theTilesAreResetOnlyAfterAQuestion() {
+        val used = LauncherConfig(theme = ThemeChoice.WHITE, setupDone = true).withTile(0) { anna }.withTile(6) { anna }
+        app.save(used)
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            typeTheCode()
+            waitFor(hasText(text(R.string.speech)))
+
+            fun answer(button: Int) {
+                compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.reset_tiles)))
+                compose.onNodeWithText(text(R.string.reset_tiles)).performClick()
+                compose.onNodeWithText(text(R.string.reset_tiles_question)).assertExists()
+                compose.onNodeWithText(text(button)).performClick()
+                compose.waitForIdle()
+                compose.onNodeWithText(text(R.string.reset_tiles_question)).assertDoesNotExist()
+            }
+
+            answer(android.R.string.cancel)
+            assertEquals(used, saved())
+            answer(R.string.reset)
+
+            val new = runBlocking { app.defaultLayout.fill(used) }
+            compose.waitUntil(TIMEOUT) { saved() == new }
+            assertEquals(listOf(Tile.Empty, ThemeChoice.WHITE), listOf(new.leftTiles[0], new.theme))
         }
     }
 
@@ -162,8 +212,7 @@ class SettingsActivityTest {
             compose.onNodeWithText(text(R.string.choose_app)).performClick()
             waitFor(hasText(first))
             compose.onAllNodesWithText(first).onFirst().performClick()
-            waitFor(hasText(text(R.string.clear_tile)))
-            assertEquals(first, saved().rightTiles[4].label)
+            compose.waitUntil(TIMEOUT) { saved().rightTiles[4].label == first }
 
             compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
@@ -214,28 +263,26 @@ class SettingsActivityTest {
             waitFor(hasText(apps.first().label))
             compose.onAllNodesWithText(apps.first().label).onFirst().performClick()
 
-            waitFor(hasText(text(R.string.clear_tile)))
-            assertEquals(apps.first().label, saved().tiles[4].label)
+            compose.waitUntil(TIMEOUT) { saved().tiles[4].label == apps.first().label }
         }
     }
 
     @Test
-    fun putsTheListOfAllAppsOnTheTile() {
+    fun putsOnTheTileWhatIsNeitherAPersonNorAnApp() {
+        val rows =
+            listOf(
+                R.string.all_apps to Tile.AllApps(text(R.string.apps)),
+                R.string.regular_phone to Tile.StockLauncher(text(R.string.regular)),
+                R.string.flashlight to Tile.Flashlight(text(R.string.flashlight)),
+                R.string.settings to Tile.Settings(text(R.string.settings_tile)),
+            )
         onTheTile(4) {
-            compose.onNodeWithText(text(R.string.all_apps)).performClick()
+            for ((row, tile) in rows) {
+                compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(row)) and hasClickAction())
+                compose.onNode(hasText(text(row)) and hasClickAction()).performClick()
 
-            waitFor(hasText(text(R.string.clear_tile)))
-            assertEquals(Tile.AllApps(text(R.string.apps)), saved().tiles[4])
-        }
-    }
-
-    @Test
-    fun putsTheHomeScreenThatCameWithThePhoneOnTheTile() {
-        onTheTile(4) {
-            compose.onNodeWithText(text(R.string.regular_phone)).performClick()
-
-            waitFor(hasText(text(R.string.clear_tile)))
-            assertEquals(Tile.StockLauncher(text(R.string.regular)), saved().tiles[4])
+                compose.waitUntil(TIMEOUT) { saved().tiles[4] == tile }
+            }
         }
     }
 
@@ -259,7 +306,8 @@ class SettingsActivityTest {
             typeTheCode()
             waitFor(hasText("11"))
             compose.onNodeWithText("11").performClick()
-            waitFor(hasText(text(R.string.label)))
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.label)))
             compose.onNodeWithText(text(R.string.label)).performClick()
             compose.onNode(hasSetTextAction()).performTextReplacement("22")
 
@@ -279,10 +327,11 @@ class SettingsActivityTest {
             typeTheCode()
             waitFor(hasText(anna.label))
             compose.onNodeWithText(anna.label).performClick()
-            waitFor(hasText(text(R.string.clear_tile)))
+            waitFor(hasText(text(R.string.choose_app)))
 
             scenario.recreate()
-            waitFor(hasText(text(R.string.clear_tile)))
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.clear_tile)))
             compose.onNodeWithText(text(R.string.clear_tile)).performClick()
 
             compose.waitUntil(TIMEOUT) { saved().tiles[2] == Tile.Empty }
@@ -354,7 +403,10 @@ class SettingsActivityTest {
 
     private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntil(TIMEOUT) { compose.isShown(matcher) }
 
-    private fun text(id: Int) = app.getString(id)
+    private fun text(
+        id: Int,
+        vararg values: Any,
+    ) = app.getString(id, *values)
 
     private fun saved() = runBlocking { app.configStore.config.first() }
 

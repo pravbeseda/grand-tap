@@ -49,6 +49,20 @@ sealed interface Tile {
     data class StockLauncher(
         override val label: String,
     ) : Tile
+
+    /** Turns the light of the phone on and off. */
+    @Serializable
+    @SerialName("flashlight")
+    data class Flashlight(
+        override val label: String,
+    ) : Tile
+
+    /** Opens the settings without the digits. */
+    @Serializable
+    @SerialName("settings")
+    data class Settings(
+        override val label: String,
+    ) : Tile
 }
 
 @Serializable
@@ -89,5 +103,7 @@ fun Tile.labelled(label: String): Tile =
         this is Tile.App -> copy(label = label.trim())
         this is Tile.AllApps -> copy(label = label.trim())
         this is Tile.StockLauncher -> copy(label = label.trim())
+        this is Tile.Flashlight -> copy(label = label.trim())
+        this is Tile.Settings -> copy(label = label.trim())
         else -> this
     }

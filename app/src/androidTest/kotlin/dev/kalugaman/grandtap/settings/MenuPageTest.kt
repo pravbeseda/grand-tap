@@ -61,7 +61,7 @@ class MenuPageTest {
         show(fontScale = 2f)
 
         compose.onNodeWithText("Чтобы вернуться сюда", substring = true).assertIsDisplayed()
-        for (row in listOf("Говорить вслух", "Завершить настройку", "Лончер по умолчанию", "Все приложения", "Настройки Android")) {
+        for (row in listOf("Говорить вслух", "Завершить настройку", "Лончер по умолчанию", "Настройки Android", "Сбросить плитки")) {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(row))
             compose.onNodeWithText(row).assertIsDisplayed()
         }
