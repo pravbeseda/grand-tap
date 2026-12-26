@@ -15,7 +15,7 @@ class PhotoFiles(
 
     /** Takes the configuration that has just been saved, never one that may be a fallback. */
     fun deleteUnused(saved: LauncherConfig) {
-        val used = saved.tiles.mapNotNull { (it as? Tile.Person)?.photoFile }
+        val used = saved.allTiles.mapNotNull { (it as? Tile.Person)?.photoFile }
         directory.listFiles { file -> file.name.startsWith(PREFIX) && file.name !in used }?.forEach(File::delete)
     }
 }

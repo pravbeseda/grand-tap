@@ -35,6 +35,19 @@ class PaletteTest {
         }
     }
 
+    /** The user knows a tile by its place and colour, so the two together must not mean somebody else on another screen. */
+    @Test
+    fun `no place has the same colour on two screens`() {
+        for (theme in ThemeChoice.entries) {
+            val palette = theme.palette
+            val screens = List(18) { palette.tile(it) }.chunked(6)
+
+            assertEquals(palette.tiles, screens.first())
+            for (screen in screens) assertEquals(palette.tiles.toSet(), screen.toSet())
+            for (place in 0..5) assertEquals("Place $place in $theme", 3, screens.map { it[place] }.toSet().size)
+        }
+    }
+
     // WCAG 2.1 contrast ratio.
     private fun contrast(
         one: Color,

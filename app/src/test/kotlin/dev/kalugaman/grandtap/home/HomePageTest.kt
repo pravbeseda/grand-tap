@@ -1,0 +1,75 @@
+package dev.kalugaman.grandtap.home
+
+import androidx.compose.ui.geometry.Offset
+import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.config.withTile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class HomePageTest {
+    private val anna = Tile.Person("Anna", "555 0100")
+    private val onlyRight = LauncherConfig().withTile(17) { anna }
+
+    @Test
+    fun `the tiles of the main screen come first, then those of the left and of the right one`() {
+        assertEquals(listOf(0..5, 6..11, 12..17), listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT).map { it.tiles })
+        assertEquals(listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT), listOf(5, 6, 12).map(HomePage::of))
+    }
+
+    @Test
+    fun `a side screen opens only with a tile of its own`() {
+        assertEquals(emptyList<HomePage>(), LauncherConfig().withTile(0) { anna }.sideScreens)
+        assertEquals(listOf(HomePage.RIGHT), onlyRight.sideScreens)
+        assertEquals(listOf(HomePage.LEFT, HomePage.RIGHT), onlyRight.withTile(6) { anna }.sideScreens)
+
+        assertEquals(HomePage.RIGHT, onlyRight.after(HomePage.MAIN, swiped = HomePage.RIGHT))
+        assertNull(onlyRight.after(HomePage.MAIN, swiped = HomePage.LEFT))
+    }
+
+    @Test
+    fun `every swipe on a side screen leads back`() {
+        for (page in listOf(HomePage.LEFT, HomePage.RIGHT)) {
+            for (swiped in listOf(HomePage.LEFT, HomePage.RIGHT)) assertEquals(HomePage.MAIN, onlyRight.after(page, swiped))
+        }
+    }
+
+    /** On a phone 360 wide, by the plan: a third of the width, and at least twice as far sideways as up or down. */
+    @Test
+    fun `only a long and flat movement is a swipe, and it pulls the next screen in from the other side`() {
+        val left = listOf(Offset(120f, 0f), Offset(200f, 99f))
+        val right = listOf(Offset(-120f, 0f), Offset(-200f, 100f), Offset(-200f, -100f))
+        val none = listOf(Offset.Zero, Offset(-119f, 0f), Offset(119f, 0f), Offset(200f, 101f), Offset(0f, 300f))
+
+        val swiped = (left + right + none).groupBy { swipedTo(it, width = 360) }
+
+        assertEquals(mapOf(HomePage.LEFT to left, HomePage.RIGHT to right, null to none), swiped)
+    }
+
+    @Test
+    fun `says a screen only when it is another one`() {
+        val said = mutableListOf<HomePage>()
+        val pages = Pages { said += it }
+
+        pages.turnTo(HomePage.MAIN)
+        pages.turnTo(HomePage.LEFT)
+        assertEquals(HomePage.LEFT, pages.current)
+        pages.turnTo(HomePage.MAIN)
+
+        assertEquals(HomePage.MAIN, pages.current)
+        assertEquals(listOf(HomePage.LEFT, HomePage.MAIN), said)
+    }
+
+    @Test
+    fun `leaves a side screen in silence, and knows whether there was one to leave`() {
+        val said = mutableListOf<HomePage>()
+        val pages = Pages { said += it }
+        pages.turnTo(HomePage.LEFT)
+
+        assertEquals(listOf(true, false), List(2) { pages.leave() })
+
+        assertEquals(HomePage.MAIN, pages.current)
+        assertEquals(listOf(HomePage.LEFT), said)
+    }
+}

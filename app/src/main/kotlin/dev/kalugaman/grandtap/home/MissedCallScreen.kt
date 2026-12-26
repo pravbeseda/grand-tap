@@ -19,24 +19,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.ui.BigText
-import dev.kalugaman.grandtap.ui.Palette
+import dev.kalugaman.grandtap.ui.palette
 
 /** Who was missed and when. The way out is where the countdown has its "Cancel". */
 @Composable
 fun MissedCallScreen(
     cover: Cover.Missed,
-    palette: Palette,
+    config: LauncherConfig,
     onCallBack: () -> Unit,
     onClose: () -> Unit,
     onTimeUp: (Cover) -> Unit,
 ) {
     EndInTime(cover, onTimeUp)
+    val palette = config.theme.palette
+    // Who has learned to swipe may try to get away with it, which must neither call nor close.
+    val noSwipes = if (config.sideScreens.isEmpty()) Modifier else Modifier.swipeable {}
     Column(
         Modifier
             .fillMaxSize()
             .background(palette.background)
             .keepScreenOn()
+            .then(noSwipes)
             .safeDrawingPadding()
             .padding(TileGap),
         Arrangement.spacedBy(TileGap),
@@ -58,7 +63,7 @@ fun MissedCallScreen(
 }
 
 @Composable
-private fun BigButton(
+fun BigButton(
     @StringRes text: Int,
     color: Color,
     onColor: Color,

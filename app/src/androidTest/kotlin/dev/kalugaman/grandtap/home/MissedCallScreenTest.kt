@@ -20,16 +20,19 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.call.MissedCall
+import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.textLayout
-import dev.kalugaman.grandtap.ui.palette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +52,7 @@ class MissedCallScreenTest {
         val language: String = "ru",
         val phone: DpSize = DpSize(412.dp, 915.dp),
         val theme: ThemeChoice = ThemeChoice.BLACK,
+        val config: LauncherConfig = LauncherConfig(),
     )
 
     @Test
@@ -58,6 +62,22 @@ class MissedCallScreenTest {
         compose.onNodeWithText("Перезвонить").performClick()
         compose.onNodeWithText("Закрыть").performClick()
 
+        assertEquals(listOf("call back", "close"), tapped)
+    }
+
+    /** Who has learned to swipe may try to get away with it. */
+    @Test
+    fun aSwipeNeitherCallsNorCloses() {
+        show()
+        val swipe = { for (button in listOf("Перезвонить", "Закрыть")) compose.onNodeWithText(button).performTouchInput { swipeLeft() } }
+
+        shown = shown.copy(config = LauncherConfig().withTile(6) { Tile.Person("Борис", "555 0102") })
+        swipe()
+        assertEquals(emptyList<String>(), tapped)
+
+        // Without side screens a long slide is still a tap, as on the tiles.
+        shown = shown.copy(config = LauncherConfig())
+        swipe()
         assertEquals(listOf("call back", "close"), tapped)
     }
 
@@ -136,7 +156,7 @@ class MissedCallScreenTest {
             DeviceConfigurationOverride(phone) {
                 MissedCallScreen(
                     shown.cover,
-                    shown.theme.palette,
+                    shown.config.copy(theme = shown.theme),
                     onCallBack = { tapped += "call back" },
                     onClose = { tapped += "close" },
                     onTimeUp = {},

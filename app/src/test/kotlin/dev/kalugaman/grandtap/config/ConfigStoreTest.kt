@@ -29,6 +29,8 @@ class ConfigStoreTest {
                     Tile.Empty,
                     Tile.Empty,
                 ),
+            leftTiles = List(6) { Tile.Person(label = "Left $it", phoneNumber = "555 011$it") },
+            rightTiles = List(6) { Tile.Person(label = "Right $it", phoneNumber = "555 012$it") },
             theme = ThemeChoice.WHITE,
             speechEnabled = false,
             setupDone = true,
@@ -41,10 +43,10 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `starts with six empty tiles, the black theme, speech and setup still to do`() {
+    fun `starts with six empty tiles on every screen, the black theme, speech and setup still to do`() {
         val config = afterRestart { it.config.first() }
 
-        assertEquals(List(6) { Tile.Empty }, config.tiles)
+        for (tiles in listOf(config.tiles, config.leftTiles, config.rightTiles)) assertEquals(List(6) { Tile.Empty }, tiles)
         assertEquals(ThemeChoice.BLACK, config.theme)
         assertEquals(true, config.speechEnabled)
         assertEquals(false, config.setupDone)
@@ -59,7 +61,15 @@ class ConfigStoreTest {
 
     @Test
     fun `starts over instead of crashing when the file is damaged`() {
-        for (damaged in listOf("", "{", "not json", """{"theme":"PURPLE"}""", """{"tiles":[]}""")) {
+        for (damaged in listOf(
+            "",
+            "{",
+            "not json",
+            """{"theme":"PURPLE"}""",
+            """{"tiles":[]}""",
+            """{"leftTiles":[]}""",
+            """{"rightTiles":[]}""",
+        )) {
             file.writeText(damaged)
 
             assertEquals("File: '$damaged'", LauncherConfig(), afterRestart { it.config.first() })
@@ -71,6 +81,26 @@ class ConfigStoreTest {
         file.writeText("""{"theme":"WHITE","setupDone":true,"droppedField":42}""")
 
         assertEquals(LauncherConfig(theme = ThemeChoice.WHITE, setupDone = true), afterRestart { it.config.first() })
+    }
+
+    /** As version 0.1.0 wrote it. */
+    @Test
+    fun `keeps the settings of a phone that had no side screens`() {
+        file.writeText(
+            """{"tiles":[{"type":"person","label":"Anna","phoneNumber":"555 0100","photoFile":"photo-1.jpg"},""" +
+                """{"type":"app","label":"Radio","packageName":"a.b","activityName":"a.b.C"},""" +
+                """{"type":"empty"},{"type":"empty"},{"type":"empty"},{"type":"empty"}],""" +
+                """"theme":"WHITE","speechEnabled":false,"setupDone":true,"closedCalls":[1800000000000]}""",
+        )
+        val old = listOf(Tile.Person("Anna", "555 0100", "photo-1.jpg"), Tile.App("Radio", "a.b", "a.b.C")) + List(4) { Tile.Empty }
+        val expected =
+            LauncherConfig(old, theme = ThemeChoice.WHITE, speechEnabled = false, setupDone = true, closedCalls = setOf(1_800_000_000_000))
+        val boris = Tile.Person("Boris", "555 0101")
+
+        assertEquals(expected, afterRestart { it.config.first() })
+        afterRestart { store -> store.update { config -> config.withTile(12) { boris } } }
+
+        assertEquals(expected.copy(rightTiles = listOf(boris) + List(5) { Tile.Empty }), afterRestart { it.config.first() })
     }
 
     @Test

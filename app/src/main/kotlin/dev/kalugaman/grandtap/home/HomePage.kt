@@ -1,0 +1,74 @@
+package dev.kalugaman.grandtap.home
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import dev.kalugaman.grandtap.R
+import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.TILE_COUNT
+import dev.kalugaman.grandtap.config.Tile
+import kotlin.math.abs
+
+/** How much of the width a finger has to cross. */
+private const val TURN_SHARE = 1f / 3
+
+/** The three screens as they lie next to each other, with the places of their tiles in [LauncherConfig.allTiles]. */
+enum class HomePage(
+    @param:StringRes val title: Int,
+    firstTile: Int,
+) {
+    LEFT(R.string.left_screen, TILE_COUNT),
+    MAIN(R.string.main_screen, 0),
+    RIGHT(R.string.right_screen, 2 * TILE_COUNT),
+    ;
+
+    val tiles = firstTile until firstTile + TILE_COUNT
+
+    companion object {
+        fun of(tile: Int) = entries.first { tile in it.tiles }
+    }
+}
+
+/** Those that can be opened: a side screen without a tile would only be a place to get lost in. */
+val LauncherConfig.sideScreens: List<HomePage>
+    get() = listOf(HomePage.LEFT, HomePage.RIGHT).filter { side -> allTiles.slice(side.tiles).any { it != Tile.Empty } }
+
+/** Where a swipe leads. On a side screen every one leads back: a lost user does not know which way that is. */
+fun LauncherConfig.after(
+    page: HomePage,
+    swiped: HomePage,
+): HomePage? = if (page == HomePage.MAIN) swiped.takeIf { it in sideScreens } else HomePage.MAIN
+
+/** The screen that a finger pulls in by moving this [way], or null when that is no swipe. Speed says nothing: a tremble is quick. */
+fun swipedTo(
+    way: Offset,
+    width: Int,
+): HomePage? =
+    when {
+        abs(way.x) < width * TURN_SHARE || abs(way.x) < 2 * abs(way.y) -> null
+        way.x < 0 -> HomePage.RIGHT
+        else -> HomePage.LEFT
+    }
+
+/** The screen that the user has turned to. Kept only here: an activity that is created anew starts on the main one. */
+class Pages(
+    private val say: (HomePage) -> Unit,
+) {
+    var current by mutableStateOf(HomePage.MAIN)
+        private set
+
+    fun turnTo(page: HomePage) {
+        if (page == current) return
+        current = page
+        say(page)
+    }
+
+    /** Back to the main screen without a word. True when it was another one. */
+    fun leave(): Boolean {
+        val left = current != HomePage.MAIN
+        current = HomePage.MAIN
+        return left
+    }
+}

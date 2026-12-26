@@ -17,6 +17,10 @@
     <string name="open_settings">Открыть настройки</string>
     <string name="save">Сохранить</string>
     <string name="settings">Настройки</string>
+    <string name="left_screen">Левый экран</string>
+    <string name="main_screen">Главный экран</string>
+    <string name="right_screen">Правый экран</string>
+    <string name="side_screen_hint">Когда здесь есть плитка, экран открывается длинным движением пальца вбок. Обратно ведёт «Домой».</string>
     <string name="tile">Плитка</string>
     <string name="white_theme">Тёмные плитки на белом</string>
     <string name="type_code">Введите: %1$s</string>

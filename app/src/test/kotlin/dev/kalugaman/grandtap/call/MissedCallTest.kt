@@ -94,6 +94,7 @@ class MissedCallTest {
         val tile = Tile.Person("Anya", "555 0100", "photo-1.jpg")
 
         assertEquals(tile, missed(call("5550100", ago = 5), tiles = listOf(boris, tile)))
+        assertEquals("On the right screen", tile, missed(call("5550100", ago = 5), tiles = List(12) { boris } + tile))
         assertEquals(otherAnna, missed(call("5550103", ago = 5), tiles = listOf(tile)))
     }
 

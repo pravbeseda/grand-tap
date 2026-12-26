@@ -7,8 +7,13 @@ import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.kalugaman.grandtap.config.LauncherConfig
+import kotlinx.coroutines.runBlocking
 
 /** Runs a command as the shell, which sees and does more than the app is allowed to. */
 fun shell(command: String): String {
@@ -26,6 +31,31 @@ fun SemanticsNode.textLayout(): TextLayoutResult {
     val results = mutableListOf<TextLayoutResult>()
     config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
     return results.single()
+}
+
+fun ComposeTestRule.isShown(matcher: SemanticsMatcher) = onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+/** The first second of a screen ignores taps, and a turned phone shows the screen twice. */
+fun ComposeTestRule.tapUntil(
+    target: SemanticsMatcher,
+    condition: () -> Boolean,
+) = waitInRealTime {
+    if (isShown(target)) onNode(target).performClick()
+    waitForIdle()
+    condition()
+}
+
+/** The `waitUntil` of Compose would run a countdown down. */
+fun waitInRealTime(condition: () -> Boolean) {
+    repeat(100) {
+        if (condition()) return
+        Thread.sleep(50)
+    }
+    error("Waited in vain")
+}
+
+fun GrandTapApp.save(config: LauncherConfig) {
+    runBlocking { configStore.update { config } }
 }
 
 /** Does [action] while the phone behaves as it does with a screen reader. */

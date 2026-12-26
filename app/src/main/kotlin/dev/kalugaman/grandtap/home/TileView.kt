@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -60,11 +61,12 @@ fun TileView(
     }
 }
 
+/** Never the picture of the tile that was here before: a photo above the name of somebody else could lead to a wrong call. */
 @Composable
 private fun picture(
     tile: Tile,
     images: TileImages,
-) = readOnReturn(images.recent(tile), tile) { images.load(tile) }
+) = key(tile) { readOnReturn(images.recent(tile)) { images.load(tile) } }
 
 @Composable
 private fun LabelledTile(

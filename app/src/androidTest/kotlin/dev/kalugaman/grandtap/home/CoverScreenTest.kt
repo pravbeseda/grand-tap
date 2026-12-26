@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.Tile
+import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.textLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -49,6 +53,7 @@ class CoverScreenTest {
     private val countdown = countdown(anna)
     private val ended = mutableListOf<Cover>()
     private var touches = 0
+    private var config = LauncherConfig()
     private var shown by mutableStateOf(Shown(countdown))
 
     private data class Shown(
@@ -69,6 +74,23 @@ class CoverScreenTest {
         pass(10_000)
 
         assertEquals(listOf<Cover>(next), ended)
+    }
+
+    /** Yellow, blue and green are the tiles at the top left of the main, the left and the right screen. */
+    @Test
+    fun theCountdownHasTheColourOfTheTile() {
+        val boris = Tile.Person("Boris", "555 0101")
+        val clara = Tile.Person("Clara", "555 0102")
+        config = LauncherConfig().withTile(0) { anna }.withTile(6) { boris }.withTile(12) { clara }
+        show()
+
+        for ((person, color) in listOf(anna to 0xFFFFD60A, boris to 0xFF5CD6FF, clara to 0xFF6EE77A)) {
+            shown = Shown(countdown(person))
+            pass(100)
+            val screen = compose.onRoot().captureToImage().toPixelMap()
+
+            assertEquals(person.label, Color(color), screen[screen.width / 20, screen.height / 3])
+        }
     }
 
     /** Waiting for the finger to lift would let the call through under a finger that stays. */
@@ -171,7 +193,7 @@ class CoverScreenTest {
                     DeviceConfigurationOverride.FontScale(2f) then
                     DeviceConfigurationOverride.Locales(LocaleList(shown.language))
             DeviceConfigurationOverride(phone) {
-                CoverScreen(shown.cover, LauncherConfig(), images, onCancel = { touches++ }, onTimeUp = { ended += it })
+                CoverScreen(shown.cover, config, images, onCancel = { touches++ }, onTimeUp = { ended += it })
             }
         }
         pass(100)

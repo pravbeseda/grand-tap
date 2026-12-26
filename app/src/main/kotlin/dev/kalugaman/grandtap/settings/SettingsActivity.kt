@@ -28,9 +28,11 @@ import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.home.HomeActivity
+import dev.kalugaman.grandtap.home.HomePage
 import dev.kalugaman.grandtap.home.TileView
 import dev.kalugaman.grandtap.home.tryToStart
 import dev.kalugaman.grandtap.ui.palette
+import dev.kalugaman.grandtap.ui.tile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -69,7 +71,10 @@ class SettingsActivity : ComponentActivity() {
             Page.MENU -> {
                 MenuPage(
                     config,
+                    HomePage.of(index),
                     app.tileImages,
+                    // Kept with the tile, so that every way back to the menu finds the same screen.
+                    onShow = { index = it.tiles.first },
                     MenuActions(
                         onTile = {
                             index = it
@@ -117,11 +122,11 @@ class SettingsActivity : ComponentActivity() {
         index: Int,
         onChooseApp: () -> Unit,
     ) {
-        val tile = config.tiles[index]
+        val tile = config.allTiles[index]
         val palette = config.theme.palette
         TilePage(
             tile = tile,
-            preview = { TileView(tile, palette.tiles[index], palette.onTile, app.tileImages, it) },
+            preview = { TileView(tile, palette.tile(index), palette.onTile, app.tileImages, it) },
             onPerson = { picked ->
                 if (picked == null) say(R.string.cannot_open) else app.settingsEditor.fill(index) { app.pickedContacts.read(picked) }
             },

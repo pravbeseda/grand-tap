@@ -7,8 +7,10 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
@@ -31,6 +34,8 @@ import dev.kalugaman.grandtap.config.withTile
 import dev.kalugaman.grandtap.home.HOLD_MILLIS
 import dev.kalugaman.grandtap.home.HomeActivity
 import dev.kalugaman.grandtap.installedApps
+import dev.kalugaman.grandtap.isShown
+import dev.kalugaman.grandtap.save
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
 import kotlinx.coroutines.flow.first
@@ -57,7 +62,7 @@ class SettingsActivityTest {
 
     @Before
     @After
-    fun reset() = save(LauncherConfig())
+    fun reset() = app.save(LauncherConfig())
 
     @Test
     fun opensAfterHoldingTheClockAndTypingTheCode() {
@@ -84,7 +89,7 @@ class SettingsActivityTest {
 
     @Test
     fun needsNoVoiceWhenSpeechIsOff() {
-        save(LauncherConfig(speechEnabled = false))
+        app.save(LauncherConfig(speechEnabled = false))
         onTheChecklist {
             waitFor(hasText(text(R.string.home_screen)))
 
@@ -153,6 +158,45 @@ class SettingsActivityTest {
         }
     }
 
+    /** Six tiles are filled one after another, and the next one must not land on the main screen. */
+    @Test
+    fun aTileOfASideScreenIsFilledAndLeadsBackToItsScreen() {
+        val first = runBlocking { app.installedApps.list() }.first().label
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 16)).use {
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNodeWithText(text(R.string.choose_app)).performClick()
+            waitFor(hasText(first))
+            compose.onAllNodesWithText(first).onFirst().performClick()
+            waitFor(hasText(text(R.string.clear_tile)))
+            assertEquals(first, saved().rightTiles[4].label)
+
+            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+
+            waitFor(hasText(text(R.string.right_screen).replace(' ', '\n')) and isSelected())
+            compose.onAllNodesWithText(first).onFirst().assertExists()
+        }
+    }
+
+    /** The first tile of another screen would be somebody else. */
+    @Test
+    fun theMenuComesBackWithTheScreenThatWasChosenThere() {
+        val first = runBlocking { app.installedApps.list() }.first().label
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 0)).use {
+            val rightScreen = hasText(text(R.string.right_screen).replace(' ', '\n'))
+            waitFor(hasText(text(R.string.choose_app)))
+            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+            waitFor(rightScreen)
+            compose.onNode(rightScreen).performClick()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.all_apps)))
+            compose.onNodeWithText(text(R.string.all_apps)).performClick()
+            waitFor(hasText(first))
+
+            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+
+            waitFor(rightScreen and isSelected())
+        }
+    }
+
     @Test
     fun openingAnAppLeavesTheSettings() {
         val first = runBlocking { app.installedApps.list() }.first().label
@@ -199,7 +243,7 @@ class SettingsActivityTest {
     @Test
     fun keepsTheTileAndTheHalfTypedNameWhenThePhoneTurns() {
         // Digits, because the keyboard of Android 8 puts back a word that a test replaces behind its back.
-        save(LauncherConfig().withTile(2) { anna.copy(label = "11") })
+        app.save(LauncherConfig().withTile(2) { anna.copy(label = "11") })
         ActivityScenario.launch<SettingsActivity>(SettingsActivity.forTile(app, 2)).use { scenario ->
             waitFor(hasText(text(R.string.label)))
             compose.onNodeWithText(text(R.string.label)).performClick()
@@ -216,7 +260,7 @@ class SettingsActivityTest {
 
     @Test
     fun keepsTheTileOpenedFromTheMenuWhenTheActivityIsLost() {
-        save(LauncherConfig().withTile(2) { anna })
+        app.save(LauncherConfig().withTile(2) { anna })
         ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use { scenario ->
             waitFor(showsTheCode)
             compose.codeOnTheScreen().forEach(compose::typeDigit)
@@ -252,18 +296,11 @@ class SettingsActivityTest {
         waitFor(clock)
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) =
-        compose.waitUntil(TIMEOUT) {
-            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-        }
+    private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntil(TIMEOUT) { compose.isShown(matcher) }
 
     private fun text(id: Int) = app.getString(id)
 
     private fun saved() = runBlocking { app.configStore.config.first() }
-
-    private fun save(config: LauncherConfig) {
-        runBlocking { app.configStore.update { config } }
-    }
 
     private companion object {
         const val TIMEOUT = 10_000L
