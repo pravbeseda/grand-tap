@@ -34,9 +34,10 @@ class InstalledApps(
     /** Null when the phone has no such app, or one without an icon. */
     suspend fun find(purpose: Purpose): Tile.App? =
         withContext(io) {
-            answersTo(purpose).iconAmong(query(launcherIntent()))?.let {
-                Tile.App(context.getString(purpose.label), it.packageName, it.activityName)
-            }
+            val answers = answersTo(purpose)
+            // Not all the icons of the phone: a new one shows nothing until the first tiles are found.
+            val icons = answers.map { it.packageName }.distinct().flatMap { query(launcherIntent().setPackage(it)) }
+            answers.iconAmong(icons)?.let { Tile.App(context.getString(purpose.label), it.packageName, it.activityName) }
         }
 
     /** Calls and messages only go to the app that the phone uses for them: many a messenger offers to send an SMS too. */

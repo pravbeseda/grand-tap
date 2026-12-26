@@ -55,6 +55,9 @@ class DefaultLayoutTest {
         assertEquals(dialer.takeIf { it in icons }, tiles[0]?.packageName)
         assertEquals(Telephony.Sms.getDefaultSmsPackage(app).takeIf { it in icons }, tiles[1]?.packageName)
         assertEquals("Among $cameras", cameras.any { it in icons }, tiles[2]?.packageName in cameras)
+        for ((tile, name) in tiles.zip(listOf(R.string.calls, R.string.messages, R.string.camera))) {
+            assertEquals(tile?.let { app.getString(name) }, tile?.label)
+        }
     }
 
     private fun <T> onANewPhone(action: suspend (ConfigStore) -> T): T =
