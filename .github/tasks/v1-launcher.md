@@ -61,7 +61,7 @@ Chosen as defaults, open to correction:
 
 - The helper puts it on a tile. A tap first asks "Open the regular phone? To come back, turn the screen off", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The question behaves as the one about a missed call does, and closing it leads to the main screen.
 - It opens the home screen that came with the phone, not another one that was installed later, and only without such a one any other. Nothing changes in the settings of Android: Grand Tap stays the default launcher and sends the Home button on.
-- When the phone falls asleep, Grand Tap comes back, also over an app that is open. Not during a call, also one of a messenger, which the user would not find again behind the tiles: then only the Home button leads to them, and otherwise the next sleep does. Its icon among the apps leads back earlier.
+- When the phone falls asleep, Grand Tap comes back, also over an app that is open. Not during a call, also one that rings in silence or one of a messenger, which the user would not find again behind the tiles: then only the Home button leads to them, and otherwise the next sleep does. Its icon among the apps leads back earlier.
 - That the regular phone is open is kept only in memory: after a crash the Home button leads to the tiles.
 - On Android 10 and later only the default launcher always comes back by itself. Known limit: Android 17 tells of a sleep half a second late, so who wakes the phone and presses Home at once sees the other home screen flash.
 
@@ -149,7 +149,7 @@ data class LauncherConfig(
 | Permission | Why | If denied |
 |---|---|---|
 | `CALL_PHONE` | Call in one tap | The dialler opens with the number |
-| `READ_PHONE_STATE` | No second call while the phone rings or is in a call. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number |
+| `READ_PHONE_STATE` | No second call while the phone rings or is in a call, and no tiles over one that rings in silence. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number. When the screen goes off, the tiles may cover a call that rings in silence |
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |

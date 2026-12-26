@@ -6,6 +6,7 @@ import android.media.AudioManager
 import dev.kalugaman.grandtap.call.Caller
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.call.MissedCalls
+import dev.kalugaman.grandtap.call.isInPhoneCall
 import dev.kalugaman.grandtap.config.ConfigStore
 import dev.kalugaman.grandtap.home.DeviceStatus
 import dev.kalugaman.grandtap.home.HomeActivity
@@ -45,8 +46,8 @@ open class GrandTapApp : Application() {
     protected fun stockLauncher(start: () -> Boolean) =
         StockLauncher(
             sleep = deviceStatus.sleep,
-            // Also while it rings, and calls of messengers.
-            isInCall = { getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL },
+            // Only the audio mode tells of the calls of messengers, but it stays the usual one while a phone call rings in silence.
+            isInCall = { isInPhoneCall() || getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL },
             start = start,
             comeBack = { tryToStart(Intent(this, HomeActivity::class.java)) },
         )

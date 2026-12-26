@@ -78,7 +78,7 @@ class Caller(
  * Also while it rings: Android would answer a second call with a small dialog, or put the first one on hold. Calls of messengers
  * do not count. Without the permission the app may not call either, and the dialler opens.
  */
-private fun Context.isInPhoneCall(): Boolean =
+fun Context.isInPhoneCall(): Boolean =
     try {
         getSystemService(TelecomManager::class.java).isInManagedCall
     } catch (ignored: SecurityException) {
