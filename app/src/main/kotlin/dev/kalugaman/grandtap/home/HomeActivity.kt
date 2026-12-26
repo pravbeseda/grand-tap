@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -160,10 +161,10 @@ class HomeActivity : ComponentActivity() {
                 actions =
                     HomeActions(
                         onTapClock = { tap { app.speaker.say(spoken(header)) } },
-                        onHoldClock = { startActivity(SettingsActivity.locked(this)) },
+                        onHoldClock = ::openSettings,
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         onPage = { next -> tap { pages.turnTo(next) } },
-                        onTile = { index -> tap { act(index, config.allTiles[index]) } },
+                        onTile = { index -> tap { act(config.allTiles[index]) } },
                     ),
             )
         }
@@ -179,13 +180,10 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun act(
-        index: Int,
-        tile: Tile,
-    ) {
+    private fun act(tile: Tile) {
         when (tile) {
             Tile.Empty -> {
-                startActivity(SettingsActivity.forTile(this, index))
+                openSettings()
             }
 
             is Tile.Person -> {
@@ -241,6 +239,8 @@ class HomeActivity : ComponentActivity() {
         }
     }
 }
+
+private fun Context.openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
 
 private fun Window.hideStatusBar() =
     WindowCompat.getInsetsController(this, decorView).run {

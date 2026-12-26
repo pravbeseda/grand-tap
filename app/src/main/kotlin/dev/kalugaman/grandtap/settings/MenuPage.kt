@@ -3,6 +3,7 @@ package dev.kalugaman.grandtap.settings
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,19 +49,15 @@ fun MenuPage(
         }
         item { ScreenTabs(shown, onShow) }
         item {
-            // Here an empty tile can always be filled, also after the setup.
-            TileGrid(
-                config = config.copy(setupDone = false),
-                page = shown,
-                images = images,
-                onTile = actions.onTile,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(GridHeight)
-                        .background(config.theme.palette.background)
-                        .padding(TileGap),
-            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(GridHeight)
+                    .background(config.theme.palette.background)
+                    .padding(TileGap),
+            ) {
+                TileGrid(config, shown, images, showsEmpty = true, actions.onTile)
+            }
         }
         if (shown != HomePage.MAIN) {
             item { Text(stringResource(R.string.side_screen_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }

@@ -42,7 +42,7 @@ Chosen as defaults, open to correction:
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
 - A long press on a tile is a tap like any other, because slow fingers stay longer; it never edits the tile. On the main screen Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
-- Before setup is finished, empty tiles show a "+" that opens the tile page without the digits. Afterwards they are blank and inert.
+- An empty tile is blank and inert: tiles are filled only in the settings. While there is no tile at all, one huge "Set up" button stands in their place, because nobody would guess the hold on the clock. It leads to the digits, as the hold does.
 - A tile never shows the picture of the one that was in its place before, not even while its own is loading.
 
 ### Side screens
@@ -111,7 +111,7 @@ Chosen as defaults, open to correction:
   3. A voice, unless speech is off. It leads to the voices that the chosen speech engine offers. Without an engine that works and knows the language it says that one has to be installed, and leads to the choice of an engine. While a voice is missing, the page looks for it every 5 seconds, because it may be downloaded in the background.
   4. The default launcher, the last one, because newer versions of Android open the home screen as soon as it is chosen.
 - The tab of a side screen says how the screen is opened. The names on the tabs stay whole with the largest system font.
-- Back from a tile leads to the menu, also after "+". The menu always comes back with the tab that was open, or of the tile. Until setup is finished, the menu explains how to come back, and the checklist always does: nothing on the home screen reveals the hold.
+- Back from a tile leads to the menu. The menu always comes back with the tab that was open, or of the tile. Until setup is finished, the menu explains how to come back, and the checklist always does: nothing on the home screen reveals the hold.
 - Every choice is saved at once, one after another. Only the label waits for its "Save" button.
 - A person is picked in the phone's own contact list, which needs no permission. `READ_CONTACTS`, for the photo, `READ_CALL_LOG`, `CALL_PHONE` and `READ_PHONE_STATE` are asked for first, and the list opens whatever the answers.
 - Opening an app from the list closes the settings, so Back from it leads home.

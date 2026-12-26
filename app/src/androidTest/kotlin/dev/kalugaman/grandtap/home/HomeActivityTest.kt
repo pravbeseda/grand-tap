@@ -11,7 +11,6 @@ import android.text.format.DateFormat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -29,6 +28,7 @@ import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.isShown
+import dev.kalugaman.grandtap.settings.showsTheCode
 import dev.kalugaman.grandtap.shell
 import dev.kalugaman.grandtap.speech.FakeSpeech
 import dev.kalugaman.grandtap.waitInRealTime
@@ -54,7 +54,7 @@ class HomeActivityTest {
 
     private val context = ApplicationProvider.getApplicationContext<GrandTapApp>()
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    private val add = context.getString(R.string.add_tile)
+    private val setUp = hasText(context.getString(R.string.set_up))
     private val chargePhone = context.getString(R.string.charge_phone)
 
     @Before
@@ -72,11 +72,11 @@ class HomeActivityTest {
     }
 
     @Test
-    fun showsTheRealTimeAndSixTilesToFill() {
+    fun showsTheRealTimeAndTheWayToTheSettings() {
         val before = clock()
 
         ActivityScenario.launch(HomeActivity::class.java).use {
-            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(add).fetchSemanticsNodes().size == 6 }
+            compose.waitUntil(TIMEOUT) { compose.isShown(setUp) }
 
             val possible = hasText(before) or hasText(clock())
             assertEquals(1, compose.onAllNodes(possible).fetchSemanticsNodes().size)
@@ -170,23 +170,21 @@ class HomeActivityTest {
     }
 
     @Test
-    fun aTremblingTapOnAnEmptyTileOpensSettingsOnce() {
+    fun aTremblingTapOpensTheSettingsOnce() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             // Not after a fixed time: a phone that turns shows the screen twice, and each time the first second ignores taps.
             waitInRealTime {
-                if (compose.isShown(hasContentDescription(add))) {
-                    compose.onAllNodesWithContentDescription(add)[0].performTouchInput {
+                if (compose.isShown(setUp)) {
+                    compose.onNode(setUp).performTouchInput {
                         click()
                         advanceEventTime(120)
                         click()
                     }
                 }
                 compose.waitForIdle()
-                compose.isShown(hasText(context.getString(R.string.choose_app)))
+                compose.isShown(showsTheCode)
             }
             Thread.sleep(OPENING)
-            shell("input keyevent KEYCODE_BACK")
-            waitForText(R.string.finish_setup)
             shell("input keyevent KEYCODE_BACK")
             compose.waitUntil(TIMEOUT) { scenario.state == Lifecycle.State.RESUMED }
         }
@@ -202,18 +200,15 @@ class HomeActivityTest {
     @Test
     fun aTapRightAfterTheHomeScreenAppearedIsIgnored() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
-            compose.waitUntil(TIMEOUT) { compose.onAllNodesWithContentDescription(add).fetchSemanticsNodes().size == 6 }
+            compose.waitUntil(TIMEOUT) { compose.isShown(setUp) }
             scenario.moveToState(Lifecycle.State.STARTED).moveToState(Lifecycle.State.RESUMED)
 
-            compose.onAllNodesWithContentDescription(add)[0].performClick()
+            compose.onNode(setUp).performClick()
 
             Thread.sleep(OPENING)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }
     }
-
-    private fun waitForText(id: Int) =
-        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(context.getString(id)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun clock() = headerState(LocalDateTime.now(), null, Locale.getDefault(), DateFormat.is24HourFormat(context)).time
 

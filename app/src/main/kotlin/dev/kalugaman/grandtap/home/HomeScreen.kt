@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.palette
 
 private const val HEADER_SHARE = 0.27f
@@ -56,17 +58,19 @@ fun HomeScreen(
                             .padding(start = TileGap, top = TileGap, end = TileGap),
                 )
             }
-            TileGrid(
-                config = config,
-                page = page,
-                images = images,
-                onTile = actions.onTile,
-                modifier =
-                    Modifier
-                        .weight(1 - HEADER_SHARE)
-                        .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(TileGap),
-            )
+            Box(
+                Modifier
+                    .weight(1 - HEADER_SHARE)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(TileGap),
+            ) {
+                if (config.allTiles.all { it == Tile.Empty }) {
+                    // Nobody would guess the hold on the clock. One button stands for all the empty tiles.
+                    BigButton(R.string.set_up, palette.tiles.first(), palette.onTile, { actions.onTile(0) }, Modifier.fillMaxSize())
+                } else {
+                    TileGrid(config, page, images, showsEmpty = false, actions.onTile)
+                }
+            }
         }
     }
 }

@@ -1,6 +1,5 @@
 package dev.kalugaman.grandtap.settings
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -36,7 +35,7 @@ import dev.kalugaman.grandtap.ui.tile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The helper's screens. The gate comes first unless the helper is still filling empty tiles from the home screen. */
+/** The helper's screens, behind the gate. */
 class SettingsActivity : ComponentActivity() {
     private val app get() = application as GrandTapApp
 
@@ -60,8 +59,8 @@ class SettingsActivity : ComponentActivity() {
 
     @Composable
     private fun Pages(config: LauncherConfig) {
-        var page by rememberSaveable { mutableStateOf(if (intent.hasExtra(TILE)) Page.TILE else Page.GATE) }
-        var index by rememberSaveable { mutableIntStateOf(intent.getIntExtra(TILE, 0)) }
+        var page by rememberSaveable { mutableStateOf(Page.GATE) }
+        var index by rememberSaveable { mutableIntStateOf(0) }
         BackHandler(enabled = page.back != null) { page.back?.let { page = it } }
         when (page) {
             Page.GATE -> {
@@ -152,16 +151,4 @@ class SettingsActivity : ComponentActivity() {
     private fun say(
         @StringRes text: Int,
     ) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-
-    companion object {
-        private const val TILE = "tile"
-
-        fun locked(context: Context) = Intent(context, SettingsActivity::class.java)
-
-        /** Without the gate: only for an empty tile, before the setup is finished. */
-        fun forTile(
-            context: Context,
-            index: Int,
-        ): Intent = locked(context).putExtra(TILE, index)
-    }
 }
