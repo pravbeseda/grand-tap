@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.provider.Settings
 import dev.kalugaman.grandtap.config.Tile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -47,8 +46,6 @@ class InstalledApps(
             }.stockFirst(context.packageName)
             .any { context.tryToStart(Intent(home).setClassName(it.packageName, it.activityName)) }
     }
-
-    fun openAndroidSettings(): Boolean = context.tryToStart(Intent(Settings.ACTION_SETTINGS))
 
     private fun launcherIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 }

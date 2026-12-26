@@ -53,6 +53,8 @@
     <string name="yesterday">Yesterday</string>
     <string name="speech">Speak aloud</string>
     <string name="check_phone">Check the phone</string>
+    <string name="default_launcher">Default launcher</string>
+    <string name="default_launcher_hint">What the phone always returns to: Grand Tap or another app</string>
     <string name="permissions">Permissions</string>
     <string name="permissions_done">Everything is allowed.</string>
     <string name="allow_there">“Permissions”: allow everything</string>

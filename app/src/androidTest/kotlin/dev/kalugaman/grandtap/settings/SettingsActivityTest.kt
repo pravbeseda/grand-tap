@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityMonitor
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollAction
@@ -100,30 +101,26 @@ class SettingsActivityTest {
     /** The engine of the tests has no list of voices, so the next page is the one of Android. */
     @Test
     fun opensTheFirstPageThatThePhoneHas() {
-        val android = "com.android.settings"
-        val asked = CopyOnWriteArrayList<Intent>()
-        val monitor =
-            object : ActivityMonitor() {
-                override fun onStartActivity(intent: Intent): ActivityResult? {
-                    asked += intent
-                    return if (intent.action.orEmpty().startsWith(android)) ActivityResult(Activity.RESULT_CANCELED, null) else null
-                }
-            }
+        val android = "com.android.settings.TTS_SETTINGS"
         onTheChecklist {
             waitFor(hasText(text(R.string.voice_done)))
-            InstrumentationRegistry.getInstrumentation().addMonitor(monitor)
-            try {
-                compose.onNodeWithText(text(R.string.voice)).performClick()
-                compose.waitForIdle()
-            } finally {
-                InstrumentationRegistry.getInstrumentation().removeMonitor(monitor)
-            }
 
-            assertEquals(listOf("android.speech.tts.engine.INSTALL_TTS_DATA", "com.android.settings.TTS_SETTINGS"), asked.map { it.action })
-            val inATaskOfItsOwn = asked.filter { it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 }
-            assertEquals("Back would lead to where Android's settings were left", emptyList<Intent>(), inATaskOfItsOwn)
+            assertEquals(listOf("android.speech.tts.engine.INSTALL_TTS_DATA", android), pagesAskedForBy(R.string.voice, android))
         }
     }
+
+    @Test
+    fun theMenuLeadsToTheChoiceOfTheDefaultLauncher() =
+        ActivityScenario.launch<SettingsActivity>(SettingsActivity.locked(app)).use {
+            waitFor(showsTheCode)
+            compose.codeOnTheScreen().forEach(compose::typeDigit)
+            waitFor(hasText(text(R.string.speech)))
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.default_launcher)))
+
+            val pages = pagesAskedForBy(R.string.default_launcher, Settings.ACTION_HOME_SETTINGS)
+
+            assertEquals(listOf(Settings.ACTION_HOME_SETTINGS), pages)
+        }
 
     @Test
     fun fallingAsleepReturnsToTheHomeScreen() {
@@ -285,6 +282,31 @@ class SettingsActivityTest {
 
             compose.waitUntil(TIMEOUT) { saved().tiles[2] == Tile.Empty }
         }
+    }
+
+    /** What a tap on [row] asks Android for. The page of Android itself, [last], does not open. */
+    private fun pagesAskedForBy(
+        row: Int,
+        last: String,
+    ): List<String?> {
+        val asked = CopyOnWriteArrayList<Intent>()
+        val monitor =
+            object : ActivityMonitor() {
+                override fun onStartActivity(intent: Intent): ActivityResult? {
+                    asked += intent
+                    return if (intent.action == last) ActivityResult(Activity.RESULT_CANCELED, null) else null
+                }
+            }
+        InstrumentationRegistry.getInstrumentation().addMonitor(monitor)
+        try {
+            compose.onNodeWithText(text(row)).performClick()
+            compose.waitForIdle()
+        } finally {
+            InstrumentationRegistry.getInstrumentation().removeMonitor(monitor)
+        }
+        val inATaskOfItsOwn = asked.filter { it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 }
+        assertEquals("Back would lead to where Android's settings were left", emptyList<Intent>(), inATaskOfItsOwn)
+        return asked.map { it.action }
     }
 
     private fun onTheChecklist(action: () -> Unit) =

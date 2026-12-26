@@ -1,6 +1,8 @@
 package dev.kalugaman.grandtap.settings
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +61,7 @@ class MenuPageTest {
         show(fontScale = 2f)
 
         compose.onNodeWithText("Чтобы вернуться сюда", substring = true).assertIsDisplayed()
-        for (row in listOf("Говорить вслух", "Завершить настройку", "Все приложения", "Настройки Android")) {
+        for (row in listOf("Говорить вслух", "Завершить настройку", "Лончер по умолчанию", "Все приложения", "Настройки Android")) {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(row))
             compose.onNodeWithText(row).assertIsDisplayed()
         }
@@ -82,12 +84,25 @@ class MenuPageTest {
     @Test
     fun leadsBackToTheChecklistAfterTheSetup() {
         val opened = mutableListOf<Page>()
-        show(fontScale = 1f, LauncherConfig(setupDone = true)) { opened += it }
+        show(fontScale = 1f, LauncherConfig(setupDone = true), onPage = { opened += it })
 
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Проверить телефон"))
         compose.onNodeWithText("Проверить телефон").performClick()
 
         assertEquals(listOf(Page.CHECKLIST), opened)
+    }
+
+    @Test
+    fun leadsToTheChoiceOfTheLauncherAndToTheSettingsOfAndroid() {
+        val opened = mutableListOf<String?>()
+        show(fontScale = 1f, onOpen = { pages -> opened += pages.map { it.action } })
+
+        for (row in listOf("Лончер по умолчанию", "Настройки Android")) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(row))
+            compose.onNodeWithText(row).performClick()
+        }
+
+        assertEquals(listOf(Settings.ACTION_HOME_SETTINGS, Settings.ACTION_SETTINGS), opened)
     }
 
     @Test
@@ -125,6 +140,7 @@ class MenuPageTest {
         config: LauncherConfig = LauncherConfig(),
         onTile: (Int) -> Unit = {},
         onPage: (Page) -> Unit = {},
+        onOpen: (List<Intent>) -> Unit = {},
     ) {
         compose.setContent {
             val phone =
@@ -133,7 +149,7 @@ class MenuPageTest {
             DeviceConfigurationOverride(phone) {
                 var shown by remember { mutableStateOf(HomePage.MAIN) }
                 val images = remember { TileImages(context) }
-                MaterialTheme { MenuPage(config, shown, images, { shown = it }, MenuActions(onTile, {}, {}, {}, onPage, {})) }
+                MaterialTheme { MenuPage(config, shown, images, { shown = it }, MenuActions(onTile, {}, {}, {}, onPage, onOpen)) }
             }
         }
     }
