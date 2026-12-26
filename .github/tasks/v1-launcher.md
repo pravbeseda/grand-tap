@@ -59,7 +59,7 @@ Chosen as defaults, open to correction:
 
 ### Regular phone
 
-- The helper puts it on a tile. A tap first asks "Open the regular phone? To come back, turn the screen off", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The question behaves as the one about a missed call does, and closing it leads to the main screen.
+- The helper puts it on a tile. A tap first asks "Open the regular phone? To come back, turn the screen off", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The way back is only spoken, not written, also when speech is off: the owner prefers the largest letters for the question, and the helper explains it beforehand. The question behaves as the one about a missed call does, and closing it leads to the main screen.
 - It opens the home screen that came with the phone, not another one that was installed later, and only without such a one any other. Nothing changes in the settings of Android: Grand Tap stays the default launcher and sends the Home button on.
 - When the phone falls asleep, Grand Tap comes back, also over an app that is open. Not during a call, also one that rings in silence or one of a messenger, which the user would not find again behind the tiles: then only the Home button leads to them, and otherwise the next sleep does. Its icon among the apps leads back earlier.
 - That the regular phone is open is kept only in memory: after a crash the Home button leads to the tiles.
