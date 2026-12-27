@@ -110,11 +110,29 @@ class SwipeTest {
         }
     }
 
+    /** TeamViewer may tell late or never that the finger has lifted, and the screen would stop halfway. */
+    @Test
+    fun theScreenTurnsBeforeTheFingerLiftsAndTheRestOfTheMovementDoesNothing() {
+        val start = left("M1")
+
+        touch("M2") { glide(x = -64, y = 0, millis = 200) }
+
+        assertEquals(start, left("R1"), 1f)
+        assertEnd(HomePage.RIGHT)
+
+        for (x in listOf(-100, 200)) compose.onRoot().performTouchInput { glide(x, y = 0, millis = 200) }
+        compose.waitForIdle()
+
+        assertEquals(start, left("R1"), 1f)
+        lift()
+        assertEnd(HomePage.RIGHT)
+    }
+
     @Test
     fun aSwipeThatGoesBackIsNone() {
         touch("M2") {
-            glide(x = -130, y = 0, millis = 200)
-            glide(x = 100, y = 0, millis = 200)
+            glide(x = -56, y = 0, millis = 200)
+            glide(x = 50, y = 0, millis = 200)
             up()
         }
 
@@ -125,7 +143,7 @@ class SwipeTest {
     @Test
     fun aSwipeThatThePhoneTakesAwayIsNone() {
         touch("M2") {
-            glide(x = -140, y = 0, millis = 200)
+            glide(x = -56, y = 0, millis = 200)
             cancel()
         }
 
@@ -172,21 +190,30 @@ class SwipeTest {
         assertEnd(HomePage.MAIN)
     }
 
-    /** The user sees that the screen is about to turn while the finger is still down. */
+    /** Nothing has moved on the wrong side, so the user goes on to the other one without lifting the finger. */
+    @Test
+    fun aFingerThatHasFoundNoScreenOnOneSideStillOpensTheOther() {
+        config = config.copy(leftTiles = List(8) { Tile.Empty })
+
+        touch("M1") {
+            glide(x = 70, y = 0, millis = 200)
+            glide(x = -140, y = 0, millis = 200)
+            up()
+        }
+
+        assertEnd(HomePage.RIGHT)
+    }
+
+    /** The user sees that the screen is about to turn. */
     @Test
     fun theScreenGoesWithTheFingerAndTheNextOneComesInBesideIt() {
         val start = left("M1")
 
-        touch("M2") { glide(x = -150, y = 0, millis = 200) }
+        touch("M2") { glide(x = -55, y = 0, millis = 200) }
 
-        assertEquals(start - 150, left("M1"), 1f)
-        assertEquals(rightTile, colorAt(x = 360 - 150 + 30))
+        assertEquals(start - 30, left("M1"), 1f)
+        assertEquals(rightTile, colorAt(x = 350))
         assertEnd(HomePage.MAIN)
-
-        lift()
-
-        assertEquals(start, left("R1"), 1f)
-        assertEnd(HomePage.RIGHT)
     }
 
     /** A real finger is somewhere else in every frame. */
@@ -196,10 +223,10 @@ class SwipeTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("M2").performTouchInput { down(center) }
 
-        for (way in 10..200 step 10) {
-            compose.onNodeWithText("M2").performTouchInput { moveBy(Offset(-10.dp.toPx(), 0f)) }
+        for (way in 2..58 step 2) {
+            compose.onNodeWithText("M2").performTouchInput { moveBy(Offset(-2.dp.toPx(), 0f)) }
             compose.mainClock.advanceTimeByFrame()
-            if (way >= 100) assertEquals(start - way, left("M1"), 11f)
+            if (way >= 44) assertEquals(start - 2 * (way - 40), left("M1"), 5f)
         }
     }
 
@@ -252,8 +279,6 @@ class SwipeTest {
             down(center)
             glide(x = 64, y = 0, millis = 200)
         }
-        compose.mainClock.advanceTimeBy(200)
-        lift()
         compose.mainClock.advanceTimeBy(100)
         assertTrue("Still on its way", left("R1") > start + 1)
 
@@ -279,7 +304,7 @@ class SwipeTest {
         val start = left("M1")
 
         touch("M2") {
-            glide(x = -100, y = 0, millis = 200)
+            glide(x = -56, y = 0, millis = 200)
             down(1, center)
             moveBy(0, Offset(-1f, 0f))
         }
@@ -337,9 +362,10 @@ class SwipeTest {
         pane("Main screen")
     }
 
-    private fun turnTo(next: HomePage): Boolean {
-        if (!refusesTurns) page = next
-        return !refusesTurns
+    private fun turnTo(next: HomePage): (() -> Unit)? {
+        if (refusesTurns) return null
+        page = next
+        return {}
     }
 
     private fun people(
