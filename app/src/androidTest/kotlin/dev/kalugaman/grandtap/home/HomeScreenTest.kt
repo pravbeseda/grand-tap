@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -58,6 +60,8 @@ class HomeScreenTest {
     private val tapped = mutableListOf<Int>()
     private var missedTaps = 0
     private var setUps = 0
+    private var clockTaps = 0
+    private var holds = 0
     private var shown by mutableStateOf(Shown())
 
     private data class Shown(
@@ -89,13 +93,26 @@ class HomeScreenTest {
     }
 
     @Test
+    fun showsALightningBetweenTheBatteryAndItsLevelWhileThePhoneIsOnTheCharger() {
+        for (theme in ThemeChoice.entries) {
+            val shown = Shown(filled.copy(theme = theme), "ru", battery = Battery(80, charging = false))
+            show(shown)
+            assertEquals("$theme", false, somethingIsBetweenTheBatteryAnd("80%"))
+
+            show(shown.copy(battery = Battery(80, charging = true)))
+            assertEquals("$theme", true, somethingIsBetweenTheBatteryAnd("80%"))
+            compose.onNodeWithContentDescription("Заряд 80%. Телефон на зарядке").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun fitsEveryTextOnSmallAndLargePhonesWithTheLargestSystemFont() {
         val monday = LocalDateTime.of(2026, 12, 21, 20, 58)
         val wednesday = LocalDateTime.of(2026, 12, 23, 20, 58)
         val cases =
             listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp)).flatMap { size ->
                 ThemeChoice.entries.flatMap { theme ->
-                    listOf(Battery(100, charging = false), Battery(5, charging = false)).flatMap { battery ->
+                    listOf(Battery(100, charging = false), Battery(100, charging = true), Battery(5, charging = false)).flatMap { battery ->
                         listOf(
                             Shown(filled.copy(theme = theme), "ru", size, battery, monday),
                             Shown(filled.copy(theme = theme), "en", size, battery, wednesday),
@@ -137,6 +154,48 @@ class HomeScreenTest {
         compose.onNodeWithText("Зарядите телефон").assertIsDisplayed()
         compose.onNodeWithText("20:58").assertIsDisplayed()
         compose.onNodeWithText("Среда").assertDoesNotExist()
+    }
+
+    /** A finger that aims at the clock may land below it. */
+    @Test
+    fun theWholeHeaderIsTappedLikeTheClock() {
+        show(Shown(filled, "ru", battery = Battery(80, charging = true)))
+        compose.onNodeWithText("20:58").performClick()
+        compose.onNodeWithText("Среда").performClick()
+        compose.onNodeWithContentDescription("Заряд 80%", substring = true).performClick()
+        compose.runOnIdle { assertEquals(3, clockTaps) }
+
+        show(Shown(filled, "ru", battery = Battery(5, charging = false)))
+        compose.onNodeWithText("Зарядите телефон").performClick()
+        compose.runOnIdle { assertEquals(4, clockTaps) }
+
+        show(Shown(filled, "ru", missed = alexandra))
+        missedCall().performClick()
+        compose.runOnIdle { assertEquals(4 to 1, clockTaps to missedTaps) }
+    }
+
+    /** Only the clock itself leads to the settings. */
+    @Test
+    fun aLongPressBelowTheClockIsATap() {
+        show(Shown(filled, "ru"))
+
+        compose.onNodeWithText("Среда").performTouchInput {
+            down(center)
+            advanceEventTime(HOLD_MILLIS + 500)
+            up()
+        }
+
+        compose.runOnIdle { assertEquals(1 to 0, clockTaps to holds) }
+    }
+
+    /** The app is silent with a screen reader, so a tap would do nothing. */
+    @Test
+    fun aScreenReaderIsNotOfferedTheTapOnTheHeader() {
+        show(Shown(filled, "ru"))
+
+        for (node in listOf(compose.onNodeWithText("Среда"), compose.onNodeWithContentDescription("Заряд 100%"))) {
+            node.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        }
     }
 
     @Test
@@ -203,6 +262,11 @@ class HomeScreenTest {
 
         show(shown.copy(battery = Battery(15, charging = false)))
         level(15).assertIsDisplayed()
+
+        show(shown.copy(battery = Battery(80, charging = true), missed = alexandra))
+        compose
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд 80%. Телефон на зарядке"))
+            .assertIsDisplayed()
     }
 
     /** Nothing else on the screen tells how to get to the settings. */
@@ -314,12 +378,23 @@ class HomeScreenTest {
                         page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { true }) { tapped += it },
+                        actions = HomeActions({ clockTaps++ }, { holds++ }, { setUps++ }, { missedTaps++ }, { true }) { tapped += it },
                     )
                 }
             }
         }
         compose.waitForIdle()
+    }
+
+    private fun somethingIsBetweenTheBatteryAnd(level: String): Boolean {
+        val row = compose.onNodeWithContentDescription("Заряд $level", substring = true).fetchSemanticsNode()
+        val text = compose.onNodeWithText(level, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val icon = with(row.layoutInfo.density) { 21.dp.toPx() }
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val y =
+            row.boundsInRoot.center.y
+                .toInt()
+        return ((row.boundsInRoot.left + icon).toInt() until text.left.toInt()).any { pixels[it, y] != pixels[2, y] }
     }
 
     private fun tileHeight(name: String) =

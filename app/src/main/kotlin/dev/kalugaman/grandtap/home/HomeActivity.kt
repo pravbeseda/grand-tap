@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
@@ -25,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.CallResult
@@ -37,6 +39,7 @@ import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
 import dev.kalugaman.grandtap.speech.isExploredByTouch
 import dev.kalugaman.grandtap.ui.palette
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -73,6 +76,19 @@ class HomeActivity : ComponentActivity() {
             app.deviceStatus.sleep.collect {
                 covers.cancel()
                 pages.leave()
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // A cover has phrases of its own, and what happened behind it is old news.
+                snapshotFlow { covers.current == null }.collectLatest { isFree ->
+                    if (!isFree) return@collectLatest
+                    app.deviceStatus.battery.onChargerChange { connected ->
+                        val news = if (connected) R.string.charger_connected else R.string.charger_disconnected
+                        // The flow hears of a new cover a moment after it has begun to speak.
+                        if (covers.current == null) app.speaker.say(getString(news))
+                    }
+                }
             }
         }
         // One that is created anew gets the last of them again.
@@ -164,7 +180,7 @@ class HomeActivity : ComponentActivity() {
                 images = app.tileImages,
                 actions =
                     HomeActions(
-                        onTapClock = { tap { app.speaker.say(spoken(header)) } },
+                        onTapHeader = { tap { app.speaker.say(spoken(header)) } },
                         onHoldClock = { openSettings() },
                         onSetUp = { tap { openSettings() } },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
@@ -302,7 +318,7 @@ private fun Context.backHome(
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(
         header.time,
-        header.battery?.let { getString(R.string.battery_level, it.percent) },
+        header.battery?.let { getString(it.phrase, it.percent) },
         header.missed?.let { getString(R.string.missed_call, it.label) },
     ).joinToString(". ")
 

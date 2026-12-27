@@ -1,5 +1,7 @@
 package dev.kalugaman.grandtap.home
 
+import androidx.annotation.StringRes
+import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.Tile
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -11,7 +13,11 @@ private const val LARGE_LETTERS = 14
 data class Battery(
     val percent: Int,
     val charging: Boolean,
-)
+) {
+    /** Takes [percent]. */
+    @get:StringRes
+    val phrase get() = if (charging) R.string.battery_level_charging else R.string.battery_level
+}
 
 data class HeaderState(
     val time: String,
