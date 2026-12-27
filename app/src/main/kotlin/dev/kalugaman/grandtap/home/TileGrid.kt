@@ -17,10 +17,10 @@ import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.ui.palette
 import dev.kalugaman.grandtap.ui.tile
 
-private const val COLUMNS = 2
+const val TILE_COLUMNS = 2
 val TileGap = 8.dp
 
-/** The six tiles of one screen in the colours of the theme. The empty ones can only be filled in the settings. */
+/** The tiles of one screen in the colours of the theme. The empty ones can only be filled in the settings. */
 @Composable
 fun TileGrid(
     config: LauncherConfig,
@@ -31,7 +31,7 @@ fun TileGrid(
 ) {
     val palette = config.theme.palette
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(TileGap)) {
-        page.tiles.zip(config.allTiles.slice(page.tiles)).chunked(COLUMNS).forEach { row ->
+        page.tiles.zip(config.allTiles.slice(page.tiles)).chunked(TILE_COLUMNS).forEach { row ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 row.forEach { (index, tile) ->
                     val cell = Modifier.weight(1f).fillMaxHeight()

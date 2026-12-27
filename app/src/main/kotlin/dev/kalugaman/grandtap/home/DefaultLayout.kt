@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
-import dev.kalugaman.grandtap.config.TILE_COUNT
+import dev.kalugaman.grandtap.config.SIDE_TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 
 /** What the first tiles open. Which app that is depends on the phone, and so does its icon: the tile shows [symbol] instead. */
@@ -49,8 +49,8 @@ class DefaultLayout(
             )
         return config.copy(
             tiles = main.map { it ?: Tile.Empty },
-            leftTiles = List(TILE_COUNT) { Tile.Empty },
-            rightTiles = List(TILE_COUNT - 1) { Tile.Empty } + Tile.Settings(text(R.string.settings_tile)),
+            leftTiles = List(SIDE_TILE_COUNT) { Tile.Empty },
+            rightTiles = List(SIDE_TILE_COUNT - 1) { Tile.Empty } + Tile.Settings(text(R.string.settings_tile)),
         )
     }
 }

@@ -3,6 +3,7 @@ package dev.kalugaman.grandtap.ui
 import androidx.compose.ui.graphics.Color
 import dev.kalugaman.grandtap.config.ThemeChoice
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -40,11 +41,24 @@ class PaletteTest {
     fun `no place has the same colour on two screens`() {
         for (theme in ThemeChoice.entries) {
             val palette = theme.palette
-            val screens = List(18) { palette.tile(it) }.chunked(6)
+            val tiles = List(22) { palette.tile(it) }
+            val main = tiles.take(6)
+            val (left, right) = tiles.drop(6).chunked(8)
 
-            assertEquals(palette.tiles, screens.first())
-            for (screen in screens) assertEquals(palette.tiles.toSet(), screen.toSet())
-            for (place in 0..5) assertEquals("Place $place in $theme", 3, screens.map { it[place] }.toSet().size)
+            assertEquals(palette.tiles, main)
+            for (side in listOf(left, right)) assertEquals(palette.tiles.toSet(), side.toSet())
+            for (place in 0..1) assertNotEquals("Place $place of the first row in $theme", left[place], right[place])
+            // The main screen has its clock where the others have their first row.
+            for (place in 0..5) {
+                assertEquals("Place $place below it in $theme", 3, setOf(main[place], left[place + 2], right[place + 2]).size)
+            }
+        }
+    }
+
+    @Test
+    fun `only the main screen has its first colour at the top left`() {
+        for (theme in ThemeChoice.entries) {
+            assertEquals(listOf(0), listOf(0, 6, 14).filter { theme.palette.tile(it) == theme.palette.tiles.first() })
         }
     }
 

@@ -27,8 +27,8 @@ class DefaultLayoutTest {
             ),
             filled.tiles,
         )
-        assertEquals(List(6) { Tile.Empty }, filled.leftTiles)
-        assertEquals(List(5) { Tile.Empty } + Tile.Settings("Settings"), filled.rightTiles)
+        assertEquals(List(8) { Tile.Empty }, filled.leftTiles)
+        assertEquals(List(7) { Tile.Empty } + Tile.Settings("Settings"), filled.rightTiles)
     }
 
     @Test
@@ -48,9 +48,18 @@ class DefaultLayoutTest {
 
     @Test
     fun `replaces the tiles of all three screens and nothing else`() {
-        val people = List(6) { Tile.Person("Anna", "555 0100") }
+        val anna = Tile.Person("Anna", "555 0100")
+        val people = List(8) { anna }
         val used =
-            LauncherConfig(people, people, people, ThemeChoice.WHITE, speechEnabled = false, setupDone = true, closedCalls = setOf(1))
+            LauncherConfig(
+                List(6) { anna },
+                people,
+                people,
+                ThemeChoice.WHITE,
+                speechEnabled = false,
+                setupDone = true,
+                closedCalls = setOf(1),
+            )
         val new = fill(LauncherConfig())
 
         assertEquals(used.copy(tiles = new.tiles, leftTiles = new.leftTiles, rightTiles = new.rightTiles), fill(used))

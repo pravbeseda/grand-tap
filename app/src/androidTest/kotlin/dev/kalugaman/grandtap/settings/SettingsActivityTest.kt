@@ -33,7 +33,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
-import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.config.withTile
@@ -97,7 +96,7 @@ class SettingsActivityTest {
 
     @Test
     fun aTileOpensThemWithoutTheCode() {
-        app.save(LauncherConfig().withTile(17) { Tile.Settings("Helper") }.withTile(12) { anna })
+        app.save(LauncherConfig().withTile(21) { Tile.Settings("Helper") }.withTile(14) { anna })
         ActivityScenario.launch(HomeActivity::class.java).use {
             waitInRealTime {
                 if (compose.isShown(clock)) compose.onRoot().performTouchInput { swipeLeft() }
@@ -203,11 +202,11 @@ class SettingsActivityTest {
         }
     }
 
-    /** Six tiles are filled one after another, and the next one must not land on the main screen. */
+    /** The tiles are filled one after another, and the next one must not land on the main screen. */
     @Test
     fun aTileOfASideScreenIsFilledAndLeadsBackToItsScreen() {
         val first = runBlocking { app.installedApps.list() }.first().label
-        onTheTile(16) {
+        onTheTile(18) {
             compose.onNodeWithText(text(R.string.choose_app)).performClick()
             waitFor(hasText(first))
             compose.onAllNodesWithText(first).onFirst().performClick()
@@ -373,10 +372,11 @@ class SettingsActivityTest {
         action: (ActivityScenario<SettingsActivity>) -> Unit,
     ) = ActivityScenario.launch(SettingsActivity::class.java).use {
         typeTheCode()
-        val screen = hasText(text(HomePage.of(index).title).replace(' ', '\n'))
+        val page = HomePage.of(index)
+        val screen = hasText(text(page.title).replace(' ', '\n'))
         waitFor(screen)
         compose.onNode(screen).performClick()
-        compose.onAllNodesWithContentDescription(text(R.string.add_tile))[index % TILE_COUNT].performClick()
+        compose.onAllNodesWithContentDescription(text(R.string.add_tile))[index - page.tiles.first].performClick()
         waitFor(hasText(text(R.string.choose_app)))
         action(it)
     }

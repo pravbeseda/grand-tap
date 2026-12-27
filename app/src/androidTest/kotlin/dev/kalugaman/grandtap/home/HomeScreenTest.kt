@@ -56,7 +56,6 @@ class HomeScreenTest {
     private val alexandra = Tile.Person("Александра Константинова", "555 0110")
 
     private val tapped = mutableListOf<Int>()
-    private val opened = mutableListOf<HomePage>()
     private var missedTaps = 0
     private var setUps = 0
     private var shown by mutableStateOf(Shown())
@@ -258,26 +257,27 @@ class HomeScreenTest {
         assertEquals(listOf(3, 1), tapped)
     }
 
-    /** Clock, battery and missed calls stay on the main screen, and the way back is as large as the clock and in its place. */
+    /** Clock, battery and missed calls stay on the main screen, and the tiles beside it are as large as those on it. */
     @Test
-    fun aSideScreenHasAHugeWayBackInsteadOfTheClock() {
-        val people = names.map { Tile.Person(it, "555 0100") }
+    fun aSideScreenHasEightTilesAndNoClock() {
+        val sideNames = listOf("Дочь", "Борис") + names
+        val people = sideNames.map { Tile.Person(it, "555 0100") }
         val sides = LauncherConfig(leftTiles = people, rightTiles = people, setupDone = true)
         for (page in listOf(HomePage.LEFT, HomePage.RIGHT)) {
             for (size in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
+                show(Shown(filled, "ru", size))
+                val onMain = tileHeight("Аня")
+
                 show(Shown(sides, "ru", size, Battery(5, charging = false), missed = alexandra, page = page))
 
-                assertEquals(listOf("Домой") + names, texts().map { it.config[SemanticsProperties.Text].single().text })
+                assertEquals(sideNames, texts().map { it.config[SemanticsProperties.Text].single().text })
                 for (node in texts()) assertEquals(false, node.textLayout().hasVisualOverflow)
-                val letters = lineHeight(compose.onNodeWithText("Домой").fetchSemanticsNode().textLayout())
-                assertTrue("The letters are only $letters dp high", letters >= 70)
+                for (name in sideNames) assertTrue("$name on $size", tileHeight(name) >= onMain)
             }
-            compose.onNodeWithText("Домой").performClick()
-            compose.onNodeWithText("Радио").performClick()
+            for (name in listOf("Дочь", "Радио")) compose.onNodeWithText(name).performClick()
         }
 
-        assertEquals(listOf(HomePage.MAIN, HomePage.MAIN), opened)
-        assertEquals(listOf(11, 17), tapped)
+        assertEquals(listOf(6, 13, 14, 21), tapped)
     }
 
     /** Slow fingers stay longer than the phone takes for a tap. */
@@ -314,13 +314,19 @@ class HomeScreenTest {
                         page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { opened.add(it) }) { tapped += it },
+                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { true }) { tapped += it },
                     )
                 }
             }
         }
         compose.waitForIdle()
     }
+
+    private fun tileHeight(name: String) =
+        compose
+            .onNodeWithText(name)
+            .fetchSemanticsNode()
+            .size.height
 
     private fun texts(): List<SemanticsNode> =
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()

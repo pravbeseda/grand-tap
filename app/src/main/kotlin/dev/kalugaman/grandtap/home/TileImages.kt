@@ -10,7 +10,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +40,7 @@ class TileImages(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val purposeOf: suspend (Tile.App) -> Purpose?,
 ) {
-    private val recent = LruCache<Tile, Picture>(HomePage.withTiles.size * TILE_COUNT)
+    private val recent = LruCache<Tile, Picture>(HomePage.withTiles.sumOf { it.tiles.count() })
 
     /** The picture as it was last loaded, so that a tile that comes back to the screen does not flash. */
     fun recent(tile: Tile): Picture? = recent[tile]

@@ -95,7 +95,7 @@ class RegularPhoneTest {
     @Test
     fun closingTheQuestionLeadsToTheMainScreen() {
         app.save(
-            LauncherConfig(setupDone = true).withTile(1) { Tile.Person("Anna", "555 0100") }.withTile(12) { Tile.StockLauncher("Bank") },
+            LauncherConfig(setupDone = true).withTile(1) { Tile.Person("Anna", "555 0100") }.withTile(14) { Tile.StockLauncher("Bank") },
         )
         onTheHomeScreen {
             waitInRealTime {

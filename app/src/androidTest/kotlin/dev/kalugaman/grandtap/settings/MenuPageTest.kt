@@ -110,15 +110,15 @@ class MenuPageTest {
         val tapped = mutableListOf<Int>()
         show(fontScale = 1f, onTile = { tapped += it })
         compose.onNodeWithText("Главный\nэкран").assertIsSelected()
-        compose.onNodeWithText("Домой", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Обратно ведёт", substring = true).assertDoesNotExist()
 
         for (screen in listOf("Правый\nэкран", "Главный\nэкран", "Левый\nэкран")) {
             compose.onNodeWithText(screen).performClick().assertIsSelected()
             compose.onAllNodesWithContentDescription("Добавить")[2].performClick()
         }
 
-        assertEquals(listOf(14, 2, 8), tapped)
-        compose.onNodeWithText("Домой", substring = true).assertIsDisplayed()
+        assertEquals(listOf(16, 2, 8), tapped)
+        compose.onNodeWithText("Обратно ведёт", substring = true).assertIsDisplayed()
     }
 
     @Test

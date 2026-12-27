@@ -8,10 +8,10 @@ class LauncherConfigTest {
     fun `changes one tile on any of the three screens`() {
         val anna = Tile.Person("Anna", "555 0100")
 
-        for (index in 0..17) {
+        for (index in 0..21) {
             val changed = LauncherConfig().withTile(index) { anna }
 
-            assertEquals(List(18) { if (it == index) anna else Tile.Empty }, changed.tiles + changed.leftTiles + changed.rightTiles)
+            assertEquals(List(22) { if (it == index) anna else Tile.Empty }, changed.tiles + changed.leftTiles + changed.rightTiles)
         }
     }
 

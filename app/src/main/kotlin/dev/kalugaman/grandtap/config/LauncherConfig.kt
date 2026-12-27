@@ -1,10 +1,16 @@
 package dev.kalugaman.grandtap.config
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.encoding.Decoder
 
-/** On each of the three screens. */
+/** On the main screen. */
 const val TILE_COUNT = 6
+
+/** On a side screen, which has one more row in place of the clock. */
+const val SIDE_TILE_COUNT = 8
 
 @Serializable
 enum class ThemeChoice { BLACK, WHITE }
@@ -69,8 +75,10 @@ sealed interface Tile {
 data class LauncherConfig(
     /** Of the main screen. The side screens have lists of their own, so that settings without them stay valid. */
     val tiles: List<Tile> = List(TILE_COUNT) { Tile.Empty },
-    val leftTiles: List<Tile> = List(TILE_COUNT) { Tile.Empty },
-    val rightTiles: List<Tile> = List(TILE_COUNT) { Tile.Empty },
+    @Serializable(with = SideTiles::class)
+    val leftTiles: List<Tile> = List(SIDE_TILE_COUNT) { Tile.Empty },
+    @Serializable(with = SideTiles::class)
+    val rightTiles: List<Tile> = List(SIDE_TILE_COUNT) { Tile.Empty },
     val theme: ThemeChoice = ThemeChoice.BLACK,
     val speechEnabled: Boolean = true,
     val setupDone: Boolean = false,
@@ -81,9 +89,19 @@ data class LauncherConfig(
     val allTiles get() = tiles + leftTiles + rightTiles
 
     init {
-        for (screen in listOf(tiles, leftTiles, rightTiles)) {
-            require(screen.size == TILE_COUNT) { "Expected $TILE_COUNT tiles, got ${screen.size}" }
+        for ((screen, count) in listOf(tiles to TILE_COUNT, leftTiles to SIDE_TILE_COUNT, rightTiles to SIDE_TILE_COUNT)) {
+            require(screen.size == count) { "Expected $count tiles, got ${screen.size}" }
         }
+    }
+}
+
+private val tileList = ListSerializer(Tile.serializer())
+
+/** A side screen used to have a "Home" button in place of its first row. The tiles below it keep their places. */
+private object SideTiles : KSerializer<List<Tile>> by tileList {
+    override fun deserialize(decoder: Decoder): List<Tile> {
+        val saved = tileList.deserialize(decoder)
+        return if (saved.size == TILE_COUNT) List(SIDE_TILE_COUNT - TILE_COUNT) { Tile.Empty } + saved else saved
     }
 }
 
@@ -91,8 +109,9 @@ fun LauncherConfig.withTile(
     index: Int,
     change: (Tile) -> Tile,
 ): LauncherConfig {
-    val (main, left, right) = allTiles.mapIndexed { i, tile -> if (i == index) change(tile) else tile }.chunked(TILE_COUNT)
-    return copy(tiles = main, leftTiles = left, rightTiles = right)
+    val changed = allTiles.mapIndexed { i, tile -> if (i == index) change(tile) else tile }
+    val (left, right) = changed.drop(TILE_COUNT).chunked(SIDE_TILE_COUNT)
+    return copy(tiles = changed.take(TILE_COUNT), leftTiles = left, rightTiles = right)
 }
 
 /** A blank label would leave a tile without a name, so it changes nothing. */

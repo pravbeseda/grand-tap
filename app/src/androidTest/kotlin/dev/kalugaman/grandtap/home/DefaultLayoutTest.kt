@@ -40,7 +40,7 @@ class DefaultLayoutTest {
         assertEquals("Not among the apps of the phone", emptyList<ComponentName>(), apps - installedApps().toSet())
         assertEquals(Tile.StockLauncher(app.getString(R.string.regular)), config.tiles[4])
         assertEquals(Tile.AllApps(app.getString(R.string.apps)), config.tiles[5])
-        assertEquals(Tile.Settings(app.getString(R.string.settings_tile)), config.rightTiles[5])
+        assertEquals(Tile.Settings(app.getString(R.string.settings_tile)), config.rightTiles[7])
     }
 
     /** The phone is asked by the shell, which sees every app. */

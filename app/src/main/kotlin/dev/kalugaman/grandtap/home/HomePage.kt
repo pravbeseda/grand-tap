@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
+import dev.kalugaman.grandtap.config.SIDE_TILE_COUNT
 import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 import kotlin.math.abs
@@ -23,9 +24,9 @@ enum class HomePage(
     @param:StringRes val title: Int,
     val tiles: IntRange,
 ) {
-    LEFT(R.string.left_screen, tilesFrom(TILE_COUNT)),
-    MAIN(R.string.main_screen, tilesFrom(0)),
-    RIGHT(R.string.right_screen, tilesFrom(2 * TILE_COUNT)),
+    LEFT(R.string.left_screen, sideTilesFrom(TILE_COUNT)),
+    MAIN(R.string.main_screen, 0 until TILE_COUNT),
+    RIGHT(R.string.right_screen, sideTilesFrom(TILE_COUNT + SIDE_TILE_COUNT)),
     ALL_APPS(R.string.all_apps, IntRange.EMPTY),
     ;
 
@@ -36,7 +37,7 @@ enum class HomePage(
     }
 }
 
-private fun tilesFrom(first: Int) = first until first + TILE_COUNT
+private fun sideTilesFrom(first: Int) = first until first + SIDE_TILE_COUNT
 
 /** Those that can be opened: a side screen without a tile would only be a place to get lost in. */
 val LauncherConfig.sideScreens: List<HomePage>
