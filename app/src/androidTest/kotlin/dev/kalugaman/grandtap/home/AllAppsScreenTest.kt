@@ -47,7 +47,7 @@ class AllAppsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val images = TileImages(ApplicationProvider.getApplicationContext<Context>())
+    private val images = TileImages(ApplicationProvider.getApplicationContext<Context>()) { null }
     private val names = listOf("Календарь", "Калькулятор", "Камера", "Samsung Internet", "Мой личный кабинет") + List(35) { "App $it" }
     private val apps = names.map { Tile.App(it, "com.example.gone", it) }
     private val opened = mutableListOf<String>()

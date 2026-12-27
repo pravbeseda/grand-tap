@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.installedApps
 import kotlinx.coroutines.runBlocking
@@ -19,7 +20,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class TileImagesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val images = TileImages(context)
+    private val images = TileImages(context) { null }
 
     @Test
     fun findsTheIconOfEveryAppOnThePhone() {
@@ -42,7 +43,24 @@ class TileImagesTest {
     }
 
     @Test
-    fun findsTheSavedPhotoOfAPerson() = withPhoto { anna -> assertEquals(30, load(anna)?.width) }
+    fun drawsTheAppsThatAPhoneStartsWithItself() {
+        val expected =
+            mapOf(
+                Purpose.CALLS to R.drawable.ic_calls,
+                Purpose.MESSAGES to R.drawable.ic_messages,
+                Purpose.CAMERA to R.drawable.ic_camera,
+                Purpose.MAGNIFIER to R.drawable.ic_magnifier,
+                Purpose.GALLERY to R.drawable.ic_gallery,
+            )
+        val app = Tile.App("Any", context.packageName, HomeActivity::class.java.name)
+
+        val drawn = Purpose.entries.associateWith { runBlocking { TileImages(context) { _ -> it }.load(app) } }
+
+        assertEquals(expected.mapValues { Picture.Symbol(it.value) }, drawn)
+    }
+
+    @Test
+    fun findsTheSavedPhotoOfAPerson() = withPhoto { anna -> assertEquals(30, widthOf(load(anna))) }
 
     /** The countdown shows the tile once more, and a silhouette would flash there while the photo is read again. */
     @Test
@@ -51,7 +69,7 @@ class TileImagesTest {
             assertNull(images.recent(anna))
             load(anna)
 
-            assertEquals(30, images.recent(anna)?.width)
+            assertEquals(30, widthOf(images.recent(anna)))
         }
         val anna = Tile.Person("Anna", "555 0100", PHOTO)
         load(anna)
@@ -81,7 +99,7 @@ class TileImagesTest {
 
             runBlocking { repeat(20) { images.icon(Tile.App("App $it", context.packageName, HomeActivity::class.java.name), 48) } }
 
-            assertEquals(30, images.recent(anna)?.width)
+            assertEquals(30, widthOf(images.recent(anna)))
         }
 
     private fun withPhoto(action: (Tile.Person) -> Unit) {
@@ -93,6 +111,8 @@ class TileImagesTest {
             file.delete()
         }
     }
+
+    private fun widthOf(picture: Picture?) = (picture as? Picture.Photo)?.image?.width
 
     private fun load(tile: Tile) = runBlocking { images.load(tile) }
 

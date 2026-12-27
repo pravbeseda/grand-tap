@@ -1,20 +1,22 @@
 package dev.kalugaman.grandtap.home
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.TILE_COUNT
 import dev.kalugaman.grandtap.config.Tile
 
-/** What the first tiles open. Which app that is depends on the phone. */
+/** What the first tiles open. Which app that is depends on the phone, and so does its icon: the tile shows [symbol] instead. */
 enum class Purpose(
     @param:StringRes val label: Int,
+    @param:DrawableRes val symbol: Int,
 ) {
-    CALLS(R.string.calls),
-    MESSAGES(R.string.messages),
-    CAMERA(R.string.camera),
-    MAGNIFIER(R.string.magnifier),
-    GALLERY(R.string.gallery),
+    CALLS(R.string.calls, R.drawable.ic_calls),
+    MESSAGES(R.string.messages, R.drawable.ic_messages),
+    CAMERA(R.string.camera, R.drawable.ic_camera),
+    MAGNIFIER(R.string.magnifier, R.drawable.ic_magnifier),
+    GALLERY(R.string.gallery, R.drawable.ic_gallery),
 }
 
 /**

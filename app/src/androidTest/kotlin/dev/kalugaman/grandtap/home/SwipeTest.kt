@@ -53,7 +53,7 @@ class SwipeTest {
 
     @Before
     fun show() {
-        val images = TileImages(ApplicationProvider.getApplicationContext<Context>())
+        val images = TileImages(ApplicationProvider.getApplicationContext<Context>()) { null }
         val header = headerState(LocalDateTime.of(2026, 12, 23, 20, 58), Battery(80, false), Locale.US, is24Hour = true)
         val actions = HomeActions({ done += "clock" }, { done += "hold" }, {}, { done += "missed" }, ::turnTo) { done += it }
         compose.setContent {

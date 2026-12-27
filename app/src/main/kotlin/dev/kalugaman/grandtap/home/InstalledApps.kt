@@ -40,6 +40,9 @@ class InstalledApps(
             answers.iconAmong(icons)?.let { Tile.App(context.getString(purpose.label), it.packageName, it.activityName) }
         }
 
+    /** Null for every app but those that [find] picks: a second camera keeps its own icon, by which the two can be told apart. */
+    suspend fun purposeOf(app: Tile.App): Purpose? = Purpose.entries.firstOrNull { find(it)?.copy(label = app.label) == app }
+
     /** Calls and messages only go to the app that the phone uses for them: many a messenger offers to send an SMS too. */
     private fun answersTo(purpose: Purpose): List<Offer> =
         when (purpose) {

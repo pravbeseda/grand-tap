@@ -49,7 +49,7 @@ class HomeScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val images = TileImages(ApplicationProvider.getApplicationContext<Context>())
+    private val images = TileImages(ApplicationProvider.getApplicationContext<Context>()) { null }
     private val names = listOf("Аня", "Миша", "Лена", "Врач", "Камера", "Радио")
     private val filled = LauncherConfig(tiles = names.map { Tile.Person(it, "555 0100") }, setupDone = true)
 

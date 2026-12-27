@@ -47,15 +47,14 @@ fun TileView(
         is Tile.Person -> {
             LabelledTile(tile.label, onColor, shape) {
                 val photo by picture(tile, images)
-                photo?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                    ?: Symbol(R.drawable.ic_person, onColor, Modifier.padding(top = 8.dp))
+                Drawing(photo ?: Picture.Symbol(R.drawable.ic_person), onColor)
             }
         }
 
         is Tile.App -> {
             LabelledTile(tile.label, onColor, shape) {
                 val icon by picture(tile, images)
-                icon?.let { Image(it, null, Modifier.fillMaxSize().padding(top = 8.dp)) }
+                icon?.let { Drawing(it, onColor) }
             }
         }
 
@@ -83,7 +82,20 @@ private fun SymbolTile(
     @DrawableRes symbol: Int,
     onColor: Color,
     modifier: Modifier,
-) = LabelledTile(tile.label, onColor, modifier) { Symbol(symbol, onColor, Modifier.padding(top = 8.dp)) }
+) = LabelledTile(tile.label, onColor, modifier) { Drawing(Picture.Symbol(symbol), onColor) }
+
+@Composable
+private fun Drawing(
+    picture: Picture,
+    onColor: Color,
+) {
+    val belowTheEdge = Modifier.padding(top = 8.dp)
+    when (picture) {
+        is Picture.Photo -> Image(picture.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        is Picture.Icon -> Image(picture.image, null, belowTheEdge.fillMaxSize())
+        is Picture.Symbol -> Symbol(picture.drawable, onColor, belowTheEdge)
+    }
+}
 
 /** Never the picture of the tile that was here before: a photo above the name of somebody else could lead to a wrong call. */
 @Composable
