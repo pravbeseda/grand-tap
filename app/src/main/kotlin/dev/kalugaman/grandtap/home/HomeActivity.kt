@@ -84,7 +84,9 @@ class HomeActivity : ComponentActivity() {
                 snapshotFlow { covers.current == null }.collectLatest { isFree ->
                     if (!isFree) return@collectLatest
                     app.deviceStatus.battery.onChargerChange { connected ->
-                        app.speaker.say(getString(if (connected) R.string.charger_connected else R.string.charger_disconnected))
+                        val news = if (connected) R.string.charger_connected else R.string.charger_disconnected
+                        // The flow hears of a new cover a moment after it has begun to speak.
+                        if (covers.current == null) app.speaker.say(getString(news))
                     }
                 }
             }
