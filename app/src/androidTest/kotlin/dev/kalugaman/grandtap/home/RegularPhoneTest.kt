@@ -113,7 +113,7 @@ class RegularPhoneTest {
     }
 
     @Test
-    fun theHomeButtonLeadsThereUntilThePhoneFallsAsleep() =
+    fun theHomeButtonLeadsThereAlsoAfterASleep() =
         onTheHomeScreen {
             pressHome()
             assertEquals(0, opened.size)
@@ -121,13 +121,11 @@ class RegularPhoneTest {
             openIt()
             pressHome()
             waitInRealTime { opened.size == 2 }
-            pressHome()
-            waitInRealTime { opened.size == 3 }
 
             // Android 17 tells of the sleep half a second late.
             sleepAndWakeUp { Thread.sleep(1_500) }
             pressHome()
-            assertEquals(3, opened.size)
+            waitInRealTime { opened.size == 3 }
         }
 
     @Test
@@ -135,7 +133,7 @@ class RegularPhoneTest {
         onTheHomeScreen {
             openIt()
 
-            shell("am start -W -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER} -n $home")
+            tapIcon()
             pressHome()
 
             assertEquals(1, opened.size)
@@ -158,7 +156,7 @@ class RegularPhoneTest {
 
     /** With the real one in front. */
     @Test
-    fun afterASleepOnlyTheHomeButtonLeadsToTheTiles() {
+    fun onlyTheIconOfThisAppLeadsToTheTiles() {
         isHeldBack = false
         onTheHomeScreen { scenario ->
             openIt()
@@ -167,7 +165,7 @@ class RegularPhoneTest {
             sleepAndWakeUp { Thread.sleep(1_500) }
             assertEquals(Lifecycle.State.CREATED, scenario.state)
 
-            pressHome()
+            tapIcon()
             waitInRealTime { scenario.state == Lifecycle.State.RESUMED }
             waitInRealTime { compose.isShown(tile) }
         }
@@ -192,6 +190,10 @@ class RegularPhoneTest {
     private fun pressHome() {
         shell("am start -W -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_HOME} -n $home")
         instrumentation.waitForIdleSync()
+    }
+
+    private fun tapIcon() {
+        shell("am start -W -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER} -n $home")
     }
 
     private fun sleepAndWakeUp(meanwhile: () -> Unit) {

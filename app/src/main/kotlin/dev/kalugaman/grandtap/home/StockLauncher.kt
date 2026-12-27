@@ -1,32 +1,20 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Intent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 /**
  * The home screen that came with the phone, for somebody who helps the user and is slowed down by huge tiles. Once it is open,
- * the Home button leads there too, until the screen goes off. Kept only in memory: after a crash the user finds the tiles.
+ * the Home button leads there too, until somebody taps the icon of this app. Kept only in memory: after a crash or a restart of
+ * the phone the user finds the tiles.
  */
 class StockLauncher(
-    private val sleep: Flow<Unit>,
     private val start: () -> Boolean,
-    private val scope: CoroutineScope = MainScope(),
 ) {
     private var isOpen = false
 
     /** False when the phone has none. */
     fun open(): Boolean {
         isOpen = start()
-        if (isOpen) {
-            scope.launch {
-                sleep.first()
-                close()
-            }
-        }
         return isOpen
     }
 

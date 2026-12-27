@@ -12,11 +12,7 @@ class CoversTest {
 
     private val missed = Cover.Missed(MissedCall(anna, 0), "Missed call: Anna", "Today", "14:35")
 
-    private val leaving =
-        Cover.Leaving(
-            "Open the regular phone? To come back, turn the screen off.",
-            listOf("Open the", "regular", "phone?"),
-        )
+    private val leaving = Cover.Leaving(listOf("Open the", "regular", "phone?"))
 
     private var now = 0L
     private val taps = TapFilter { now }
@@ -132,7 +128,7 @@ class CoversTest {
         covers.cancel()
 
         assertNull(covers.current)
-        assertEquals(listOf("say 'Open the regular phone? To come back, turn the screen off.'", "say ''"), log)
+        assertEquals(listOf("say 'Open the regular phone?'", "say ''"), log)
     }
 
     @Test

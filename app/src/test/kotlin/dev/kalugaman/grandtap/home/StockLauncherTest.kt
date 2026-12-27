@@ -1,31 +1,12 @@
 package dev.kalugaman.grandtap.home
 
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import kotlin.coroutines.CoroutineContext
 
 class StockLauncherTest {
-    private val sleep = MutableSharedFlow<Unit>()
     private var timesOpened = 0
     private var isInstalled = true
-    private val atOnce =
-        object : CoroutineDispatcher() {
-            override fun dispatch(
-                context: CoroutineContext,
-                block: Runnable,
-            ) = block.run()
-        }
-    private val launcher =
-        StockLauncher(
-            sleep = sleep,
-            start = { isInstalled.also { if (it) timesOpened++ } },
-            scope = CoroutineScope(atOnce),
-        )
+    private val launcher = StockLauncher(start = { isInstalled.also { if (it) timesOpened++ } })
 
     @Test
     fun `the Home button leads to the tiles unless the stock launcher was opened`() {
@@ -35,32 +16,22 @@ class StockLauncherTest {
     }
 
     @Test
-    fun `the Home button leads to the stock launcher until the phone falls asleep`() {
+    fun `the Home button leads to the stock launcher until somebody goes back to the tiles`() {
         assertEquals(true, launcher.open())
         launcher.onHomeButton()
         launcher.onHomeButton()
         assertEquals(3, timesOpened)
 
-        fallAsleep()
+        launcher.close()
         launcher.onHomeButton()
 
         assertEquals(3, timesOpened)
     }
 
     @Test
-    fun `whoever goes back to the tiles stays there`() {
+    fun `can be opened again`() {
         launcher.open()
-
         launcher.close()
-        launcher.onHomeButton()
-
-        assertEquals(1, timesOpened)
-    }
-
-    @Test
-    fun `can be opened again after a sleep`() {
-        launcher.open()
-        fallAsleep()
 
         launcher.open()
         launcher.onHomeButton()
@@ -92,6 +63,4 @@ class StockLauncherTest {
 
         assertEquals(listOf("com.example.stock", "com.example.other"), homes.stockFirst("dev.kalugaman.grandtap").map { it.packageName })
     }
-
-    private fun fallAsleep() = runBlocking { sleep.emit(Unit) }
 }

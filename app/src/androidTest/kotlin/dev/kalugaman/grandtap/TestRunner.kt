@@ -23,9 +23,7 @@ class TestApp : GrandTapApp() {
     override val missedCall = MutableStateFlow<MissedCall?>(null)
 
     var hasStockLauncher = true
-    override val stockLauncher by lazy {
-        StockLauncher(deviceStatus.sleep, start = { hasStockLauncher && installedApps.openStockLauncher() })
-    }
+    override val stockLauncher by lazy { StockLauncher { hasStockLauncher && installedApps.openStockLauncher() } }
 
     /** Whether the light is on, or null when it cannot be switched. Not every emulator has one. */
     var light: Boolean? = false

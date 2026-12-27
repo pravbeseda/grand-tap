@@ -30,7 +30,7 @@ open class GrandTapApp : Application() {
     val defaultLayout by lazy { DefaultLayout(::getString, flashlight::isThere, installedApps::find) }
     val caller by lazy { Caller(this) }
     open val flashlight by lazy { Flashlight(this) }
-    open val stockLauncher by lazy { StockLauncher(deviceStatus.sleep, installedApps::openStockLauncher) }
+    open val stockLauncher by lazy { StockLauncher(installedApps::openStockLauncher) }
     open val missedCall: Flow<MissedCall?> by lazy {
         val installed = packageManager.getPackageInfo(packageName, 0).firstInstallTime
         MissedCalls(contentResolver, installed, configStore.config, deviceStatus.time).call

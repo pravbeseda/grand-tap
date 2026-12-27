@@ -305,10 +305,7 @@ private fun Context.countdown(
     caller: Caller,
 ) = Cover.Countdown(person, getString(R.string.calling, person.label), caller.countdownMillis)
 
-private fun Context.leaving(): Cover.Leaving {
-    val question = getString(R.string.open_regular_phone)
-    return Cover.Leaving(question.replace('\n', ' '), question.lines())
-}
+private fun Context.leaving() = Cover.Leaving(getString(R.string.open_regular_phone).lines())
 
 /** Leaves a side screen and says so: whoever was lost there would find the same wrong person again. */
 private fun Context.backHome(

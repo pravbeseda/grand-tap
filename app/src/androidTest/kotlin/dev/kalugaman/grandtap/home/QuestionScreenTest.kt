@@ -132,7 +132,7 @@ class QuestionScreenTest {
         val questions =
             listOf(
                 "ru" to leaving,
-                "en" to Cover.Leaving("Open the regular phone?", listOf("Open the", "regular", "phone?")),
+                "en" to Cover.Leaving(listOf("Open the", "regular", "phone?")),
                 "ru" to missed("Аня", "Сегодня", "14:35"),
                 "ru" to missed("Анна Сергеевна Константинова", "Вчера", "09:05"),
                 "en" to missed("Doctor Johnson", "Yesterday", "12:35 PM"),
@@ -178,8 +178,7 @@ class QuestionScreenTest {
     }
 
     private companion object {
-        val leaving =
-            Cover.Leaving("Открыть обычный телефон?", listOf("Открыть", "обычный", "телефон?"))
+        val leaving = Cover.Leaving(listOf("Открыть", "обычный", "телефон?"))
         val isText = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     }
 }
