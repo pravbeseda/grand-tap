@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.collectLatest
 
 private const val SETTLE_MILLIS = 300
@@ -28,7 +29,7 @@ data class Neighbours(
     fun placeOf(page: HomePage): Float = if (page == next) shift + side else shift
 }
 
-/** Moves the screens with the finger, so that a turn is seen before it happens, and to their places once it has lifted. */
+/** Moves the screens with the finger, so that a turn is seen before it happens, and then to their places. */
 class Slide {
     /** Null while nothing moves. */
     var neighbours by mutableStateOf<Neighbours?>(null)
@@ -66,6 +67,8 @@ class Slide {
         turnedTo = null
         snapshotFlow { neighbours.takeUnless { isHeld } }.collectLatest { left ->
             if (left == null) return@collectLatest
+            // A turn changes the page in this frame, which ends the movement of the old one before it shows that again.
+            withFrameNanos {}
             val rest = if (page == left.next) -left.side.toFloat() else 0f
             animate(left.shift, rest, animationSpec = tween(SETTLE_MILLIS)) { shift, _ -> left.shift = shift }
             neighbours = null

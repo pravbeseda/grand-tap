@@ -2,6 +2,7 @@ package dev.kalugaman.grandtap.home
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -61,6 +62,21 @@ class SlideTest {
             assertTrue("Still on its way", place(HomePage.MAIN) in -0.14f..-0.001f)
 
             frames(17)
+            assertNull(slide.neighbours)
+        }
+
+    /** The movement back to the old screen begins before the page changes, and without animations it would be over at once. */
+    @Test
+    fun `where the animations are switched off, a turn does not show the old screen again`() =
+        onPhone(animations = 0f) {
+            slide.pull(HomePage.MAIN, HomePage.RIGHT, shift = -0.3f)
+            frames(5)
+            slide.release(turnedTo = HomePage.RIGHT)
+            frames(1)
+            assertEquals(-0.3f, place(HomePage.MAIN))
+
+            open(HomePage.RIGHT)
+            frames(3)
             assertNull(slide.neighbours)
         }
 
@@ -128,10 +144,15 @@ class SlideTest {
 
     private fun onPhone(
         page: HomePage = HomePage.MAIN,
+        animations: Float = 1f,
         test: suspend Phone.() -> Unit,
     ) {
         val clock = BroadcastFrameClock()
-        runBlocking(clock) {
+        val scale =
+            object : MotionDurationScale {
+                override val scaleFactor = animations
+            }
+        runBlocking(clock + scale) {
             val phone = Phone(this, clock)
             phone.open(page)
             phone.test()
