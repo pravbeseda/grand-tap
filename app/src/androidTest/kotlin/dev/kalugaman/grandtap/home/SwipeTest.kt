@@ -100,10 +100,14 @@ class SwipeTest {
     }
 
     @Test
-    fun aSwipeOverTheClockNeitherSpeaksNorOpensTheSettings() {
-        slide("20:58", x = -130, millis = HOLD_MILLIS + 500)
+    fun aSwipeOverTheHeaderNeitherSpeaksNorOpensTheSettings() {
+        for (start in listOf("20:58", "Wednesday")) {
+            page = HomePage.MAIN
+            compose.waitForIdle()
+            slide(start, x = -130, millis = HOLD_MILLIS + 500)
 
-        assertEnd(HomePage.RIGHT)
+            assertEnd(HomePage.RIGHT)
+        }
     }
 
     @Test

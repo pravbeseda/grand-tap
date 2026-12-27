@@ -138,7 +138,7 @@ private fun Modifier.outOfReach() =
     }
 
 class HomeActions(
-    val onTapClock: () -> Unit,
+    val onTapHeader: () -> Unit,
     val onHoldClock: () -> Unit,
     val onSetUp: () -> Unit,
     val onMissedCall: () -> Unit,

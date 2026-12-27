@@ -178,7 +178,7 @@ class HomeActivity : ComponentActivity() {
                 images = app.tileImages,
                 actions =
                     HomeActions(
-                        onTapClock = { tap { app.speaker.say(spoken(header)) } },
+                        onTapHeader = { tap { app.speaker.say(spoken(header)) } },
                         onHoldClock = { openSettings() },
                         onSetUp = { tap { openSettings() } },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },

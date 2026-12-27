@@ -92,10 +92,10 @@ Chosen as defaults, open to correction:
 
 ### Header
 
-- Tapping the clock speaks the time, the battery level, whether the phone is on the charger and who was missed. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call or the warning hides it.
+- Tapping the clock or the row below it, with the weekday and the battery or the warning, speaks the time, the battery level, whether the phone is on the charger and who was missed. Only a missed call in that row has a tap of its own. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call or the warning hides it.
 - The battery icon stands upright: a lying one takes the width that a long weekday needs.
 - While the phone is on the charger, a lightning nearly as tall as the battery stands between the icon and the level.
-- The app says "The phone is charging" when the charger is connected and "Charger disconnected" when it is taken off, but only while the tiles are in front, on any of the screens. Behind another app, with the screen off, or during a countdown, a question or a notice it says nothing, also not later: the owner chose this over speaking at any time. A loose plug has to hold for a second first.
+- The app says "The phone is charging" when the charger is connected and "Charger disconnected" when it is taken off, but only on the main screen, a side screen and the list of all apps, also under the notification shade. Behind another app, with the screen off, or during a countdown, a question or a notice it says nothing, also not later: the owner chose this over speaking at any time. A loose plug has to hold for a second first.
 - At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
 - A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
 - The row has the colours of the header reversed, so that it looks like a button in both themes and on red. A name of more than 14 letters is cut to its first words; the whole name is spoken and stands on the countdown.
@@ -257,7 +257,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
 | `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileGrid.kt`, `home/TileView.kt` | Home screen; the menu shows the same grid |
 | `home/HeaderState.kt`, `home/Charger.kt`, `home/CallTime.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, when the charger was connected or taken off, when a missed call came, which taps count |
-| `home/Hold.kt` | The tap and the 5 second hold on the clock |
+| `home/Hold.kt` | The tap on the header and the 5 second hold on the clock |
 | `home/HomePage.kt`, `home/Swipe.kt`, `home/Slide.kt` | The three screens, which one is open and which movement leads where; the finger; the screens that move with it |
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/QuestionScreen.kt` | The call countdown, the notices and the questions about a missed call and the regular phone: logic, screens |

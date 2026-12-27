@@ -68,13 +68,13 @@ fun Header(
                 .weight(CLOCK_SHARE)
                 .fillMaxWidth()
                 .semantics { hiddenBattery?.let { stateDescription = it } }
-                .holdable(stringResource(R.string.open_settings), actions.onTapClock, actions.onHoldClock),
+                .holdable(stringResource(R.string.open_settings), actions.onTapHeader, actions.onHoldClock),
         )
         val row = Modifier.weight(1 - CLOCK_SHARE).fillMaxWidth()
         when {
             state.missed != null -> MissedCall(state.missed, color, background, actions.onMissedCall, row)
-            state.needsCharging -> BigText(stringResource(R.string.charge_phone), color, row)
-            else -> WeekdayAndBattery(state, color, row)
+            state.needsCharging -> BigText(stringResource(R.string.charge_phone), color, row.touchable(actions.onTapHeader))
+            else -> WeekdayAndBattery(state, color, row.touchable(actions.onTapHeader))
         }
     }
 }
