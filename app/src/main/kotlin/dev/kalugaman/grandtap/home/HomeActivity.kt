@@ -175,11 +175,11 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    /** The buzz tells a tap that counts from an ignored one. */
-    private fun tap(action: () -> Unit) {
+    /** The buzz tells a tap that counts from an ignored one. True when it counted. */
+    private fun tap(action: () -> Unit): Boolean {
         // The screen can still be touched until another one has covered it, and a call would then wait for the user to come back.
-        if (!isInFront) return
-        taps.tap {
+        if (!isInFront) return false
+        return taps.tap {
             buzz()
             action()
         }

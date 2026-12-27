@@ -314,7 +314,7 @@ class HomeScreenTest {
                         page = shown.page,
                         header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
                         images = images,
-                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { opened += it }) { tapped += it },
+                        actions = HomeActions({}, {}, { setUps++ }, { missedTaps++ }, { opened.add(it) }) { tapped += it },
                     )
                 }
             }
