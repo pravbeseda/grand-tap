@@ -108,6 +108,25 @@ class SideScreensTest {
             assertEquals(false, compose.isShown(calling("Daughter")))
         }
 
+    /** The thumb that holds the phone may have come to rest on the glass in the meantime. */
+    @Test
+    fun aTapRightAfterASlowSwipeCallsNobodyWhileAnotherFingerRests() =
+        onTheRightScreen {
+            swipeAndRest()
+            compose.onRoot().performTouchInput {
+                down(1, bottomCenter - Offset(0f, height / 5f))
+                up(0)
+            }
+
+            compose.onNode(daughter).performTouchInput {
+                down(0, center)
+                up(0)
+            }
+            compose.waitForIdle()
+
+            assertEquals(false, compose.isShown(calling("Daughter")))
+        }
+
     /** TeamViewer does not lift the finger after a swipe. The phone takes it away when the next swipe begins, which must count. */
     @Test
     fun aSwipeCountsRightAfterThePhoneHasTakenTheOldFingerAway() =

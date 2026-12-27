@@ -42,22 +42,21 @@ fun Modifier.swipeable(
             // The thumb that holds the phone may rest on the glass all the time, so a finger that comes later can still tap.
             val slid = mutableSetOf<PointerId>()
             var onLift: (() -> Unit)? = null
-            var hasLifted: Boolean
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val ways = event.changes.map { it.position - starts.getOrPut(it.id) { it.position } }
                 if (ways.any { abs(it.x) > TapSlide.toPx() }) event.changes.mapTo(slid) { it.id }
-                // Not when the phone took the gesture for itself: the finger then lifts already consumed.
-                hasLifted = event.changes.all { it.changedToUp() }
+                // Only the first finger can swipe. When the phone took the gesture for itself, it lifts already consumed.
+                val hasLifted = event.changes.any { it.id == down.id && it.changedToUp() }
                 event.changes.filter { it.id in slid }.forEach { it.consume() }
                 if (slid.isNotEmpty() && onLift == null) {
                     val way = if (starts.size == 1) ways.single() else Offset.Zero
                     currentOnPull(shiftFor(way.x, TapSlide.toPx()) / size.width)
                     onLift = swipedTo(way, size.width)?.let(currentOnSwipe)
                 }
+                if (hasLifted) onLift?.invoke()
             } while (event.changes.any { it.pressed })
             if (onLift == null) currentOnWeakSwipe()
-            if (hasLifted) onLift?.invoke()
         }
     }
 }
