@@ -86,7 +86,7 @@ class QuestionScreenTest {
         shown = shown.copy(question = leaving)
         show()
 
-        compose.onNodeWithContentDescription("Открыть обычный телефон? Чтобы вернуться, погасите экран.").assertIsFocused()
+        compose.onNodeWithContentDescription("Открыть обычный телефон?").assertIsFocused()
         compose.onNodeWithText("Открыть", useUnmergedTree = false).assertExists()
         compose.onNodeWithText("Закрыть").assertExists()
     }
@@ -179,7 +179,7 @@ class QuestionScreenTest {
 
     private companion object {
         val leaving =
-            Cover.Leaving("Открыть обычный телефон? Чтобы вернуться, погасите экран.", listOf("Открыть", "обычный", "телефон?"))
+            Cover.Leaving("Открыть обычный телефон?", listOf("Открыть", "обычный", "телефон?"))
         val isText = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     }
 }

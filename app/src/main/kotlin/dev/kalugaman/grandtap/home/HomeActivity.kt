@@ -307,7 +307,7 @@ private fun Context.countdown(
 
 private fun Context.leaving(): Cover.Leaving {
     val question = getString(R.string.open_regular_phone)
-    return Cover.Leaving("${question.replace('\n', ' ')} ${getString(R.string.how_to_come_back)}", question.lines())
+    return Cover.Leaving(question.replace('\n', ' '), question.lines())
 }
 
 /** Leaves a side screen and says so: whoever was lost there would find the same wrong person again. */

@@ -49,8 +49,7 @@ class RegularPhoneTest {
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
     private val tile = hasText("Bank")
     private val open = hasText(app.getString(R.string.open))
-    private val question =
-        "${app.getString(R.string.open_regular_phone).replace('\n', ' ')} ${app.getString(R.string.how_to_come_back)}"
+    private val question = app.getString(R.string.open_regular_phone).replace('\n', ' ')
 
     /** The packages whose home screen was opened. It does not open then, so that this one stays in front. */
     private val opened = CopyOnWriteArrayList<String>()
@@ -159,14 +158,16 @@ class RegularPhoneTest {
 
     /** With the real one in front. */
     @Test
-    fun thePhoneWakesUpOnTheTiles() {
+    fun afterASleepOnlyTheHomeButtonLeadsToTheTiles() {
         isHeldBack = false
         onTheHomeScreen { scenario ->
             openIt()
             waitInRealTime { scenario.state == Lifecycle.State.CREATED }
 
             sleepAndWakeUp { Thread.sleep(1_500) }
+            assertEquals(Lifecycle.State.CREATED, scenario.state)
 
+            pressHome()
             waitInRealTime { scenario.state == Lifecycle.State.RESUMED }
             waitInRealTime { compose.isShown(tile) }
         }

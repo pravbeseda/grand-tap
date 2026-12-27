@@ -84,11 +84,12 @@ Chosen as defaults, open to correction:
 
 ### Regular phone
 
-- The helper puts it on a tile. A tap first asks "Open the regular phone? To come back, turn the screen off", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The way back is only spoken, not written, also when speech is off: the owner prefers the largest letters for the question, and the helper explains it beforehand. The question behaves as the one about a missed call does, and closing it leads to the main screen.
+- The helper puts it on a tile. A tap first asks "Open the regular phone?", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The question does not tell the way back, neither spoken nor written: the helper explains it beforehand. The question behaves as the one about a missed call does, and closing it leads to the main screen.
 - It opens the home screen that came with the phone, not another one that was installed later, and only without such a one any other. Nothing changes in the settings of Android: Grand Tap stays the default launcher and sends the Home button on.
-- When the phone falls asleep, Grand Tap comes back, also over an app that is open. Not during a call, also one that rings in silence or one of a messenger, which the user would not find again behind the tiles: then only the Home button leads to them, and otherwise the next sleep does. Its icon among the apps leads back earlier.
+- Once the phone has fallen asleep, the Home button leads to the tiles again. The icon of Grand Tap among the apps leads back earlier.
+- Grand Tap does not come back by itself, so the phone wakes up on whatever was open. From Android 10 on, Android takes the launcher that was opened last for the home app, and 10 seconds later it stops Grand Tap from opening itself. Only the permission to show over other apps would lift that, and somebody would have to switch it on by hand on every phone, to save one press of the Home button.
 - That the regular phone is open is kept only in memory: after a crash the Home button leads to the tiles.
-- On Android 10 and later only the default launcher always comes back by itself. Known limit: Android 17 tells of a sleep half a second late, so who wakes the phone and presses Home at once sees the other home screen flash.
+- Known limit: Android 17 tells of a sleep half a second late, so who wakes the phone and presses Home at once has to press it again.
 
 ### Header
 
@@ -181,7 +182,7 @@ data class LauncherConfig(
 | Permission | Why | If denied |
 |---|---|---|
 | `CALL_PHONE` | Call in one tap | The dialler opens with the number |
-| `READ_PHONE_STATE` | No second call while the phone rings or is in a call, and no tiles over one that rings in silence. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number. When the screen goes off, the tiles may cover a call that rings in silence |
+| `READ_PHONE_STATE` | No second call while the phone rings or is in a call. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number |
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |
