@@ -30,7 +30,7 @@ import java.io.File
 open class GrandTapApp : Application() {
     val configStore by lazy { ConfigStore(File(filesDir, "config.json"), fill = defaultLayout::fill) }
     val deviceStatus by lazy { DeviceStatus(this) }
-    val tileImages by lazy { TileImages(this) }
+    val tileImages by lazy { TileImages(this, purposeOf = installedApps::purposeOf) }
     val installedApps by lazy { InstalledApps(this) }
     val defaultLayout by lazy { DefaultLayout(::getString, flashlight::isThere, installedApps::find) }
     val caller by lazy { Caller(this) }

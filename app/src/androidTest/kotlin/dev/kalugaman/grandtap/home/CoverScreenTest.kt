@@ -48,7 +48,7 @@ class CoverScreenTest {
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val images = TileImages(context)
+    private val images = TileImages(context) { null }
     private val anna = Tile.Person("Anna", "555 0100")
     private val countdown = countdown(anna)
     private val ended = mutableListOf<Cover>()

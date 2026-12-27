@@ -9,6 +9,7 @@ import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.installedApps
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -36,6 +37,19 @@ class InstalledAppsTest {
         assertEquals(listOf("ёлка", "Жук", "Яблоко"), cyrillic)
     }
 
+    /** Phones differ in their apps, so the phone is asked what it has. On some, one app may be both the camera and the gallery. */
+    @Test
+    fun knowsTheAppsThatAPhoneStartsWith() {
+        val first = Purpose.entries.mapNotNull { find(it) }.toSet()
+        assertTrue("Nothing to look at", first.isNotEmpty())
+
+        for (app in first) {
+            assertEquals(app, runBlocking { apps.purposeOf(app) }?.let(::find))
+        }
+        val others = runBlocking { apps.list() }.map { it.copy(label = ANY) } - first
+        assertEquals(emptyList<Tile.App>(), others.filter { runBlocking { apps.purposeOf(it) } != null })
+    }
+
     @Test
     fun opensAnAppWhoseActivityWasRenamed() {
         val opened = InstrumentationRegistry.getInstrumentation().addMonitor(HomeActivity::class.java.name, null, false)
@@ -48,5 +62,12 @@ class InstalledAppsTest {
     @Test
     fun saysThatARemovedAppCannotBeOpened() {
         assertEquals(false, apps.open(Tile.App("Gone", "com.example.gone", "com.example.gone.Main")))
+    }
+
+    /** The helper may have changed the label. */
+    private fun find(purpose: Purpose) = runBlocking { apps.find(purpose) }?.copy(label = ANY)
+
+    private companion object {
+        const val ANY = "Any"
     }
 }

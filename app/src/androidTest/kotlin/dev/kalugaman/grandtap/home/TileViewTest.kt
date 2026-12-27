@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +47,7 @@ class TileViewTest {
     @Test
     fun looksForThePictureAgainWhenTheScreenComesBack() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val images = TileImages(context)
+        val images = TileImages(context) { null }
         val photo = File(context.filesDir, "photo-late.png")
         val anna = Tile.Person("Anna", "555 0100", photo.name)
         moveTo(Lifecycle.State.RESUMED)
@@ -90,7 +91,7 @@ class TileViewTest {
             moveTo(Lifecycle.State.RESUMED)
             compose.setContent {
                 CompositionLocalProvider(LocalLifecycleOwner provides screen) {
-                    TileView(tile, Color.White, Color.Black, TileImages(context, disk), Modifier.size(100.dp))
+                    TileView(tile, Color.White, Color.Black, TileImages(context, disk) { null }, Modifier.size(100.dp))
                 }
             }
             compose.waitUntil(5_000) { colourOfThePicture() == Color.Red }
@@ -102,6 +103,28 @@ class TileViewTest {
         } finally {
             photo.delete()
         }
+    }
+
+    /** In the colour of the label, which has a contrast of at least 7:1 with every tile. The icon of an app may have none. */
+    @Test
+    fun drawsTheCallsInTheColourOfTheLabel() {
+        val images = TileImages(ApplicationProvider.getApplicationContext<Context>()) { Purpose.CALLS }
+        val calls = Tile.App("", "com.example.phone", "Main")
+        moveTo(Lifecycle.State.RESUMED)
+
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                TileView(calls, Color.Yellow, Color.Blue, images, Modifier.size(100.dp))
+            }
+        }
+
+        compose.waitUntil(5_000) { Color.Blue in colours() }
+        assertTrue(Color.Yellow in colours())
+    }
+
+    private fun colours(): Set<Color> {
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        return (0 until pixels.width).flatMap { x -> (0 until pixels.height).map { y -> pixels[x, y] } }.toSet()
     }
 
     private fun colourOfThePicture(): Color {

@@ -148,7 +148,7 @@ class MenuPageTest {
                     DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.Locales(LocaleList("ru"))
             DeviceConfigurationOverride(phone) {
                 var shown by remember { mutableStateOf(HomePage.MAIN) }
-                val images = remember { TileImages(context) }
+                val images = remember { TileImages(context) { null } }
                 MaterialTheme { MenuPage(config, shown, images, { shown = it }, MenuActions(onTile, {}, {}, {}, onPage, onOpen)) }
             }
         }

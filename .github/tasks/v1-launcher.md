@@ -21,7 +21,7 @@ Agreed with the owner:
 | 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens), the list of all apps, the regular phone, the flashlight or the settings. A new phone starts with a layout of its own |
 | 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
 | 6 | Settings access | A tile, at the bottom right of the right screen to start with, opens them at once. In reserve: hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
-| 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white |
+| 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white. Solid symbols in the colour of the label |
 | 8 | Side screens | One left and one right of the main screen, opened by a swipe. A huge "Home" button takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
 | 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the screen goes off |
 | 10 | All apps | A tile opens a list of every app in large letters, scrolled by a finger. Eight rows on the screen to start with, to be tuned on the real phone |
@@ -41,6 +41,8 @@ Chosen as defaults, open to correction:
 - The header takes about a quarter of the height, the 2 × 3 grid takes the rest. The status bar is hidden.
 - Text is sized to fill its space, not by the system font scale, so a system setting can never break the layout.
 - A person tile shows a photo with the name on a coloured strip; without a photo, a silhouette. An app tile shows the app icon and its label.
+- Every tile that a new phone starts with, or gets in place of one of them, shows a symbol of our own instead: one solid shape in the colour of the label. The icons of the phone come in any colour, so nothing ensures that they stand out from the tile. A coloured symbol with a black outline, a white one, a double outline and an outline on black were tried in a mockup. Once blurred as for a visual acuity of 0.05, the solid shape kept the most contrast in both themes: a thin outline melts into its filling. The blur says nothing about blind spots or glare.
+- An app gets the symbol when it is the one that a new phone would get for calls, SMS, the camera, the magnifier or the gallery. That is looked up when the tile is drawn, so a phone that was set up before has the symbols too. Any other app, also a second camera, keeps its own icon, and so does every app in the list of all apps.
 - Labels are editable, because "Anya" fits and a full contact name does not.
 - The screen never turns: tiles are found by their place. Android Lint discourages this because of tablets, so the home activity carries the one exception to the rules, approved by the owner.
 - A long press on a tile is a tap like any other, because slow fingers stay longer; it never edits the tile. On the main screen Back does nothing. Repeated taps within one second are ignored, and so are taps in the first second after the screen appears: those were meant for the screen before it.
@@ -257,7 +259,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/QuestionScreen.kt` | The call countdown, the notices and the questions about a missed call and the regular phone: logic, screens |
 | `home/AllAppsScreen.kt`, `home/AppIcon.kt` | The list of all apps; the icon in a list |
-| `home/DefaultLayout.kt`, `home/Flashlight.kt` | The tiles of a new phone; the light |
+| `home/DefaultLayout.kt`, `home/Flashlight.kt` | The tiles of a new phone and the symbols of their apps; the light |
 | `home/StockLauncher.kt` | Where the Home button leads while the regular phone is open, and when that ends |
 | `home/Buzz.kt` | Vibration |
 | `call/Caller.kt` | Length of the countdown, placing the call |
@@ -275,7 +277,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
 - **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how the screens move with the finger and after it; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
-- **Compose UI:** six tiles render; double tap acts once; taps, slips and swipes at every speed; the screen goes with the finger, and back after a weak swipe; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only by their tile, or after the hold and the correct digits; the tiles are reset only after the question.
+- **Compose UI:** six tiles render; the apps of a new phone show their symbols in the colour of the label, and no other app does; double tap acts once; taps, slips and swipes at every speed; the screen goes with the finger, and back after a weak swipe; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only by their tile, or after the hold and the correct digits; the tiles are reset only after the question.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and swipes by the user: 40 dp and a sixth of the width are guesses. A third of the width was too much.
 

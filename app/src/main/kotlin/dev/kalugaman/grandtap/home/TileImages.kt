@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.util.LruCache
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -18,21 +19,38 @@ import java.io.File
 
 private const val ICON_PIXELS = 432
 
+/** What a tile shows above its label. */
+sealed interface Picture {
+    data class Photo(
+        val image: ImageBitmap,
+    ) : Picture
+
+    data class Icon(
+        val image: ImageBitmap,
+    ) : Picture
+
+    /** Drawn in the colour of the label. */
+    data class Symbol(
+        @param:DrawableRes val drawable: Int,
+    ) : Picture
+}
+
 /** Loads the pictures of tiles; null when there is none, so the tile draws its own. */
 class TileImages(
     private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val purposeOf: suspend (Tile.App) -> Purpose?,
 ) {
-    private val recent = LruCache<Tile, ImageBitmap>(HomePage.withTiles.size * TILE_COUNT)
+    private val recent = LruCache<Tile, Picture>(HomePage.withTiles.size * TILE_COUNT)
 
     /** The picture as it was last loaded, so that a tile that comes back to the screen does not flash. */
-    fun recent(tile: Tile): ImageBitmap? = recent[tile]
+    fun recent(tile: Tile): Picture? = recent[tile]
 
-    suspend fun load(tile: Tile): ImageBitmap? {
+    suspend fun load(tile: Tile): Picture? {
         val picture =
             when (tile) {
-                is Tile.Person -> tile.photoFile?.let { photo(it) }
-                is Tile.App -> icon(tile, ICON_PIXELS)
+                is Tile.Person -> tile.photoFile?.let { photo(it) }?.let(Picture::Photo)
+                is Tile.App -> purposeOf(tile)?.let { Picture.Symbol(it.symbol) } ?: icon(tile, ICON_PIXELS)?.let(Picture::Icon)
                 else -> null
             }
         if (picture == null) recent.remove(tile) else recent.put(tile, picture)
