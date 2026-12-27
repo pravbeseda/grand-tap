@@ -100,7 +100,7 @@ private fun Modifier.turnable(
     // At the edges the phone would take a swipe for "Back".
     return systemGestureExclusion().swipeable(
         onPull = { shift -> slide.pull(page, pulledBy(shift)?.let { config.after(page, it) }, shift) },
-        onLift = { swiped ->
+        onEnd = { swiped ->
             val next = swiped?.let { config.after(page, it) }
             val turned = next != null && onPage(next)
             slide.release(next.takeIf { turned })
