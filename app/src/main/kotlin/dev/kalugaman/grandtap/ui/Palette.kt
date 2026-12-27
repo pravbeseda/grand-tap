@@ -15,10 +15,12 @@ class Palette(
 )
 
 /**
- * Every screen starts with another colour, so no place has the same one twice: the user knows a tile by its place and colour, and
- * may not have noticed that the screen has changed.
+ * The colours of the main, the left and the right screen. No place has the same one twice, and only the main screen has the first
+ * one at the top left: the user knows a tile by its place and colour, and may not have noticed that the screen has changed.
  */
-fun Palette.tile(index: Int): Color = tiles[(index + index / tiles.size) % tiles.size]
+private val tileColors = listOf(0, 1, 2, 3, 4, 5) + listOf(5, 3, 1, 2, 3, 4, 5, 0) + listOf(1, 0, 2, 3, 4, 5, 0, 1)
+
+fun Palette.tile(index: Int): Color = tiles[tileColors[index]]
 
 val Alert = Color(0xFFB00000)
 val OnAlert = Color.White

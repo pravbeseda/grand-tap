@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Intent
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -46,14 +47,13 @@ class SideScreensTest {
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
     private val rightScreen = app.getString(R.string.right_screen)
     private val mainScreen = app.getString(R.string.main_screen)
-    private val home = hasText(app.getString(R.string.back_to_home))
     private val daughter = hasText("Daughter")
     private val boris = hasText("Boris")
     private val calling = app.getString(R.string.calling, "Boris")
     private val configured =
         LauncherConfig(setupDone = true)
             .withTile(0) { Tile.Person("Daughter", "555 0100") }
-            .withTile(12) { Tile.Person("Boris", "555 0101") }
+            .withTile(16) { Tile.Person("Boris", "555 0101") }
 
     @Before
     fun fillTiles() = app.save(configured)
@@ -62,11 +62,9 @@ class SideScreensTest {
     fun reset() = app.save(LauncherConfig())
 
     @Test
-    fun aSwipeOpensTheScreenAndTheHomeButtonOnItLeadsBack() =
+    fun aSwipeOpensTheScreenAndTheSameOneLeadsBack() =
         onTheRightScreen {
-            speech.waitFor(rightScreen)
-
-            compose.tapUntil(home) { compose.isShown(daughter) }
+            swipeFrom(boris, to = daughter)
 
             speech.waitFor(mainScreen)
         }
@@ -123,7 +121,7 @@ class SideScreensTest {
 
     @Test
     fun anAppThatIsGoneLeadsToTheMainScreenToo() {
-        app.save(configured.withTile(12) { Tile.App("Boris", "com.example.gone", "com.example.gone.Main") })
+        app.save(configured.withTile(16) { Tile.App("Boris", "com.example.gone", "com.example.gone.Main") })
         onTheRightScreen {
             val notFound = hasContentDescription(app.getString(R.string.app_not_found))
             compose.tapUntil(boris) { compose.isShown(notFound) }
@@ -201,23 +199,28 @@ class SideScreensTest {
     @Test
     fun aScreenThatLosesItsLastTileGivesWayToTheMainOne() =
         onTheRightScreen {
-            app.save(configured.withTile(12) { Tile.Empty })
+            app.save(configured.withTile(16) { Tile.Empty })
 
             waitInRealTime { compose.isShown(daughter) }
         }
 
     private fun onTheRightScreen(action: (ActivityScenario<HomeActivity>) -> Unit) =
         ActivityScenario.launch(HomeActivity::class.java).use {
-            // The first second of a screen ignores swipes.
-            waitInRealTime {
-                if (compose.isShown(daughter)) compose.onRoot().performTouchInput { swipeLeft() }
-                compose.waitForIdle()
-                compose.isShown(boris)
-            }
+            swipeFrom(daughter, to = boris)
             assertEquals(false, compose.isShown(daughter))
             speech.waitFor(rightScreen)
             action(it)
         }
+
+    /** The first second of a screen ignores swipes. */
+    private fun swipeFrom(
+        shown: SemanticsMatcher,
+        to: SemanticsMatcher,
+    ) = waitInRealTime {
+        if (compose.isShown(shown)) compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.isShown(to)
+    }
 
     private fun sleepAndWakeUp(meanwhile: () -> Unit) {
         try {

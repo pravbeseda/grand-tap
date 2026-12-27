@@ -55,7 +55,7 @@ fun HomeScreen(
     }
 }
 
-/** On a side screen the way back takes the place of the clock, in the colour that it has on the page with the digits. */
+/** Without a clock a side screen has room for one more row of tiles. */
 @Composable
 private fun Page(
     config: LauncherConfig,
@@ -66,27 +66,16 @@ private fun Page(
 ) {
     val palette = config.theme.palette
     val insets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
-    val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val hasClock = page == HomePage.MAIN
     Column(Modifier.fillMaxSize()) {
-        if (page == HomePage.MAIN) {
+        if (hasClock) {
+            val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
             Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
-        } else {
-            BigButton(
-                text = R.string.back_to_home,
-                color = palette.tiles.first(),
-                onColor = palette.onTile,
-                onTap = { actions.onPage(HomePage.MAIN) },
-                modifier =
-                    Modifier
-                        .weight(HEADER_SHARE)
-                        .windowInsetsPadding(top)
-                        .padding(start = TileGap, top = TileGap, end = TileGap),
-            )
         }
         Box(
             Modifier
                 .weight(1 - HEADER_SHARE)
-                .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(if (hasClock) insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal) else insets)
                 .padding(TileGap),
         ) {
             if (config.allTiles.all { it == Tile.Empty }) {
@@ -119,7 +108,7 @@ private fun Modifier.turnable(
     )
 }
 
-/** The side screens are offered to those who cannot swipe. The way back is a button. */
+/** A turn for those who cannot swipe. */
 @Composable
 private fun Modifier.pane(
     config: LauncherConfig,
@@ -128,9 +117,9 @@ private fun Modifier.pane(
 ): Modifier {
     val title = stringResource(page.title)
     val others =
-        config.sideScreens.filter { page == HomePage.MAIN }.map { side ->
-            CustomAccessibilityAction(stringResource(side.title)) {
-                onPage(side)
+        (if (page == HomePage.MAIN) config.sideScreens else listOf(HomePage.MAIN)).map { other ->
+            CustomAccessibilityAction(stringResource(other.title)) {
+                onPage(other)
                 true
             }
         }

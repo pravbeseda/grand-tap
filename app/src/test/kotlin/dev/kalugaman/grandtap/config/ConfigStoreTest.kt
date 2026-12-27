@@ -29,9 +29,9 @@ class ConfigStoreTest {
                     Tile.AllApps(label = "Приложения"),
                     Tile.Empty,
                 ),
-            leftTiles = List(6) { Tile.Person(label = "Left $it", phoneNumber = "555 011$it") },
+            leftTiles = List(8) { Tile.Person(label = "Left $it", phoneNumber = "555 011$it") },
             rightTiles =
-                List(4) { Tile.Person(label = "Right $it", phoneNumber = "555 012$it") } +
+                List(6) { Tile.Person(label = "Right $it", phoneNumber = "555 012$it") } +
                     listOf(Tile.Flashlight(label = "Фонарик"), Tile.Settings(label = "Настройка")),
             theme = ThemeChoice.WHITE,
             speechEnabled = false,
@@ -45,10 +45,10 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `starts with six empty tiles on every screen, the black theme, speech and setup still to do`() {
+    fun `starts with empty tiles, six on the main screen and eight on the others, the black theme, speech and setup still to do`() {
         val config = afterRestart { it.config.first() }
 
-        for (tiles in listOf(config.tiles, config.leftTiles, config.rightTiles)) assertEquals(List(6) { Tile.Empty }, tiles)
+        assertEquals(listOf(6, 8, 8).map { count -> List(count) { Tile.Empty } }, listOf(config.tiles, config.leftTiles, config.rightTiles))
         assertEquals(ThemeChoice.BLACK, config.theme)
         assertEquals(true, config.speechEnabled)
         assertEquals(false, config.setupDone)
@@ -122,9 +122,29 @@ class ConfigStoreTest {
         val boris = Tile.Person("Boris", "555 0101")
 
         assertEquals(expected, afterRestart { it.config.first() })
-        afterRestart { store -> store.update { config -> config.withTile(12) { boris } } }
+        afterRestart { store -> store.update { config -> config.withTile(14) { boris } } }
 
-        assertEquals(expected.copy(rightTiles = listOf(boris) + List(5) { Tile.Empty }), afterRestart { it.config.first() })
+        assertEquals(expected.copy(rightTiles = listOf(boris) + List(7) { Tile.Empty }), afterRestart { it.config.first() })
+    }
+
+    /** A side screen used to have six tiles below a "Home" button. The user finds them by their place. */
+    @Test
+    fun `the tiles of a side screen stay where they were when it gets a row on top`() {
+        val person = """{"type":"person","label":"Anna","phoneNumber":"555 0100"}"""
+        val empty = """{"type":"empty"}"""
+        file.writeText(
+            """{"leftTiles":[$person,$empty,$empty,$empty,$empty,$empty],""" +
+                """"rightTiles":[$empty,$empty,$empty,$empty,$empty,$person],"setupDone":true}""",
+        )
+        val anna = Tile.Person("Anna", "555 0100")
+        val expected =
+            LauncherConfig(
+                leftTiles = List(2) { Tile.Empty } + anna + List(5) { Tile.Empty },
+                rightTiles = List(7) { Tile.Empty } + anna,
+                setupDone = true,
+            )
+
+        assertEquals(expected, afterRestart { it.config.first() })
     }
 
     @Test

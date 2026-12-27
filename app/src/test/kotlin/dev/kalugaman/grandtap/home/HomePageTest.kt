@@ -10,12 +10,12 @@ import org.junit.Test
 
 class HomePageTest {
     private val anna = Tile.Person("Anna", "555 0100")
-    private val onlyRight = LauncherConfig().withTile(17) { anna }
+    private val onlyRight = LauncherConfig().withTile(21) { anna }
 
     @Test
     fun `the tiles of the main screen come first, then those of the left and of the right one`() {
-        assertEquals(listOf(0..5, 6..11, 12..17), listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT).map { it.tiles })
-        assertEquals(listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT), listOf(5, 6, 12).map(HomePage::of))
+        assertEquals(listOf(0..5, 6..13, 14..21), listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT).map { it.tiles })
+        assertEquals(listOf(HomePage.MAIN, HomePage.LEFT, HomePage.RIGHT), listOf(5, 13, 14).map(HomePage::of))
     }
 
     @Test

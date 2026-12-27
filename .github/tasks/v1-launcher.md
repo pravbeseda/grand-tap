@@ -2,7 +2,7 @@
 
 ## Goal
 
-A free, open-source Android launcher for elderly people with very low vision. The main screen has a huge clock on top and six huge tiles below, and a screen on either side of it has six more. A tile calls a person or opens an app. Priorities, in order: reliable, extremely large, simple, good-looking.
+A free, open-source Android launcher for elderly people with very low vision. The main screen has a huge clock on top and six huge tiles below, and a screen on either side of it has eight more. A tile calls a person or opens an app. Priorities, in order: reliable, extremely large, simple, good-looking.
 
 Two roles are used throughout:
 
@@ -18,11 +18,11 @@ Agreed with the owner:
 | 1 | Audience | Public and free, open repository. First tested on one real phone. No personal data in the repository |
 | 2 | Tap | One tap acts at once, with vibration and speech. Calls first show a full-screen "Cancel" for 3 seconds |
 | 3 | Speech | System `TextToSpeech`, offline, no AI. Can be turned off in settings; the cancel screen stays either way |
-| 4 | Tiles | Six configurable tiles on each of three screens, each a person (calls), an app (opens), the list of all apps, the regular phone, the flashlight or the settings. A new phone starts with a layout of its own |
+| 4 | Tiles | Six configurable tiles on the main screen and eight on each side screen, each a person (calls), an app (opens), the list of all apps, the regular phone, the flashlight or the settings. A new phone starts with a layout of its own |
 | 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
 | 6 | Settings access | A tile, at the bottom right of the right screen to start with, opens them at once. In reserve: hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
 | 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white. Solid symbols in the colour of the label |
-| 8 | Side screens | One left and one right of the main screen, opened by a swipe. A huge "Home" button takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
+| 8 | Side screens | One left and one right of the main screen, opened by a swipe. One more row of tiles takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
 | 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the screen goes off |
 | 10 | All apps | A tile opens a list of every app in large letters, scrolled by a finger. Eight rows on the screen to start with, to be tuned on the real phone |
 | 11 | First tiles | Calls and SMS, camera and flashlight, regular phone and all apps; the settings on the right screen. The helper can go back to them |
@@ -65,19 +65,20 @@ Chosen as defaults, open to correction:
 ### Side screens
 
 - A side screen opens once the helper has filled a tile on it. Until then a swipe towards it does nothing, and without any side screen the home screen does not look for swipes at all. If the last tile is cleared while the screen is open, the main screen takes its place.
+- It has four equal rows of two tiles, and the lower three lie beside those of the main screen. The tiles are as large as there, or up to 5 dp lower on a phone with a tall camera cutout. The owner prefers the row on top to the "Home" button that was there first. A phone that was set up with that button keeps its six tiles in their places and colours, and the row above them is empty.
 - One finger turns the screen when it lifts after a sixth of the width or more, and further sideways than up or down: a thumb moves in an arc. Speed does not count, because a trembling finger is quick. Up to 40 dp to the side is still a tap; in between nothing happens, or a weak swipe would call. That holds for every finger while the thumb that holds the phone rests on the glass, and a later tap still counts. The stock pager was rejected: it turns at a short, quick slip and loses a tap that slides by 10 dp.
-- The screen goes with the finger, and the next one comes in beside it, because otherwise nobody would know before the finger lifts that a screen can turn. It starts to move only after the 40 dp, so a screen that moves means that nobody will be called, and goes twice as fast as the finger until it has caught up with it at 80 dp. Once the finger has lifted, the screens slide to their places in 0.3 seconds, or back after a weak swipe. Where there is no screen on that side, or while a second finger is on the glass, nothing moves. A screen that only passes by takes no taps, and a screen reader does not see it. Where the animations of the phone are switched off, the screen still goes with the finger, and then changes at once. "Home", Back and the actions of a screen reader change it at once too.
+- The screen goes with the finger, and the next one comes in beside it, because otherwise nobody would know before the finger lifts that a screen can turn. It starts to move only after the 40 dp, so a screen that moves means that nobody will be called, and goes twice as fast as the finger until it has caught up with it at 80 dp. Once the finger has lifted, the screens slide to their places in 0.3 seconds, or back after a weak swipe. Where there is no screen on that side, or while a second finger is on the glass, nothing moves. A screen that only passes by takes no taps, and a screen reader does not see it. Where the animations of the phone are switched off, the screen still goes with the finger, and then changes at once. Back and the actions of a screen reader change it at once too.
 - A turn is a tap like any other: it buzzes, it is ignored within a second of another tap, and in the second after it the new tiles ignore taps. A swipe that is ignored slides back.
-- No place has the same colour on two screens, because the user may not have noticed the swipe: the yellow tile at the top left is always the same person. The "Home" button has the first colour of the theme, as on the page with the digits.
-- Every way leads back to the main screen: a swipe in either direction, "Home" on the screen, the Home button of the phone, Back, and the phone falling asleep. So does everything that a tile there starts: an app, a call, a cancelled call, a notice. Whoever was lost would otherwise find the same wrong person at the second try.
+- No place has the same colour on two screens, because the user may not have noticed the swipe: the yellow tile at the top left is always the same person. A side screen has two of the six colours twice, never in rows next to each other.
+- Every way leads back to the main screen: a swipe in either direction, the Home button of the phone, Back, and the phone falling asleep. So does everything that a tile there starts: an app, a call, a cancelled call, a notice. Whoever was lost would otherwise find the same wrong person at the second try.
 - The app says "Left screen", "Right screen" and "Main screen", also when a tile has led back: after "Cancelled" in the same phrase, after a notice, and after a call only once it is over: Android comes back to the home screen for a moment before it shows a call, and nothing may be said into that. It says nothing when the phone falls asleep.
 - On the screen of a missed call a swipe neither calls back nor closes, once there is a side screen: who has learned to swipe may try to get away with it.
-- A screen reader says the name of the screen, and offers the side screens as actions of the main one; two fingers swipe as well. Known limit: its focus may land on the tile in the old place instead of "Home".
+- A screen reader says the name of the screen, and offers the side screens as actions of the main one, and the main one as an action of theirs; two fingers swipe as well. Known limit: its focus may land on the tile in the old place instead of the first one.
 - A swipe may start at the very edge, where the phone would take it for Back. Android allows this over the whole height only to the default launcher; otherwise the edge is Back, which leads to the main screen too.
 
 ### All apps
 
-- The list is one more page of the home screen, in the colours of the theme: "Home" on top, in the colour that it has on the side screens, and eight rows with an icon and a name below. Fewer rows would not make long names larger, because those are as wide as the screen. A name of more than 12 letters is broken into two lines at a space; a single long word stays whole.
+- The list is one more page of the home screen, in the colours of the theme: "Home" on top, in the first colour of the theme as on the page with the digits, and eight rows with an icon and a name below. Fewer rows would not make long names larger, because those are as wide as the screen. A name of more than 12 letters is broken into two lines at a space; a single long word stays whole.
 - A finger that slides up to 24 dp still taps; the usual 8 dp would take a trembling tap for the start of a scroll. The page does not turn by a swipe: a thumb that scrolls moves sideways too.
 - "Home", Back, the Home button and the phone falling asleep lead to the main screen, and so does an app that was opened from the list.
 
@@ -158,8 +159,8 @@ sealed interface Tile {
 
 data class LauncherConfig(
     val tiles: List<Tile>,            // of the main screen, always 6
-    val leftTiles: List<Tile>,        // always 6
-    val rightTiles: List<Tile>,       // always 6
+    val leftTiles: List<Tile>,        // always 8
+    val rightTiles: List<Tile>,       // always 8
     val theme: ThemeChoice,           // BLACK, WHITE
     val speechEnabled: Boolean,
     val setupDone: Boolean,
@@ -167,7 +168,7 @@ data class LauncherConfig(
 )
 ```
 
-- Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings. The side screens are fields of their own for this reason: a list of 18 would make the file of version 0.1.0 invalid.
+- Each field arrives with the step that first uses it. Unknown fields are ignored and missing ones take their defaults, so an update that adds or drops a field keeps the settings. The side screens are fields of their own for this reason: one long list would make the file of version 0.1.0 invalid. A side screen that was saved with six tiles gets two empty ones before them.
 - Stored in a typed DataStore as JSON (`kotlinx.serialization`). A corrupted or unreadable file falls back to defaults instead of crashing.
 - A person tile is a snapshot: name and number are saved and the photo is copied, so deleting or syncing contacts cannot break it.
 - Missed calls are read anew from the call log every time. Only the times of those that the user has closed are stored, for 24 hours. A reading that fails is tried again at the next minute. Android knows when the app was installed: an update keeps that date, and a new phone starts afresh.
@@ -187,7 +188,7 @@ data class LauncherConfig(
 
 ### Palettes
 
-Tile order is left to right, top to bottom, on the main screen. The left screen starts with the second colour and the right one with the third. Text on every tile must have a contrast of at least 7:1.
+Tile order is left to right, top to bottom, on the main screen. Row by row, the left screen has the colours 6 4, 2 3, 4 5, 6 1 and the right one 2 1, 3 4, 5 6, 1 2. Text on every tile must have a contrast of at least 7:1.
 
 | Theme | Background | Text on tiles | Tiles |
 |---|---|---|---|
@@ -210,7 +211,7 @@ Each step is one pull request. They are sequential.
    - Verify: a missed call from a contact appears, one from an unknown number does not, and calling back clears it.
 6. **Setup and hardening.** Setup checklist, removed apps, denied permissions, reboot, TalkBack pass.
    - Verify: a fresh install on the real phone can be set up without a computer, then runs for a week without intervention.
-7. **Side screens.** Six more tiles on the left and on the right.
+7. **Side screens.** Eight more tiles on the left and on the right.
    - Verify: a trembling tap never turns the screen; every way back leads to the main screen; the settings of version 0.1.0 are kept.
 8. **Regular phone and all apps.** A tile for the home screen that came with the phone, and one for the list of every app.
    - Verify: Home, Back, a call, a sleep and a crash with Grand Tap as the default launcher, on Android 8 and 17, and with the launcher of the real phone.
@@ -276,7 +277,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how the screens move with the finger and after it; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
+- **Unit:** header state for every mix of battery and missed call; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens, one with six tiles on them and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how the screens move with the finger and after it; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
 - **Compose UI:** six tiles render; the apps of a new phone show their symbols in the colour of the label, and no other app does; double tap acts once; taps, slips and swipes at every speed; the screen goes with the finger, and back after a weak swipe; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only by their tile, or after the hold and the correct digits; the tiles are reset only after the question.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
 - **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and swipes by the user: 40 dp and a sixth of the width are guesses. A third of the width was too much.

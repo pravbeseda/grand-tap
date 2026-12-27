@@ -61,7 +61,7 @@ class Slide {
 
     /** Starts anew with every [page]. */
     suspend fun move(page: HomePage) {
-        // Back, "Home" or the sleep of the phone: only a turn by the finger is worth watching.
+        // Back, a screen reader or the sleep of the phone: only a turn by the finger is worth watching.
         if (page != turnedTo) neighbours = null
         turnedTo = null
         snapshotFlow { neighbours.takeUnless { isHeld } }.collectLatest { left ->

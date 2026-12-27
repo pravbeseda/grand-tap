@@ -25,7 +25,7 @@
     <string name="left_screen">Left screen</string>
     <string name="main_screen">Main screen</string>
     <string name="right_screen">Right screen</string>
-    <string name="side_screen_hint">Once it has a tile, this screen opens by a long swipe. “Home” leads back.</string>
+    <string name="side_screen_hint">Once it has a tile, this screen opens by a long swipe. Another one, to either side, leads back.</string>
     <string name="tile">Tile</string>
     <string name="white_theme">Dark tiles on white</string>
     <string name="type_code">Type: %1$s</string>

@@ -32,13 +32,14 @@ import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.config.LauncherConfig
 import dev.kalugaman.grandtap.config.ThemeChoice
 import dev.kalugaman.grandtap.home.HomePage
+import dev.kalugaman.grandtap.home.TILE_COLUMNS
 import dev.kalugaman.grandtap.home.TileGap
 import dev.kalugaman.grandtap.home.TileGrid
 import dev.kalugaman.grandtap.home.TileImages
 import dev.kalugaman.grandtap.ui.BigText
 import dev.kalugaman.grandtap.ui.palette
 
-private val GridHeight = 264.dp
+private val RowHeight = 88.dp
 private val TabHeight = 48.dp
 
 @Composable
@@ -59,7 +60,7 @@ fun MenuPage(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(GridHeight)
+                    .height(RowHeight * (shown.tiles.count() / TILE_COLUMNS))
                     .background(config.theme.palette.background)
                     .padding(TileGap),
             ) {

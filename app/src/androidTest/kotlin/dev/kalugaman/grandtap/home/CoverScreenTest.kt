@@ -76,15 +76,15 @@ class CoverScreenTest {
         assertEquals(listOf<Cover>(next), ended)
     }
 
-    /** Yellow, blue and green are the tiles at the top left of the main, the left and the right screen. */
+    /** Yellow, pink and blue are the tiles at the top left of the main, the left and the right screen. */
     @Test
     fun theCountdownHasTheColourOfTheTile() {
         val boris = Tile.Person("Boris", "555 0101")
         val clara = Tile.Person("Clara", "555 0102")
-        config = LauncherConfig().withTile(0) { anna }.withTile(6) { boris }.withTile(12) { clara }
+        config = LauncherConfig().withTile(0) { anna }.withTile(6) { boris }.withTile(14) { clara }
         show()
 
-        for ((person, color) in listOf(anna to 0xFFFFD60A, boris to 0xFF5CD6FF, clara to 0xFF6EE77A)) {
+        for ((person, color) in listOf(anna to 0xFFFFD60A, boris to 0xFFFF9AD0, clara to 0xFF5CD6FF)) {
             shown = Shown(countdown(person))
             pass(100)
             val screen = compose.onRoot().captureToImage().toPixelMap()

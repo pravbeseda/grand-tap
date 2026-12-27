@@ -49,7 +49,10 @@ class SwipeTest {
     private val done = mutableListOf<Any>()
     private var page by mutableStateOf(HomePage.MAIN)
     private var refusesTurns = false
-    private var config by mutableStateOf(LauncherConfig(people("M"), people("L"), people("R"), setupDone = true))
+    private var config by mutableStateOf(LauncherConfig(people("M", 6), people("L", 8), people("R", 8), setupDone = true))
+
+    /** Beside the first tile of the main screen, below the row that takes the place of the clock. */
+    private val rightTile get() = config.theme.palette.tile(16)
 
     @Before
     fun show() {
@@ -158,7 +161,7 @@ class SwipeTest {
 
     @Test
     fun aSideScreenWithoutTilesDoesNotOpen() {
-        config = config.copy(leftTiles = List(6) { Tile.Empty })
+        config = config.copy(leftTiles = List(8) { Tile.Empty })
 
         slide("M1", x = 130)
 
@@ -173,7 +176,7 @@ class SwipeTest {
         touch("M2") { glide(x = -150, y = 0, millis = 200) }
 
         assertEquals(start - 150, left("M1"), 1f)
-        assertEquals(config.theme.palette.tile(HomePage.RIGHT.tiles.first), colorAt(x = 360 - 150 + 30))
+        assertEquals(rightTile, colorAt(x = 360 - 150 + 30))
         assertEnd(HomePage.MAIN)
 
         lift()
@@ -216,7 +219,7 @@ class SwipeTest {
         assertEnd(HomePage.MAIN)
     }
 
-    /** Otherwise the next screen would wait behind the edge, and come sliding in when a screen reader or "Home" opens it at once. */
+    /** Otherwise the next screen would wait behind the edge, and come sliding in when a screen reader opens it at once. */
     @Test
     fun aWeakSwipeBetweenTwoFramesLeavesNothingBehind() {
         val start = left("M1")
@@ -258,7 +261,7 @@ class SwipeTest {
 
     @Test
     fun theScreenStaysWhereThereIsNoneBesideIt() {
-        config = config.copy(leftTiles = List(6) { Tile.Empty })
+        config = config.copy(leftTiles = List(8) { Tile.Empty })
         val start = left("M1")
 
         touch("M1") { glide(x = 130, y = 0, millis = 200) }
@@ -289,7 +292,7 @@ class SwipeTest {
             glide(x = -56, y = 0, millis = 200)
         }
         compose.mainClock.advanceTimeBy(200)
-        assertEquals("The edge must be there", config.theme.palette.tile(HomePage.RIGHT.tiles.first), colorAt(x = 350))
+        assertEquals("The edge must be there", rightTile, colorAt(x = 350))
         lift()
 
         compose.onRoot().performTouchInput { click(at(x = 350)) }
@@ -302,14 +305,14 @@ class SwipeTest {
     /** Whoever uses only six tiles must not lose a tap to a swipe that leads nowhere. */
     @Test
     fun withoutSideScreensATapMaySlideAsFarAsTheTileReaches() {
-        config = LauncherConfig(people("M"), setupDone = true)
+        config = LauncherConfig(people("M", 6), setupDone = true)
 
         slide("M2", x = -60)
 
         assertEnd(HomePage.MAIN, 1)
     }
 
-    /** A screen reader takes swipes for itself. It says the title of a pane that is new; the way back is a button there. */
+    /** A screen reader takes swipes for itself. It says the title of a pane that is new. */
     @Test
     fun aScreenReaderSaysTheScreenAndOffersTheOthers() {
         val main = pane("Main screen")
@@ -321,7 +324,13 @@ class SwipeTest {
 
         val right = pane("Right screen")
         assertNotEquals(main.id, right.id)
-        assertEquals(emptyList<Any>(), right.config[SemanticsActions.CustomActions])
+        val back = right.config[SemanticsActions.CustomActions].single()
+        assertEquals("Main screen", back.label)
+
+        compose.runOnUiThread { back.action() }
+        compose.waitForIdle()
+
+        pane("Main screen")
     }
 
     private fun turnTo(next: HomePage): Boolean {
@@ -329,7 +338,10 @@ class SwipeTest {
         return !refusesTurns
     }
 
-    private fun people(prefix: String) = (1..6).map { Tile.Person("$prefix$it", "555 010$it") }
+    private fun people(
+        prefix: String,
+        count: Int,
+    ) = (1..count).map { Tile.Person("$prefix$it", "555 010$it") }
 
     private fun pane(title: String) =
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).fetchSemanticsNode()
@@ -351,14 +363,14 @@ class SwipeTest {
         }
     }
 
-    /** Near the top of the first row of tiles, above the pictures. */
+    /** Near the top of the row below the clock, above the pictures. */
     private fun colorAt(x: Int): Color {
         val screen = compose.onRoot().captureToImage()
-        val place = with(compose.density) { Offset(x.dp.toPx(), FIRST_ROW.dp.toPx()) }
+        val place = with(compose.density) { Offset(x.dp.toPx(), BELOW_CLOCK.dp.toPx()) }
         return screen.toPixelMap()[place.x.toInt(), place.y.toInt()]
     }
 
-    private fun TouchInjectionScope.at(x: Int) = Offset(x.dp.toPx(), FIRST_ROW.dp.toPx())
+    private fun TouchInjectionScope.at(x: Int) = Offset(x.dp.toPx(), BELOW_CLOCK.dp.toPx())
 
     private fun lift() {
         compose.onRoot().performTouchInput { up() }
@@ -398,6 +410,6 @@ class SwipeTest {
 
     private companion object {
         val speeds = listOf(50L, 400L, 2_000L)
-        const val FIRST_ROW = 190
+        const val BELOW_CLOCK = 190
     }
 }
