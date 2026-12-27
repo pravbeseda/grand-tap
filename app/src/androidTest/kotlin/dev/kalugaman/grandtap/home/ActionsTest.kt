@@ -391,10 +391,8 @@ class ActionsTest {
         }
 
     @Test
-    fun theClockSaysTheTimeAndTheBattery() {
-        shell("dumpsys battery unplug")
-        shell("dumpsys battery set level 80")
-        try {
+    fun theClockSaysTheTimeAndTheBattery() =
+        withTheCharger(connected = false) {
             onTheHomeScreen {
                 waitFor(hasContentDescription(text(R.string.battery_level, 80)))
                 val time =
@@ -406,10 +404,7 @@ class ActionsTest {
 
                 compose.tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}" in speech.said }
             }
-        } finally {
-            shell("dumpsys battery reset")
         }
-    }
 
     @Test
     fun theClockAlsoSaysThatThePhoneIsOnTheCharger() =
@@ -449,6 +444,21 @@ class ActionsTest {
 
                 compose.onNode(calling).assertExists()
                 assertEquals(listOf(text(R.string.calling, "Anna")), speech.said)
+            }
+        }
+
+    /** The question is gone before the plug has settled, and "Closed" must be heard to its end. */
+    @Test
+    fun theChargerDoesNotInterruptTheEndOfAQuestion() =
+        withTheCharger(connected = false) {
+            onTheMissedCall {
+                Thread.sleep(QUIET_MILLIS)
+                shell(CONNECT)
+                compose.onNode(hasText(text(R.string.close))).performClick()
+
+                speech.waitFor(text(R.string.closed))
+                Thread.sleep(3_000)
+                assertEquals(false, text(R.string.charger_connected) in speech.said)
             }
         }
 

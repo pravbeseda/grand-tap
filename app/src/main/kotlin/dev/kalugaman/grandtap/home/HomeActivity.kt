@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
@@ -38,6 +39,7 @@ import dev.kalugaman.grandtap.config.Tile
 import dev.kalugaman.grandtap.settings.SettingsActivity
 import dev.kalugaman.grandtap.speech.isExploredByTouch
 import dev.kalugaman.grandtap.ui.palette
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -78,10 +80,12 @@ class HomeActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                app.deviceStatus.battery.onChargerChange { connected ->
-                    val news = if (connected) R.string.charger_connected else R.string.charger_disconnected
-                    // It would cut off who is being called.
-                    if (covers.current == null) app.speaker.say(getString(news))
+                // A cover has phrases of its own, and what happened behind it is old news.
+                snapshotFlow { covers.current == null }.collectLatest { isFree ->
+                    if (!isFree) return@collectLatest
+                    app.deviceStatus.battery.onChargerChange { connected ->
+                        app.speaker.say(getString(if (connected) R.string.charger_connected else R.string.charger_disconnected))
+                    }
                 }
             }
         }
