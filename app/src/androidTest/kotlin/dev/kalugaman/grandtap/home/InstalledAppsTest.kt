@@ -43,11 +43,10 @@ class InstalledAppsTest {
         val first = Purpose.entries.mapNotNull { find(it) }.toSet()
         assertTrue("Nothing to look at", first.isNotEmpty())
 
-        val (known, others) = (first + runBlocking { apps.list() }.map { it.copy(label = ANY) }).partition { it in first }
-
-        for (app in known) {
+        for (app in first) {
             assertEquals(app, runBlocking { apps.purposeOf(app) }?.let(::find))
         }
+        val others = runBlocking { apps.list() }.map { it.copy(label = ANY) } - first
         assertEquals(emptyList<Tile.App>(), others.filter { runBlocking { apps.purposeOf(it) } != null })
     }
 
