@@ -190,6 +190,20 @@ class SwipeTest {
         assertEnd(HomePage.MAIN)
     }
 
+    /** Nothing has moved on the wrong side, so the user goes on to the other one without lifting the finger. */
+    @Test
+    fun aFingerThatHasFoundNoScreenOnOneSideStillOpensTheOther() {
+        config = config.copy(leftTiles = List(8) { Tile.Empty })
+
+        touch("M1") {
+            glide(x = 70, y = 0, millis = 200)
+            glide(x = -140, y = 0, millis = 200)
+            up()
+        }
+
+        assertEnd(HomePage.RIGHT)
+    }
+
     /** The user sees that the screen is about to turn. */
     @Test
     fun theScreenGoesWithTheFingerAndTheNextOneComesInBesideIt() {
@@ -348,9 +362,10 @@ class SwipeTest {
         pane("Main screen")
     }
 
-    private fun turnTo(next: HomePage): Boolean {
-        if (!refusesTurns) page = next
-        return !refusesTurns
+    private fun turnTo(next: HomePage): (() -> Unit)? {
+        if (refusesTurns) return null
+        page = next
+        return {}
     }
 
     private fun people(

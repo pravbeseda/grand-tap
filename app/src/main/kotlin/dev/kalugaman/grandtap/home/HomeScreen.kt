@@ -94,17 +94,20 @@ private fun Modifier.turnable(
     config: LauncherConfig,
     page: HomePage,
     slide: Slide,
-    onPage: (HomePage) -> Boolean,
+    onPage: (HomePage) -> (() -> Unit)?,
 ): Modifier {
     if (config.sideScreens.isEmpty()) return this
     // At the edges the phone would take a swipe for "Back".
     return systemGestureExclusion().swipeable(
         onPull = { shift -> slide.pull(page, pulledBy(shift)?.let { config.after(page, it) }, shift) },
-        onEnd = { swiped ->
-            val next = swiped?.let { config.after(page, it) }
-            val turned = next != null && onPage(next)
-            slide.release(next.takeIf { turned })
+        onSwipe = { swiped ->
+            config.after(page, swiped)?.let { next ->
+                val onLift = onPage(next)
+                slide.release(next.takeIf { onLift != null })
+                onLift ?: {}
+            }
         },
+        onWeakSwipe = { slide.release(turnedTo = null) },
     )
 }
 
@@ -113,13 +116,14 @@ private fun Modifier.turnable(
 private fun Modifier.pane(
     config: LauncherConfig,
     page: HomePage,
-    onPage: (HomePage) -> Boolean,
+    onPage: (HomePage) -> (() -> Unit)?,
 ): Modifier {
     val title = stringResource(page.title)
     val others =
         (if (page == HomePage.MAIN) config.sideScreens else listOf(HomePage.MAIN)).map { other ->
             CustomAccessibilityAction(stringResource(other.title)) {
-                onPage(other)
+                // There is no finger to wait for.
+                onPage(other)?.invoke()
                 true
             }
         }
@@ -142,7 +146,7 @@ class HomeActions(
     val onHoldClock: () -> Unit,
     val onSetUp: () -> Unit,
     val onMissedCall: () -> Unit,
-    /** Says whether the page has changed: a turn right after another one does not count. */
-    val onPage: (HomePage) -> Boolean,
+    /** Returns what to do when the finger lifts, or null when the page has not changed: a turn right after another one does not count. */
+    val onPage: (HomePage) -> (() -> Unit)?,
     val onTile: (Int) -> Unit,
 )

@@ -1,6 +1,7 @@
 package dev.kalugaman.grandtap.home
 
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -92,6 +93,34 @@ class SideScreensTest {
 
             speech.waitFor(mainScreen)
             waitInRealTime { compose.isShown(daughter) }
+        }
+
+    /** The finger may still rest on the glass when the second after the turn is over, and tremble when it lifts. */
+    @Test
+    fun aTapRightAfterASlowSwipeCallsNobody() =
+        onTheRightScreen {
+            swipeAndRest()
+            compose.onRoot().performTouchInput { up() }
+
+            compose.onNode(daughter).performClick()
+            compose.waitForIdle()
+
+            assertEquals(false, compose.isShown(calling("Daughter")))
+        }
+
+    /** TeamViewer does not lift the finger after a swipe. The phone takes it away when the next swipe begins, which must count. */
+    @Test
+    fun aSwipeCountsRightAfterThePhoneHasTakenTheOldFingerAway() =
+        onTheRightScreen {
+            swipeAndRest()
+
+            compose.onRoot().performTouchInput {
+                cancel()
+                swipeLeft()
+            }
+            compose.waitForIdle()
+
+            assertEquals(true, compose.isShown(boris))
         }
 
     @Test
@@ -220,6 +249,17 @@ class SideScreensTest {
         if (compose.isShown(shown)) compose.onRoot().performTouchInput { swipeLeft() }
         compose.waitForIdle()
         compose.isShown(to)
+    }
+
+    /** From the right screen to the main one, with a finger that stays on the glass for longer than the quiet second. */
+    private fun swipeAndRest() {
+        Thread.sleep(QUIET_MILLIS + 100)
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(-width / 3f, 0f))
+        }
+        waitInRealTime { compose.isShown(daughter) }
+        Thread.sleep(QUIET_MILLIS + 100)
     }
 
     private fun sleepAndWakeUp(meanwhile: () -> Unit) {

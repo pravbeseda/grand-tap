@@ -184,7 +184,8 @@ class HomeActivity : ComponentActivity() {
                         onHoldClock = { openSettings() },
                         onSetUp = { tap { openSettings() } },
                         onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
-                        onPage = { next -> tap { pages.turnTo(next) } },
+                        // A slow finger may lift when the second after the turn is over, and tremble.
+                        onPage = { next -> taps::restart.takeIf { tap { pages.turnTo(next) } } },
                         onTile = { index -> tap { act(config.allTiles[index]) } },
                     ),
             )
