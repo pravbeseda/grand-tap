@@ -2,7 +2,10 @@
 <resources>
     <string name="add_tile">Добавить</string>
     <string name="battery_level">Заряд %1$d%%</string>
+    <string name="battery_level_charging">Заряд %1$d%%. Телефон на зарядке</string>
     <string name="charge_phone">Зарядите телефон</string>
+    <string name="charger_connected">Телефон на зарядке</string>
+    <string name="charger_disconnected">Зарядка отключена</string>
     <string name="all_apps">Все приложения</string>
     <string name="all_apps_hint">Открывает крупный список, из которого можно запустить любое приложение телефона.</string>
     <string name="apps">Приложения</string>

@@ -3,7 +3,10 @@
     <string name="app_name" translatable="false">Grand Tap</string>
     <string name="add_tile">Add</string>
     <string name="battery_level">Battery %1$d%%</string>
+    <string name="battery_level_charging">Battery %1$d%%. The phone is charging</string>
     <string name="charge_phone">Charge the phone</string>
+    <string name="charger_connected">The phone is charging</string>
+    <string name="charger_disconnected">Charger disconnected</string>
     <string name="all_apps">All apps</string>
     <string name="all_apps_hint">Opens a list in large letters, from which any app of the phone can be opened.</string>
     <!-- On the tile, where one short word gets the largest letters. -->

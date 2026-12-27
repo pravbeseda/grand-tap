@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dev.kalugaman.grandtap.GrandTapApp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.call.CallResult
@@ -73,6 +74,15 @@ class HomeActivity : ComponentActivity() {
             app.deviceStatus.sleep.collect {
                 covers.cancel()
                 pages.leave()
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                app.deviceStatus.battery.onChargerChange { connected ->
+                    val news = if (connected) R.string.charger_connected else R.string.charger_disconnected
+                    // It would cut off who is being called.
+                    if (covers.current == null) app.speaker.say(getString(news))
+                }
             }
         }
         // One that is created anew gets the last of them again.
@@ -302,7 +312,7 @@ private fun Context.backHome(
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(
         header.time,
-        header.battery?.let { getString(R.string.battery_level, it.percent) },
+        header.battery?.let { getString(it.phrase, it.percent) },
         header.missed?.let { getString(R.string.missed_call, it.label) },
     ).joinToString(". ")
 

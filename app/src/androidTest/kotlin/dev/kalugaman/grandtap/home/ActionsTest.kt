@@ -412,6 +412,65 @@ class ActionsTest {
     }
 
     @Test
+    fun theClockAlsoSaysThatThePhoneIsOnTheCharger() =
+        withTheCharger(connected = true) {
+            onTheHomeScreen {
+                val level = text(R.string.battery_level_charging, 80)
+                waitFor(hasContentDescription(level))
+
+                compose.tapUntil(clock) { speech.said.any { it.endsWith(". $level") } }
+            }
+        }
+
+    @Test
+    fun saysThatTheChargerWasConnectedAndDisconnected() =
+        withTheCharger(connected = false) {
+            onTheHomeScreen {
+                waitFor(hasContentDescription(text(R.string.battery_level, 80)))
+                assertEquals(emptyList<String>(), speech.said)
+
+                shell(CONNECT)
+                speech.waitFor(text(R.string.charger_connected))
+
+                shell(DISCONNECT)
+                speech.waitFor(text(R.string.charger_disconnected))
+            }
+        }
+
+    /** Who is being called matters more, and the clock still tells about the charger. */
+    @Test
+    fun theChargerDoesNotInterruptTheCountdown() =
+        withTheCharger(connected = false) {
+            duringTheCountdown {
+                speech.waitFor(text(R.string.calling, "Anna"))
+
+                shell(CONNECT)
+                Thread.sleep(3_000)
+
+                compose.onNode(calling).assertExists()
+                assertEquals(listOf(text(R.string.calling, "Anna")), speech.said)
+            }
+        }
+
+    /** What happened behind another app is old news. */
+    @Test
+    fun saysNothingAboutAChargerThatWasConnectedElsewhere() =
+        withTheCharger(connected = false) {
+            onTheHomeScreen { scenario ->
+                waitFor(hasContentDescription(text(R.string.battery_level, 80)))
+                scenario.moveToState(Lifecycle.State.CREATED)
+                shell(CONNECT)
+                Thread.sleep(3_000)
+
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                waitFor(hasContentDescription(text(R.string.battery_level_charging, 80)))
+                Thread.sleep(3_000)
+
+                assertEquals(emptyList<String>(), speech.said)
+            }
+        }
+
+    @Test
     fun aMissedCallIsCalledBackAfterTheSameCountdown() =
         onTheMissedCall {
             // Android writes a narrow space before "PM".
@@ -522,6 +581,20 @@ class ActionsTest {
             compose.tapUntil(clock) { speech.said.any { it.endsWith(". ${text(R.string.missed_call, "Boris")}") } }
         }
 
+    private fun withTheCharger(
+        connected: Boolean,
+        action: () -> Unit,
+    ) {
+        shell(DISCONNECT)
+        shell("dumpsys battery set level 80")
+        if (connected) shell(CONNECT)
+        try {
+            action()
+        } finally {
+            shell("dumpsys battery reset")
+        }
+    }
+
     private fun onTheMissedCall(
         date: Long = missedAt,
         action: (ActivityScenario<HomeActivity>) -> Unit,
@@ -579,6 +652,9 @@ class ActionsTest {
     private companion object {
         /** Until Android has shown its dialog about a crash, if there is one coming. */
         const val CRASH_DIALOG_MILLIS = 3_000L
+
+        const val CONNECT = "dumpsys battery set ac 1"
+        const val DISCONNECT = "dumpsys battery unplug"
 
         val clock = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
     }

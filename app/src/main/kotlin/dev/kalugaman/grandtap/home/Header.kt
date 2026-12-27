@@ -53,7 +53,7 @@ fun Header(
     val background = if (state.needsCharging) Alert else palette.background
     // A missed call and the warning hide the battery, so a screen reader finds it on the clock.
     val battery = state.battery?.takeIf { state.missed != null || state.needsCharging }
-    val hiddenBattery = battery?.let { stringResource(R.string.battery_level, it.percent) }
+    val hiddenBattery = battery?.let { stringResource(it.phrase, it.percent) }
     Column(
         modifier
             .fillMaxWidth()
@@ -123,13 +123,14 @@ private fun BatteryLevel(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(R.string.battery_level, battery.percent)
+    val description = stringResource(battery.phrase, battery.percent)
     Row(
         modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BatteryIcon(battery.percent, color, Modifier.width(20.dp).fillMaxHeight(BATTERY_ICON_SHARE))
+        if (battery.charging) Symbol(R.drawable.ic_charging, color, Modifier.width(16.dp).fillMaxHeight(BATTERY_ICON_SHARE))
         BigText("${battery.percent}%", color, Modifier.weight(1f).fillMaxHeight(), Alignment.CenterEnd)
     }
 }

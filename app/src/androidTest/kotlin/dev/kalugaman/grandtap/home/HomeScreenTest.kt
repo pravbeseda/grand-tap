@@ -89,13 +89,26 @@ class HomeScreenTest {
     }
 
     @Test
+    fun showsALightningBetweenTheBatteryAndItsLevelWhileThePhoneIsOnTheCharger() {
+        for (theme in ThemeChoice.entries) {
+            val shown = Shown(filled.copy(theme = theme), "ru", battery = Battery(80, charging = false))
+            show(shown)
+            assertEquals("$theme", false, somethingIsBetweenTheBatteryAnd("80%"))
+
+            show(shown.copy(battery = Battery(80, charging = true)))
+            assertEquals("$theme", true, somethingIsBetweenTheBatteryAnd("80%"))
+            compose.onNodeWithContentDescription("Заряд 80%. Телефон на зарядке").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun fitsEveryTextOnSmallAndLargePhonesWithTheLargestSystemFont() {
         val monday = LocalDateTime.of(2026, 12, 21, 20, 58)
         val wednesday = LocalDateTime.of(2026, 12, 23, 20, 58)
         val cases =
             listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp)).flatMap { size ->
                 ThemeChoice.entries.flatMap { theme ->
-                    listOf(Battery(100, charging = false), Battery(5, charging = false)).flatMap { battery ->
+                    listOf(Battery(100, charging = false), Battery(100, charging = true), Battery(5, charging = false)).flatMap { battery ->
                         listOf(
                             Shown(filled.copy(theme = theme), "ru", size, battery, monday),
                             Shown(filled.copy(theme = theme), "en", size, battery, wednesday),
@@ -203,6 +216,11 @@ class HomeScreenTest {
 
         show(shown.copy(battery = Battery(15, charging = false)))
         level(15).assertIsDisplayed()
+
+        show(shown.copy(battery = Battery(80, charging = true), missed = alexandra))
+        compose
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд 80%. Телефон на зарядке"))
+            .assertIsDisplayed()
     }
 
     /** Nothing else on the screen tells how to get to the settings. */
@@ -320,6 +338,17 @@ class HomeScreenTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    private fun somethingIsBetweenTheBatteryAnd(level: String): Boolean {
+        val row = compose.onNodeWithContentDescription("Заряд $level", substring = true).fetchSemanticsNode()
+        val text = compose.onNodeWithText(level, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val icon = with(row.layoutInfo.density) { 21.dp.toPx() }
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val y =
+            row.boundsInRoot.center.y
+                .toInt()
+        return ((row.boundsInRoot.left + icon).toInt() until text.left.toInt()).any { pixels[it, y] != pixels[2, y] }
     }
 
     private fun tileHeight(name: String) =
