@@ -23,7 +23,7 @@ Agreed with the owner:
 | 6 | Settings access | A tile, at the bottom right of the right screen to start with, opens them at once. In reserve: hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
 | 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white. Solid symbols in the colour of the label |
 | 8 | Side screens | One left and one right of the main screen, opened by a swipe. One more row of tiles takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
-| 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the screen goes off |
+| 9 | Regular phone | A tile opens the home screen that came with the phone, for somebody who helps, as in a bank. The Home button leads there too until the icon of Grand Tap is tapped |
 | 10 | All apps | A tile opens a list of every app in large letters, scrolled by a finger. Eight rows on the screen to start with, to be tuned on the real phone |
 | 11 | First tiles | Calls and SMS, camera and flashlight, regular phone and all apps; the settings on the right screen. The helper can go back to them |
 
@@ -84,11 +84,12 @@ Chosen as defaults, open to correction:
 
 ### Regular phone
 
-- The helper puts it on a tile. A tap first asks "Open the regular phone? To come back, turn the screen off", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The way back is only spoken, not written, also when speech is off: the owner prefers the largest letters for the question, and the helper explains it beforehand. The question behaves as the one about a missed call does, and closing it leads to the main screen.
+- The helper puts it on a tile. A tap first asks "Open the regular phone?", with a huge green "Open" and a grey "Close": after a tap by accident the user would be lost among small icons. The question does not tell the way back, neither spoken nor written: the helper explains it beforehand. The question behaves as the one about a missed call does, and closing it leads to the main screen.
 - It opens the home screen that came with the phone, not another one that was installed later, and only without such a one any other. Nothing changes in the settings of Android: Grand Tap stays the default launcher and sends the Home button on.
-- When the phone falls asleep, Grand Tap comes back, also over an app that is open. Not during a call, also one that rings in silence or one of a messenger, which the user would not find again behind the tiles: then only the Home button leads to them, and otherwise the next sleep does. Its icon among the apps leads back earlier.
-- That the regular phone is open is kept only in memory: after a crash the Home button leads to the tiles.
-- On Android 10 and later only the default launcher always comes back by itself. Known limit: Android 17 tells of a sleep half a second late, so who wakes the phone and presses Home at once sees the other home screen flash.
+- From then on the Home button leads there too, also after the phone has slept, until somebody taps the icon of Grand Tap. After that it leads to the tiles again.
+- Known limit: when the helper forgets that tap, neither the Home button nor a sleep brings the tiles back, and the user would have to find a small icon. A Home button that always leads to the tiles was rejected, because the helper needs it to get around. So the icon should have a good place on the other home screen beforehand. It is as bright and simple as it can be: four tiles that reach its edge.
+- A sleep changes nothing, because Grand Tap cannot rely on it. After about a minute in the background Android freezes the app, and tells it of the sleep only when the Home button has been pressed already. Nor can Grand Tap come back by itself: from Android 10 on, Android takes the launcher that was opened last for the home app, and 10 seconds later it stops the others from opening themselves.
+- That the regular phone is open is kept only in memory: after a crash, a restart of the phone, or when Android needs the memory, the Home button leads to the tiles.
 
 ### Header
 
@@ -181,7 +182,7 @@ data class LauncherConfig(
 | Permission | Why | If denied |
 |---|---|---|
 | `CALL_PHONE` | Call in one tap | The dialler opens with the number |
-| `READ_PHONE_STATE` | No second call while the phone rings or is in a call, and no tiles over one that rings in silence. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number. When the screen goes off, the tiles may cover a call that rings in silence |
+| `READ_PHONE_STATE` | No second call while the phone rings or is in a call. The phone asks for it together with `CALL_PHONE` | The dialler opens with the number |
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |

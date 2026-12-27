@@ -57,9 +57,9 @@ sealed interface Cover {
 
     /** Whether to open the stock launcher, where the user would be lost after a tap by accident. */
     class Leaving(
-        override val phrase: String,
         override val lines: List<String>,
     ) : Question {
+        override val phrase = lines.joinToString(" ")
         override val goOn = R.string.open
     }
 

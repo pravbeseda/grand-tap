@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.runner.AndroidJUnitRunner
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.home.Flashlight
+import dev.kalugaman.grandtap.home.StockLauncher
 import dev.kalugaman.grandtap.speech.EngineWatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ class TestApp : GrandTapApp() {
     override val missedCall = MutableStateFlow<MissedCall?>(null)
 
     var hasStockLauncher = true
-    override val stockLauncher by lazy { stockLauncher { hasStockLauncher && installedApps.openStockLauncher() } }
+    override val stockLauncher by lazy { StockLauncher { hasStockLauncher && installedApps.openStockLauncher() } }
 
     /** Whether the light is on, or null when it cannot be switched. Not every emulator has one. */
     var light: Boolean? = false
