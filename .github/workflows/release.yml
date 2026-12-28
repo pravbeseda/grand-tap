@@ -106,6 +106,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
+          set -euo pipefail
+          # An older run can be started again, and a phone refuses a version code that is not higher than its own.
+          newest=$(git ls-remote --tags origin 'v*+*' | sed -n 's/.*+\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          if [ "${TAG##*+}" -le "${newest:-0}" ]; then
+            echo "::error::$TAG is not newer than the version code $newest, which is already released. Start a new run on main."
+            exit 1
+          fi
           gh release create "$TAG" grand-tap.apk \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
