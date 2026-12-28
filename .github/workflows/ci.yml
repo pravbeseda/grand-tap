@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch: {}
+  # release.yml runs the same checks on the commit it releases.
+  workflow_call: {}
 
 permissions:
   contents: read

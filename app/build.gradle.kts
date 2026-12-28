@@ -18,9 +18,27 @@ android {
         applicationId = "dev.kalugaman.grandtap"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // The release workflow passes the number of commits, so that every release installs over the one before.
+        versionCode = providers.gradleProperty("GT_VERSION_CODE").map(String::toInt).getOrElse(1)
         versionName = "0.1.0"
         testInstrumentationRunner = "dev.kalugaman.grandtap.TestRunner"
+    }
+
+    // Without the key, as in the checks of a pull request, the release build comes out unsigned.
+    val keyStore = providers.gradleProperty("GT_STORE_FILE").orNull
+    if (keyStore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keyStore)
+            storePassword = providers.gradleProperty("GT_STORE_PASSWORD").get()
+            keyAlias = "grand-tap"
+            keyPassword = providers.gradleProperty("GT_STORE_PASSWORD").get()
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     // Lets the device tests stand in for the contacts of the phone.

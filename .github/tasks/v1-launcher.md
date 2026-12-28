@@ -220,7 +220,7 @@ Each step is one pull request. They are sequential.
    - Verify: Home, Back, a call, a sleep and a crash with Grand Tap as the default launcher, on Android 8 and 17, and with the launcher of the real phone.
 9. **First tiles.** A layout for a new phone and the way back to it, the flashlight, the settings as a tile.
    - Verify: a fresh install shows tiles that work; a phone that was set up keeps its own; the light on the real phone.
-10. **First release.** Signing key, release workflow, signed APK on GitHub Releases. The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
+10. **First release.** Signing key, release workflow, signed APK on GitHub Releases, as described in [Releases](#releases). The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
 
 If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens and keeps an icon. The pictures are loaded again at every return to the home screen, so an app that was installed again gets its icon back.
@@ -242,6 +242,15 @@ Set up in step 1, taken from the owner's SpendControl project. There are no base
 
 `./gradlew check` runs everything that needs no device or network. CI runs all gates on every pull request. Renovate updates the dependencies.
 
+## Releases
+
+- A release is started by hand: the workflow `Release` on `main`. It runs all checks on that commit, builds the signed `grand-tap.apk`, and only then creates the tag and the GitHub Release.
+- The tag is `v<versionName>+<versionCode>`. The version code is the number of commits, so every release installs over the one before, and none needs a commit that only raises a number.
+- A release begins as a pre-release. Once it has been tried on another phone than the user's, "Set as a pre-release" is unticked by hand, because a broken build would leave the user without a home screen. `https://github.com/pravbeseda/grand-tap/releases/latest/download/grand-tap.apk` always leads to the latest version that passed this.
+- The key never changes: a phone refuses an update that is signed with another one, and removing the app removes its settings. The key and its password are outside the repository, and as `ANDROID_KEYSTORE_B64` and `GT_STORE_PASSWORD` in the GitHub environment `release`, which only `main` can read. The workflow compares the certificate with the known one before it publishes. A local `./gradlew assembleRelease` signs when the Gradle properties `GT_STORE_FILE` and `GT_STORE_PASSWORD` are set.
+- Google Play makes a key of its own unless it is given one. For the same signature in both places, choose "Change app signing key" there before the first release to open testing or production, and hand over this key.
+- A debug build has another signature, so a phone that has one needs it removed once before the first release.
+
 ## Files to Create
 
 Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with `/`.
@@ -249,7 +258,7 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | File | Purpose |
 |---|---|
 | `/settings.gradle.kts`, `/build.gradle.kts`, `/gradle/libs.versions.toml`, `/app/build.gradle.kts` | Build |
-| `/.github/workflows/ci.yml`, `/.github/workflows/release.yml` | Checks (step 1), release (step 10) |
+| `/.github/workflows/ci.yml`, `/.github/workflows/release.yml`, `/.github/release-notes.md` | Checks (step 1), release (step 10), the fixed part of the release page |
 | `/config/detekt/detekt.yml`, `/.editorconfig`, `/.gitleaks.toml`, `/renovate.json5`, `/.githooks/` | Quality control |
 | `/LICENSE`, `/AGENTS.md`, `/CLAUDE.md`, `/.gitignore` | Repository |
 | `/app/src/main/AndroidManifest.xml` | Home activity, settings activity, permissions, queries |
@@ -287,7 +296,7 @@ Test-first everywhere: a failing test comes before the code, on a device where t
 
 ## Risks
 
-- **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. Decide before step 10. Source: https://developer.android.com/developer-verification
+- **Developer verification.** Google plans to extend it to all apps on certified Android devices in 2027, with no exact date published. After that, an APK from an unregistered developer installs only over ADB or through an "advanced flow" with a one-day wait. A public release beyond 50 devices needs a full account: a $25 fee and a government ID. A Play Console account can also register apps that are distributed outside Google Play. Decide before the first release. Source: https://developer.android.com/developer-verification
 - **Call log access for APKs installed outside a store** works on an Android 17 emulator, with the APK opened from the Files app: the usual question appears. It also works on a Samsung phone with Android 17, installed over ADB. Another phone maker or installer may still refuse it. Without access the header simply shows no missed calls.
 - **Google Play** restricts call log access to default phone and assistant apps, so a Play version would have to drop missed calls or come after the dialler below.
 - **The notification shade** can still be pulled down. Blocking it needs kiosk mode, which was rejected as too hard to install.

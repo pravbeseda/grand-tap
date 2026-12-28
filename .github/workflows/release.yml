@@ -1,0 +1,114 @@
+name: Release
+
+# Builds the signed APK of the newest commit on `main`, tags that commit and creates the GitHub Release.
+# Started by hand. The environment `release` gives the key to `main` only, not to a branch or a pull request.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# No cancel-in-progress: a second start waits, and then stops at the tag of the first.
+concurrency:
+  group: release
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Signed APK
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The number of commits is the version code.
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Work out the version
+        id: version
+        run: |
+          set -euo pipefail
+          name=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          code=$(git rev-list --count HEAD)
+          test -n "$name"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name+$code" >> "$GITHUB_OUTPUT"
+
+      - name: Unpack the key
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build
+        env:
+          ORG_GRADLE_PROJECT_GT_STORE_FILE: ${{ runner.temp }}/release.keystore
+          ORG_GRADLE_PROJECT_GT_STORE_PASSWORD: ${{ secrets.GT_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_GT_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      # A phone refuses an update that is signed with another key, so such an APK must never be published.
+      - name: Check the signature
+        env:
+          CERTIFICATE_SHA256: 03e9d2fdb0e3a0f3ec13d113394332d5ea9403fe6162b0b6f6fbd8287dacdd49
+        run: |
+          set -euo pipefail
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          mv app/build/outputs/apk/release/app-release.apk grand-tap.apk
+          "$apksigner" verify --print-certs grand-tap.apk | tee certificates.txt
+          grep -q "SHA-256 digest: $CERTIFICATE_SHA256" certificates.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: grand-tap
+          path: grand-tap.apk
+          if-no-files-found: error
+
+  publish:
+    name: Tag and release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job may write to the repository. It runs no Gradle and does not see the key.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: grand-tap
+
+      # A pre-release, so the link to the latest version keeps leading to one that was already tried on a phone.
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          gh release create "$TAG" grand-tap.apk \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file .github/release-notes.md \
+            --generate-notes \
+            --prerelease
