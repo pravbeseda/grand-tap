@@ -21,8 +21,8 @@ class HeaderStateTest {
     }
 
     @Test
-    fun `shows the full weekday with a capital letter in the language of the phone`() {
-        assertEquals("Четверг", headerState(thursday, battery, russian, is24Hour = true).weekday)
+    fun `names the weekday in the language of the phone`() {
+        assertEquals("четверг", headerState(thursday, battery, russian, is24Hour = true).weekday)
         assertEquals("Monday", headerState(morning, battery, Locale.US, is24Hour = true).weekday)
     }
 

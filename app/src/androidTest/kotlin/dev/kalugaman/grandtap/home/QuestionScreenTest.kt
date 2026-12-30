@@ -125,7 +125,7 @@ class QuestionScreenTest {
         }
     }
 
-    /** No smaller than the longest weekday, which is the smallest text of the home screen. */
+    /** No smaller than the name of a missed call on the home screen. */
     @Test
     fun writesEveryTextLargeAndWhole() {
         show()

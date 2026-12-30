@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add_tile">Добавить</string>
+    <string name="alarm">Будильник</string>
+    <string name="alarm_today">Будильник сегодня в %1$s</string>
+    <string name="alarm_tomorrow">Будильник завтра в %1$s</string>
+    <string name="alarm_later">Будильник: %2$s, %1$s</string>
+    <string name="no_alarm">Будильник не установлен</string>
+    <string name="set_alarm">Установить</string>
     <string name="battery_level">Заряд %1$d%%</string>
     <string name="battery_level_charging">Заряд %1$d%%. Телефон на зарядке</string>
     <string name="charge_phone">Зарядите телефон</string>

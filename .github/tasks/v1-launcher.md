@@ -19,7 +19,7 @@ Agreed with the owner:
 | 2 | Tap | One tap acts at once, with vibration and speech. Calls first show a full-screen "Cancel" for 3 seconds |
 | 3 | Speech | System `TextToSpeech`, offline, no AI. Can be turned off in settings; the cancel screen stays either way |
 | 4 | Tiles | Six configurable tiles on the main screen and eight on each side screen, each a person (calls), an app (opens), the list of all apps, the regular phone, the flashlight or the settings. A new phone starts with a layout of its own |
-| 5 | Header | Clock, weekday, battery, plus missed calls from known contacts only |
+| 5 | Header | Clock, next alarm, battery, plus missed calls from known contacts only |
 | 6 | Settings access | A tile, at the bottom right of the right screen to start with, opens them at once. In reserve: hold the clock for 5 seconds, then type three digits shown on screen. No PIN |
 | 7 | Look | Two themes, switched in settings: bright tiles on black, dark tiles on white. Solid symbols in the colour of the label |
 | 8 | Side screens | One left and one right of the main screen, opened by a swipe. One more row of tiles takes the place of the clock there. Clock, battery and missed calls stay on the main screen only |
@@ -93,20 +93,30 @@ Chosen as defaults, open to correction:
 
 ### Header
 
-- Tapping the clock or the row below it, with the weekday and the battery or the warning, speaks the time, the battery level, whether the phone is on the charger and who was missed. Only a missed call in that row has a tap of its own. A screen reader is offered only the hold, because it reads all of it by itself; it finds the battery level on the clock while a missed call or the warning hides it.
-- The battery icon stands upright: a lying one takes the width that a long weekday needs.
+- Below the clock stand the next alarm and the battery. The alarm took the place of the weekday, which is only said now; a screen reader finds it on the clock. The mockup had also shown a row of its own for it, all three in one row, and the alarm beside the clock.
+- Tapping the clock, the battery or the warning speaks the time, the weekday, the battery level, whether the phone is on the charger, when the next alarm rings and who was missed. Only the alarm and a missed call have a tap of their own. A screen reader is offered only the hold on the clock, because it reads all of it by itself.
+- The battery icon stands upright: a lying one takes the width that the alarm needs.
 - While the phone is on the charger, a lightning nearly as tall as the battery stands between the icon and the level.
 - The app says "The phone is charging" when the charger is connected and "Charger disconnected" when it is taken off, but only on the main screen, a side screen and the list of all apps, also under the notification shade. Behind another app, with the screen off, or during a countdown, a question or a notice it says nothing, also not later: the owner chose this over speaking at any time. A loose plug has to hold for a second first.
-- At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone".
-- A missed call replaces the weekday and battery row with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name.
-- The row has the colours of the header reversed, so that it looks like a button in both themes and on red. A name of more than 14 letters is cut to its first words; the whole name is spoken and stands on the countdown.
-- If both happen, the row shows the missed call and the header is still red.
+- At 20% or less and not charging, the header turns red (`#B00000`, white text) and shows "Charge the phone" in a second row, below the alarm and the battery.
+- A missed call takes the same second row, with a missed-call icon and the name. There is no "Missed:" word: the mockup showed that it leaves no room for the name. A name of more than 14 letters is cut to its first words; the whole name is spoken and stands on the countdown.
+- A missed call is white on red (`#B00000`), so that nobody takes it for the alarm above it. On the red header a white edge sets it off.
+- The clock gives up the height for the second row, about a third of its own, because the tiles are found by their places and must not move.
+- If both happen, the second row shows the missed call and the header is still red.
 - Tapping a missed call opens a screen that shows and says who called and when: "Missed call: Anya. Today, 14:35". Below are two huge buttons, a green "Call back" and a grey "Close" in the place where the countdown has "Cancel". There is no "called" with a name: in Russian it would need the person's gender.
 - "Call back" starts the normal call countdown, because a slip of the finger is easier to cancel than a call that has begun. It calls the number that called, as it is saved in the contacts. A person on a tile appears with the name and the photo of the tile, whichever of their numbers called.
-- Taps are ignored for a second after the row has changed: the finger may be on its way to the name that was there before.
+- Taps are ignored for a second after the second row has appeared, changed or gone: the finger may be on its way to what was there before.
 - Back, the Home button and a minute without a choice lead back to the tiles, and the missed call stays.
 - When a closed call cannot be saved, for example because the phone is full, "Cannot close" is shown and spoken for 3 seconds.
 - A missed call disappears once the user closes it, calls back, has a later answered call with that person, on any of their numbers, or 24 hours pass. Closing it also settles the earlier ones of that person. Only the most recent one is shown; once it is dealt with, the one before it follows. A declined call is not a missed one. Calls from before installation are ignored.
+
+### Next alarm
+
+- The button shows an alarm clock and the time of the next alarm, or "Set" («Установить») when there is none. It has the colours of the header reversed, so that it looks like a button in both themes and on red.
+- An alarm that is a day or more away has its weekday before the time, and one that is a week or more away its date: at six in the morning a mere "7:00" would promise an alarm in an hour.
+- It is said as "Alarm tomorrow at 7:30", for a later day "Alarm: Monday, 4 January, 7:30", and without one "No alarm is set".
+- A tap opens the list of alarms in the clock app that came with the phone, where they are set for now. A large screen of our own may take its place later.
+- Known limit: Android tells when the next alarm rings, but not only for the clock app. A reminder that another app has set as an alarm is shown too.
 
 ### Call countdown
 
@@ -186,6 +196,7 @@ data class LauncherConfig(
 | `READ_CONTACTS` | Photo, name of a missed caller | Silhouette; no missed calls |
 | `READ_CALL_LOG` | Missed calls | No missed calls |
 | `VIBRATE` | Tap feedback | Granted automatically |
+| `SET_ALARM` | Open the alarms: many a clock app lets in only those who may also set one | Granted automatically |
 
 `<queries>` declares launchable apps and the speech engine, so `QUERY_ALL_PACKAGES` is not needed.
 
@@ -205,7 +216,7 @@ Each step is one pull request. They are sequential.
 1. **Project skeleton.** Repository, licence, `AGENTS.md` with the `CLAUDE.md` stub, Gradle wrapper and version catalog, empty home activity, the gates from [Quality Control](#quality-control).
    - Verify: CI is green, and the app can be chosen as the default launcher on an emulator.
 2. **Home screen.** Config storage, both themes, clock, weekday, battery, the 2 × 3 grid.
-   - Verify: nothing is clipped at 360 × 640 dp and at 412 × 915 dp, with the longest weekday in both languages and the system font at maximum.
+   - Verify: nothing is clipped at 360 × 640 dp and at 412 × 915 dp, with the longest texts in both languages and the system font at maximum.
 3. **Settings.** Hold-and-digits entry, tile page with person and app pickers, theme switch, all apps list.
    - Verify: a configured tile survives a restart; a short press on the clock never opens settings.
 4. **Actions.** App launch, call countdown, vibration, speech with its switch in settings, spoken time.
@@ -222,6 +233,8 @@ Each step is one pull request. They are sequential.
    - Verify: a fresh install shows tiles that work; a phone that was set up keeps its own; the light on the real phone.
 10. **First release.** Signing key, release workflow, signed APK on GitHub Releases, as described in [Releases](#releases). The release page says how to open the settings. Tagging and publishing are done only at the owner's request.
    - Verify: the APK downloaded from GitHub installs over the previous version and keeps its settings.
+11. **Next alarm.** The next alarm in the header and in what the clock says, and the way to the clock app.
+    - Verify: an alarm that is set, moved or removed in the clock app of the real phone shows in the header; a missed call hides neither the alarm nor the battery.
 
 If a tile's app has been removed, tapping it shows and speaks "App not found" full screen for 3 seconds. An app whose start screen was renamed by an update still opens and keeps an icon. The pictures are loaded again at every return to the home screen, so an app that was installed again gets its icon back.
 
@@ -266,10 +279,10 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 | `GrandTapApp.kt` | Creates the shared objects and passes them on explicitly |
 | `config/LauncherConfig.kt`, `config/ConfigStore.kt` | Models and storage |
 | `home/HomeActivity.kt`, `home/HomeScreen.kt`, `home/Header.kt`, `home/TileGrid.kt`, `home/TileView.kt` | Home screen; the menu shows the same grid |
-| `home/HeaderState.kt`, `home/Charger.kt`, `home/CallTime.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, when the charger was connected or taken off, when a missed call came, which taps count |
+| `home/HeaderState.kt`, `home/Charger.kt`, `home/CallTime.kt`, `home/AlarmTime.kt`, `home/TapFilter.kt` | Pure logic: what the header shows, when the charger was connected or taken off, when a missed call came, when the next alarm rings, which taps count |
 | `home/Hold.kt` | The tap on the header and the 5 second hold on the clock |
 | `home/HomePage.kt`, `home/Swipe.kt`, `home/Slide.kt` | The three screens, which one is open and which movement leads where; the finger; the screens that move with it |
-| `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock and battery updates; photos and app icons; listing and opening apps |
+| `home/DeviceStatus.kt`, `home/TileImages.kt`, `home/InstalledApps.kt` | Clock, alarm and battery updates; photos and app icons; listing and opening apps |
 | `home/Cover.kt`, `home/CoverScreen.kt`, `home/QuestionScreen.kt` | The call countdown, the notices and the questions about a missed call and the regular phone: logic, screens |
 | `home/AllAppsScreen.kt`, `home/AppIcon.kt` | The list of all apps; the icon in a list |
 | `home/DefaultLayout.kt`, `home/Flashlight.kt` | The tiles of a new phone and the symbols of their apps; the light |
@@ -289,10 +302,10 @@ Paths under `app/src/main/kotlin/dev/kalugaman/grandtap/` unless they start with
 
 Test-first everywhere: a failing test comes before the code, on a device where the behaviour needs Android.
 
-- **Unit:** header state for every mix of battery and missed call; the charger connected, taken off and with a loose plug; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens, one with six tiles on them and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how the screens move with the finger and after it; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
+- **Unit:** header state for every mix of battery and missed call; the next alarm today, tomorrow, within a week and later; the charger connected, taken off and with a loose plug; the digits, repeated taps, changes saved in order, photo clean-up; missed-call selection (unknown number, called back, answered later, closed, older than 24 hours, before installation); countdown (its length, one call, cancel, a late timer, the quiet second after it); config round trip, a file without side screens, one with six tiles on them and a corrupted one; the first tiles, given only to a new phone, and what stands in for a missing app; which movement is a swipe and where it leads; how the screens move with the finger and after it; how long the regular phone stays open; contrast of at least 7:1 for every palette pair, and no place with the same colour on two screens.
 - **Compose UI:** six tiles render; the apps of a new phone show their symbols in the colour of the label, and no other app does; double tap acts once; taps, slips and swipes at every speed; the screen goes with the finger, turns before it lifts, and goes back after a weak swipe; every way back from a side screen, from the list of all apps and from the regular phone; a touch, Back, leaving, locking, a window on top and a new activity each prevent the call, a crash of the speech engine does not; settings open only by their tile, or after the hold and the correct digits; the tiles are reset only after the question.
 - **Emulators:** API 26 and 36 in CI; API 26, 36 and 37 locally through `with-emulator`.
-- **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and swipes by the user: 40 dp and a sixth of the width are guesses. A third of the width was too much.
+- **By hand on the real phone:** a real call, a missed call, speech, reboot, TalkBack, dual SIM, and the alarms of its clock app, swipes by the user: 40 dp and a sixth of the width are guesses. A third of the width was too much.
 
 ## Risks
 

@@ -2,6 +2,13 @@
 <resources>
     <string name="app_name" translatable="false">Grand Tap</string>
     <string name="add_tile">Add</string>
+    <string name="alarm">Alarm</string>
+    <string name="alarm_today">Alarm today at %1$s</string>
+    <string name="alarm_tomorrow">Alarm tomorrow at %1$s</string>
+    <string name="alarm_later">Alarm: %2$s, %1$s</string>
+    <string name="no_alarm">No alarm is set</string>
+    <!-- Beside a picture of an alarm clock. One short word gets the largest letters. -->
+    <string name="set_alarm">Set</string>
     <string name="battery_level">Battery %1$d%%</string>
     <string name="battery_level_charging">Battery %1$d%%. The phone is charging</string>
     <string name="charge_phone">Charge the phone</string>

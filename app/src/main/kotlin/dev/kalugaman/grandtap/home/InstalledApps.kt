@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -78,13 +79,16 @@ class InstalledApps(
                 .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
         ) || context.packageManager.getLaunchIntentForPackage(app.packageName)?.let(context::tryToStart) == true
 
+    fun openStockLauncher(): Boolean = openStock(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+
+    /** The list of alarms in the clock app. */
+    fun openAlarms(): Boolean = openStock(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+
     /** The next one gets a try when the phone does not let others open the first. */
-    fun openStockLauncher(): Boolean {
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return query(home)
+    private fun openStock(intent: Intent): Boolean =
+        query(intent)
             .stockFirst(context.packageName)
-            .any { context.tryToStart(Intent(home).setClassName(it.packageName, it.activityName)) }
-    }
+            .any { context.tryToStart(Intent(intent).setClassName(it.packageName, it.activityName)) }
 
     private fun query(intent: Intent): List<Offer> =
         context.packageManager.queryIntentActivities(intent, 0).map { found ->

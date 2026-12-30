@@ -18,9 +18,10 @@ class TestRunner : AndroidJUnitRunner() {
     ): Application = super.newApplication(loader, TestApp::class.java.name, context)
 }
 
-/** Never looks into the call log of the phone: a test says who was missed. */
+/** Never looks into the call log and the alarms of the phone: a test says who was missed, and when the next alarm rings. */
 class TestApp : GrandTapApp() {
     override val missedCall = MutableStateFlow<MissedCall?>(null)
+    override val nextAlarm = MutableStateFlow<Long?>(null)
 
     var hasStockLauncher = true
     override val stockLauncher by lazy { StockLauncher { hasStockLauncher && installedApps.openStockLauncher() } }

@@ -21,9 +21,12 @@ data class Battery(
 
 data class HeaderState(
     val time: String,
+    /** Only said: the alarm has its place on the screen. */
     val weekday: String,
     val battery: Battery?,
     val missed: Tile.Person?,
+    /** Null when none is set. */
+    val alarm: AlarmTime? = null,
 ) {
     val needsCharging: Boolean
         get() = battery != null && !battery.charging && battery.percent <= LOW_BATTERY_PERCENT
@@ -37,7 +40,7 @@ fun headerState(
     missed: Tile.Person? = null,
 ) = HeaderState(
     time = now.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm", locale)),
-    weekday = now.format(DateTimeFormatter.ofPattern("cccc", locale)).replaceFirstChar { it.titlecase(locale) },
+    weekday = now.format(DateTimeFormatter.ofPattern("cccc", locale)),
     battery = battery,
     missed = missed,
 )

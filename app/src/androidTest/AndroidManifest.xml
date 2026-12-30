@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- For the alarms of the other clock. The second one exists since Android 13. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
     <application>
         <!-- Lets the tests stand in for the contacts of the phone. Android 8 keeps the mocks in the runner library. -->
         <uses-library
@@ -26,6 +32,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Stands in for the clock app of the phone. -->
+        <receiver
+            android:name="dev.kalugaman.grandtap.home.OtherClock"
+            android:exported="true" />
 
         <!-- Stands in for the speech engine of the phone. -->
         <service

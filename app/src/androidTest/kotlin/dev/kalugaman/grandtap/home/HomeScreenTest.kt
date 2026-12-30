@@ -61,6 +61,7 @@ class HomeScreenTest {
     private var missedTaps = 0
     private var setUps = 0
     private var clockTaps = 0
+    private var alarmTaps = 0
     private var holds = 0
     private var shown by mutableStateOf(Shown())
 
@@ -70,17 +71,29 @@ class HomeScreenTest {
         val size: DpSize = DpSize(412.dp, 915.dp),
         val battery: Battery = Battery(percent = 100, charging = false),
         val now: LocalDateTime = LocalDateTime.of(2026, 12, 23, 20, 58),
+        val alarm: LocalDateTime? = LocalDateTime.of(2026, 12, 24, 7, 30),
         val missed: Tile.Person? = null,
         val page: HomePage = HomePage.MAIN,
     )
 
     @Test
-    fun showsTheClockTheWeekdayTheBatteryAndSixTiles() {
+    fun showsTheClockTheNextAlarmTheBatteryAndSixTiles() {
         show(Shown(filled, language = "ru"))
 
-        for (text in names + listOf("20:58", "Среда", "100%")) {
+        for (text in names + listOf("20:58", "7:30", "100%")) {
             compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
         }
+        alarm("Будильник завтра в 7:30").assertIsDisplayed()
+    }
+
+    @Test
+    fun offersToSetAnAlarmWhileThereIsNone() {
+        show(Shown(filled, language = "ru", alarm = null))
+
+        compose.onNodeWithText("Установить", useUnmergedTree = true).assertIsDisplayed()
+        alarm("Будильник не установлен").performClick()
+
+        compose.runOnIdle { assertEquals(1 to 0, alarmTaps to clockTaps) }
     }
 
     @Test
@@ -107,15 +120,15 @@ class HomeScreenTest {
 
     @Test
     fun fitsEveryTextOnSmallAndLargePhonesWithTheLargestSystemFont() {
-        val monday = LocalDateTime.of(2026, 12, 21, 20, 58)
-        val wednesday = LocalDateTime.of(2026, 12, 23, 20, 58)
+        val farAway = LocalDateTime.of(2027, 9, 20, 22, 50)
         val cases =
             listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp)).flatMap { size ->
                 ThemeChoice.entries.flatMap { theme ->
                     listOf(Battery(100, charging = false), Battery(100, charging = true), Battery(5, charging = false)).flatMap { battery ->
                         listOf(
-                            Shown(filled.copy(theme = theme), "ru", size, battery, monday),
-                            Shown(filled.copy(theme = theme), "en", size, battery, wednesday),
+                            Shown(filled.copy(theme = theme), "ru", size, battery, alarm = null),
+                            Shown(filled.copy(theme = theme), "ru", size, battery, alarm = farAway, missed = alexandra),
+                            Shown(filled.copy(theme = theme), "en", size, battery, alarm = farAway),
                         )
                     }
                 }
@@ -142,18 +155,37 @@ class HomeScreenTest {
         val sizes = texts().associate { it.config[SemanticsProperties.Text].single().text to lineHeight(it.textLayout()) }
 
         assertTrue("$sizes", sizes.getValue("20:58") >= 120)
+        assertTrue("$sizes", sizes.getValue("7:30") >= 50)
         for (name in names) {
             assertTrue("$name in $sizes", sizes.getValue(name) >= 40)
         }
     }
 
     @Test
-    fun asksForTheChargerInsteadOfShowingTheWeekday() {
+    fun asksForTheChargerBelowTheAlarmAndTheBattery() {
         show(Shown(filled, language = "ru", battery = Battery(percent = 20, charging = false)))
 
-        compose.onNodeWithText("Зарядите телефон").assertIsDisplayed()
-        compose.onNodeWithText("20:58").assertIsDisplayed()
-        compose.onNodeWithText("Среда").assertDoesNotExist()
+        for (text in listOf("20:58", "7:30", "20%", "Зарядите телефон")) {
+            compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+        }
+    }
+
+    /** They are found by their places. */
+    @Test
+    fun theTilesStayWhereTheyAreWhateverTheHeaderShows() {
+        fun places() = names.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        val shown = Shown(filled, "ru", battery = Battery(80, charging = false))
+        show(shown)
+        val usual = places()
+
+        for (other in listOf(
+            shown.copy(missed = alexandra),
+            shown.copy(battery = Battery(5, charging = false)),
+            shown.copy(alarm = null),
+        )) {
+            show(other)
+            assertEquals(usual, places())
+        }
     }
 
     /** A finger that aims at the clock may land below it. */
@@ -161,17 +193,23 @@ class HomeScreenTest {
     fun theWholeHeaderIsTappedLikeTheClock() {
         show(Shown(filled, "ru", battery = Battery(80, charging = true)))
         compose.onNodeWithText("20:58").performClick()
-        compose.onNodeWithText("Среда").performClick()
         compose.onNodeWithContentDescription("Заряд 80%", substring = true).performClick()
-        compose.runOnIdle { assertEquals(3, clockTaps) }
+        compose.runOnIdle { assertEquals(2, clockTaps) }
 
         show(Shown(filled, "ru", battery = Battery(5, charging = false)))
         compose.onNodeWithText("Зарядите телефон").performClick()
-        compose.runOnIdle { assertEquals(4, clockTaps) }
+        compose.runOnIdle { assertEquals(3, clockTaps) }
+    }
 
+    @Test
+    fun onlyTheAlarmAndAMissedCallHaveATapOfTheirOwn() {
         show(Shown(filled, "ru", missed = alexandra))
+
+        alarm("Будильник завтра в 7:30").performClick()
+        compose.runOnIdle { assertEquals(listOf(0, 1, 0), listOf(clockTaps, alarmTaps, missedTaps)) }
+
         missedCall().performClick()
-        compose.runOnIdle { assertEquals(4 to 1, clockTaps to missedTaps) }
+        compose.runOnIdle { assertEquals(listOf(0, 1, 1), listOf(clockTaps, alarmTaps, missedTaps)) }
     }
 
     /** Only the clock itself leads to the settings. */
@@ -179,7 +217,7 @@ class HomeScreenTest {
     fun aLongPressBelowTheClockIsATap() {
         show(Shown(filled, "ru"))
 
-        compose.onNodeWithText("Среда").performTouchInput {
+        compose.onNodeWithContentDescription("Заряд 100%").performTouchInput {
             down(center)
             advanceEventTime(HOLD_MILLIS + 500)
             up()
@@ -188,54 +226,66 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals(1 to 0, clockTaps to holds) }
     }
 
+    /** It is not on the screen, and the app says it only without a screen reader. */
+    @Test
+    fun aScreenReaderFindsTheWeekdayOnTheClock() {
+        show(Shown(filled, "ru"))
+
+        compose.onNodeWithText("20:58").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "среда"))
+    }
+
     /** The app is silent with a screen reader, so a tap would do nothing. */
     @Test
     fun aScreenReaderIsNotOfferedTheTapOnTheHeader() {
         show(Shown(filled, "ru"))
 
-        for (node in listOf(compose.onNodeWithText("Среда"), compose.onNodeWithContentDescription("Заряд 100%"))) {
+        for (node in listOf(compose.onNodeWithText("20:58"), compose.onNodeWithContentDescription("Заряд 100%"))) {
             node.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         }
+        alarm("Будильник завтра в 7:30").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
     }
 
     @Test
-    fun aMissedCallTakesThePlaceOfTheWeekdayTheBatteryAndTheCharger() {
+    fun aMissedCallStandsBelowTheAlarmAndTheBatteryAndHidesOnlyTheWarning() {
         for (percent in listOf(80, 5)) {
             show(Shown(filled, "ru", battery = Battery(percent, charging = false), missed = alexandra))
 
-            compose.onNodeWithText("Александра", useUnmergedTree = true).assertIsDisplayed()
-            for (text in listOf("Среда", "$percent%", "Зарядите телефон")) {
-                compose.onNodeWithText(text, useUnmergedTree = true).assertDoesNotExist()
+            for (text in listOf("20:58", "7:30", "$percent%", "Александра")) {
+                compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
             }
-            missedCall().performClick()
+            compose.onNodeWithText("Зарядите телефон").assertDoesNotExist()
+            val alarm = alarm("Будильник завтра в 7:30").fetchSemanticsNode().boundsInRoot
+            val missed = missedCall().fetchSemanticsNode().boundsInRoot
+            assertTrue("$missed is not below $alarm", missed.top > alarm.bottom)
         }
-
-        assertEquals(2, missedTaps)
-        assertEquals(emptyList<Int>(), tapped)
     }
 
+    /** Red like the header while the battery is low, where a white edge sets it off. */
     @Test
-    fun aMissedCallStandsOutFromTheHeaderAlsoWhenItIsRed() {
+    fun aMissedCallIsAlwaysRedAndStandsOutFromTheHeader() {
         val red = Color(0xFFB00000)
         val cases =
             listOf(
-                Triple(ThemeChoice.BLACK, 80, Color.White to Color.Black),
-                Triple(ThemeChoice.WHITE, 80, Color.Black to Color.White),
-                Triple(ThemeChoice.BLACK, 5, Color.White to red),
-                Triple(ThemeChoice.WHITE, 5, Color.White to red),
+                Triple(ThemeChoice.BLACK, 80, listOf(red, red, Color.Black)),
+                Triple(ThemeChoice.WHITE, 80, listOf(red, red, Color.White)),
+                Triple(ThemeChoice.BLACK, 5, listOf(Color.White, red, red)),
+                Triple(ThemeChoice.WHITE, 5, listOf(Color.White, red, red)),
             )
 
         for ((theme, percent, colors) in cases) {
             show(Shown(filled.copy(theme = theme), "ru", battery = Battery(percent, charging = false), missed = alexandra))
-            val row = missedCall().fetchSemanticsNode().boundsInRoot
+            val row = missedCall().fetchSemanticsNode()
+            val x =
+                row.boundsInRoot.center.x
+                    .toInt()
+            val top = row.boundsInRoot.top.toInt()
+            val inside = with(row.layoutInfo.density) { 4.dp.roundToPx() }
             val pixels = compose.onRoot().captureToImage().toPixelMap()
-            val y = row.top.toInt() + 2
 
-            assertEquals("$theme at $percent%", colors, pixels[row.center.x.toInt(), y] to pixels[2, y])
+            assertEquals("$theme at $percent%", colors, listOf(pixels[x, top + 2], pixels[x, top + inside], pixels[2, top + 2]))
         }
     }
 
-    /** No smaller than the longest weekday, which is the smallest text of the header. */
     @Test
     fun writesTheNameOfAMissedCallLarge() {
         for (size in listOf(DpSize(360.dp, 640.dp), DpSize(412.dp, 915.dp))) {
@@ -247,26 +297,6 @@ class HomeScreenTest {
                 assertTrue("$name is ${lineHeight(layout)} dp high on $size", lineHeight(layout) >= 38)
             }
         }
-    }
-
-    /** It is not offered the tap on the clock, which would say it. */
-    @Test
-    fun aScreenReaderFindsTheBatteryOnTheClockWhileItIsHidden() {
-        fun level(percent: Int) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд $percent%"))
-        val shown = Shown(filled, "ru", battery = Battery(80, charging = false))
-        show(shown)
-        level(80).assertDoesNotExist()
-
-        show(shown.copy(missed = alexandra))
-        level(80).assertIsDisplayed()
-
-        show(shown.copy(battery = Battery(15, charging = false)))
-        level(15).assertIsDisplayed()
-
-        show(shown.copy(battery = Battery(80, charging = true), missed = alexandra))
-        compose
-            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Заряд 80%. Телефон на зарядке"))
-            .assertIsDisplayed()
     }
 
     /** Nothing else on the screen tells how to get to the settings. */
@@ -358,6 +388,8 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals(listOf(1), tapped) }
     }
 
+    private fun alarm(phrase: String) = compose.onNodeWithContentDescription(phrase)
+
     /** A screen reader gets the whole name. */
     private fun missedCall() = compose.onNodeWithContentDescription("Пропущенный звонок: ${alexandra.label}")
 
@@ -372,13 +404,21 @@ class HomeScreenTest {
                     DeviceConfigurationOverride.ForcedSize(shown.size) then
                         DeviceConfigurationOverride.FontScale(2f) then
                         DeviceConfigurationOverride.Locales(LocaleList(shown.language))
+                val locale = Locale.forLanguageTag(shown.language)
                 DeviceConfigurationOverride(override) {
                     HomeScreen(
                         config = shown.config,
                         page = shown.page,
-                        header = headerState(shown.now, shown.battery, Locale.forLanguageTag(shown.language), true, shown.missed),
+                        header =
+                            headerState(shown.now, shown.battery, locale, true, shown.missed)
+                                .copy(alarm = shown.alarm?.let { alarmTime(it, shown.now, locale, true) }),
                         images = images,
-                        actions = HomeActions({ clockTaps++ }, { holds++ }, { setUps++ }, { missedTaps++ }, { null }) { tapped += it },
+                        actions =
+                            HomeActions(
+                                HeaderActions({ clockTaps++ }, { holds++ }, { alarmTaps++ }, { missedTaps++ }),
+                                { setUps++ },
+                                { null },
+                            ) { tapped += it },
                     )
                 }
             }

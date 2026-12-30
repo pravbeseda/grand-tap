@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.provider.AlarmClock
 import android.text.format.DateFormat
 import android.view.MotionEvent
 import androidx.annotation.StringRes
@@ -24,6 +25,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.TestApp
+import dev.kalugaman.grandtap.activities
 import dev.kalugaman.grandtap.call.Calls
 import dev.kalugaman.grandtap.call.MissedCall
 import dev.kalugaman.grandtap.config.LauncherConfig
@@ -47,6 +49,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.TextStyle
 import java.util.Date
 
 /** What the tiles and the clock do. The countdown runs on the clock of the test, the first second of a screen on the real one. */
@@ -77,6 +82,7 @@ class ActionsTest {
     @After
     fun reset() {
         app.missedCall.value = null
+        app.nextAlarm.value = null
         app.light = false
         app.lightIsReady = CompletableDeferred(Unit)
         app.lightIsAsked = false
@@ -391,7 +397,7 @@ class ActionsTest {
         }
 
     @Test
-    fun theClockSaysTheTimeAndTheBattery() =
+    fun theClockSaysTheTimeTheWeekdayTheBatteryAndTheAlarm() =
         withTheCharger(connected = false) {
             onTheHomeScreen {
                 waitFor(hasContentDescription(text(R.string.battery_level, 80)))
@@ -402,9 +408,40 @@ class ActionsTest {
                         .config[SemanticsProperties.Text]
                         .single()
 
-                compose.tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}" in speech.said }
+                val weekday = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, app.resources.configuration.locales[0])
+                val phrase = "$time, $weekday. ${text(R.string.battery_level, 80)}. ${text(R.string.no_alarm)}"
+
+                compose.tapUntil(clock) { phrase in speech.said }
             }
         }
+
+    @Test
+    fun theClockSaysWhenTheNextAlarmRings() =
+        onTheHomeScreen {
+            val tomorrow = LocalDate.now().plusDays(1).atTime(7, 30)
+            app.nextAlarm.value = tomorrow.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val phrase = text(R.string.alarm_tomorrow, if (DateFormat.is24HourFormat(app)) "7:30" else "7:30 AM")
+            waitFor(hasContentDescription(phrase))
+
+            compose.tapUntil(clock) { speech.said.any { it.endsWith(". $phrase") } }
+        }
+
+    /** The clock app asks for a permission, so a real one has to open. */
+    @Test
+    fun theAlarmOpensTheClockAppOfThePhone() {
+        val clocks = activities("-a ${AlarmClock.ACTION_SHOW_ALARMS}").map { it.packageName }.distinct()
+        assumeTrue("This image has no clock app", clocks.isNotEmpty())
+
+        val activities = { shell("dumpsys activity activities").lines().filter { "Hist" in it } }
+
+        // The app is never stopped to start afresh: on a real phone that would take the alarms of its owner away.
+        onTheHomeScreen { scenario ->
+            compose.tapUntil(hasContentDescription(text(R.string.no_alarm))) { scenario.state != Lifecycle.State.RESUMED }
+
+            speech.waitFor(text(R.string.opening, text(R.string.alarm)))
+            waitInRealTime { activities().any { line -> clocks.any { "$it/" in line } } }
+        }
+    }
 
     @Test
     fun theClockAlsoSaysThatThePhoneIsOnTheCharger() =
@@ -413,7 +450,7 @@ class ActionsTest {
                 val level = text(R.string.battery_level_charging, 80)
                 waitFor(hasContentDescription(level))
 
-                compose.tapUntil(clock) { speech.said.any { it.endsWith(". $level") } }
+                compose.tapUntil(clock) { speech.said.any { ". $level. " in it } }
             }
         }
 

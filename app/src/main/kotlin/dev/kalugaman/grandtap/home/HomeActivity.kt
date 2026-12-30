@@ -41,7 +41,9 @@ import dev.kalugaman.grandtap.speech.isExploredByTouch
 import dev.kalugaman.grandtap.ui.palette
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
 
@@ -132,9 +134,8 @@ class HomeActivity : ComponentActivity() {
 
     @Composable
     private fun Home(config: LauncherConfig) {
-        val now by app.deviceStatus.time.collectAsStateWithLifecycle(initialValue = LocalDateTime.now())
-        val battery by app.deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
         val missed by app.missedCall.collectAsStateWithLifecycle(initialValue = null)
+        val header = app.header(missed?.person)
         LaunchedEffect(config.theme) { enableEdgeToEdge(navigationBarStyle = navigationBarStyle(config.theme)) }
         // The helper's settings report their own failures; closing a missed call is all that this screen saves.
         LaunchedEffect(Unit) {
@@ -165,14 +166,13 @@ class HomeActivity : ComponentActivity() {
         } else {
             // The helper may have cleared the last tile of the side screen.
             val page = pages.current.takeIf { it == HomePage.ALL_APPS || it in config.sideScreens } ?: HomePage.MAIN
-            // A finger may still be on its way to the name or the tile that was there before.
-            LaunchedEffect(missed, page) { taps.restart() }
+            // A finger may still be on its way to the name, the row or the tile that was there before.
+            LaunchedEffect(missed, header.needsCharging, page) { taps.restart() }
             if (page == HomePage.ALL_APPS) {
                 val apps by produceState(emptyList<Tile.App>()) { value = app.installedApps.list() }
                 AllAppsScreen(config, apps, app.tileImages, { tap { pages.turnTo(HomePage.MAIN) } }) { tap { act(it) } }
                 return
             }
-            val header = headerState(now, battery, locale, DateFormat.is24HourFormat(this), missed?.person)
             HomeScreen(
                 config = config,
                 page = page,
@@ -180,10 +180,14 @@ class HomeActivity : ComponentActivity() {
                 images = app.tileImages,
                 actions =
                     HomeActions(
-                        onTapHeader = { tap { app.speaker.say(spoken(header)) } },
-                        onHoldClock = { openSettings() },
+                        header =
+                            HeaderActions(
+                                onTap = { tap { app.speaker.say(spoken(header)) } },
+                                onHoldClock = { openSettings() },
+                                onAlarm = { tap { app.tellOpening(getString(R.string.alarm), app.installedApps.openAlarms(), covers) } },
+                                onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
+                            ),
                         onSetUp = { tap { openSettings() } },
-                        onMissedCall = { missed?.let { tap { covers.show(cover(it, locale)) } } },
                         // A slow finger may lift when the second after the turn is over, and tremble.
                         onPage = { next -> taps::restart.takeIf { tap { pages.turnTo(next) } } },
                         onTile = { index -> tap { act(config.allTiles[index]) } },
@@ -237,11 +241,7 @@ class HomeActivity : ComponentActivity() {
             }
 
             is Tile.App -> {
-                if (app.installedApps.open(tile)) {
-                    app.speaker.say(getString(R.string.opening, tile.label))
-                } else {
-                    covers.show(Cover.Notice(getString(R.string.app_not_found)))
-                }
+                app.tellOpening(tile.label, app.installedApps.open(tile), covers)
             }
         }
     }
@@ -255,11 +255,7 @@ class HomeActivity : ComponentActivity() {
             is Cover.Leaving -> {
                 covers.cancel()
                 pages.leave()
-                if (app.stockLauncher.open()) {
-                    app.speaker.say(getString(R.string.opening, getString(R.string.regular_phone)))
-                } else {
-                    covers.show(Cover.Notice(getString(R.string.app_not_found)))
-                }
+                app.tellOpening(getString(R.string.regular_phone), app.stockLauncher.open(), covers)
             }
         }
     }
@@ -281,6 +277,24 @@ class HomeActivity : ComponentActivity() {
         }
     }
 }
+
+/** What the phone reports at the moment. */
+@Composable
+private fun GrandTapApp.header(missed: Tile.Person?): HeaderState {
+    val now by deviceStatus.time.collectAsStateWithLifecycle(initialValue = LocalDateTime.now())
+    val battery by deviceStatus.battery.collectAsStateWithLifecycle(initialValue = null)
+    val ringsAt by nextAlarm.collectAsStateWithLifecycle(initialValue = null)
+    val locale = LocalConfiguration.current.locales[0]
+    val is24Hour = DateFormat.is24HourFormat(this)
+    val alarm = ringsAt?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
+    return headerState(now, battery, locale, is24Hour, missed).copy(alarm = alarm?.let { alarmTime(it, now, locale, is24Hour) })
+}
+
+private fun GrandTapApp.tellOpening(
+    label: String,
+    isOpen: Boolean,
+    covers: Covers,
+) = if (isOpen) speaker.say(getString(R.string.opening, label)) else covers.show(Cover.Notice(getString(R.string.app_not_found)))
 
 private fun Context.openSettings(needsCode: Boolean = true) =
     startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.NEEDS_CODE, needsCode))
@@ -315,8 +329,9 @@ private fun Context.backHome(
 
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(
-        header.time,
+        "${header.time}, ${header.weekday}",
         header.battery?.let { getString(it.phrase, it.percent) },
+        header.alarm?.let { getString(it.phrase, it.time, it.day) } ?: getString(R.string.no_alarm),
         header.missed?.let { getString(R.string.missed_call, it.label) },
     ).joinToString(". ")
 
