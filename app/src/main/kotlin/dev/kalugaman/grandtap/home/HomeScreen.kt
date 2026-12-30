@@ -70,7 +70,7 @@ private fun Page(
     Column(Modifier.fillMaxSize()) {
         if (hasClock) {
             val top = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            Header(header, palette, top, actions, Modifier.weight(HEADER_SHARE))
+            Header(header, palette, top, actions.header, Modifier.weight(HEADER_SHARE))
         }
         Box(
             Modifier
@@ -142,10 +142,8 @@ private fun Modifier.outOfReach() =
     }
 
 class HomeActions(
-    val onTapHeader: () -> Unit,
-    val onHoldClock: () -> Unit,
+    val header: HeaderActions,
     val onSetUp: () -> Unit,
-    val onMissedCall: () -> Unit,
     /** Returns what to do when the finger lifts, or null when the page has not changed: a turn right after another one does not count. */
     val onPage: (HomePage) -> (() -> Unit)?,
     val onTile: (Int) -> Unit,

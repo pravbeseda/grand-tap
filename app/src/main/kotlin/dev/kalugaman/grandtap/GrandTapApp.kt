@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.io.File
 
-/** Open, so that a test can say who was missed instead of the call log of the phone, and how long a crashed engine rests. */
+/** Open, so that a test can say who was missed and when the next alarm rings, and how long a crashed engine rests. */
 open class GrandTapApp : Application() {
     val configStore by lazy { ConfigStore(File(filesDir, "config.json"), fill = defaultLayout::fill) }
     val deviceStatus by lazy { DeviceStatus(this) }
@@ -35,6 +35,7 @@ open class GrandTapApp : Application() {
         val installed = packageManager.getPackageInfo(packageName, 0).firstInstallTime
         MissedCalls(contentResolver, installed, configStore.config, deviceStatus.time).call
     }
+    open val nextAlarm: Flow<Long?> by lazy { deviceStatus.nextAlarm }
     open val engineWatch by lazy { EngineWatch(this) }
     val speaker by lazy { Speaker(this, engineWatch) { configStore.config.first().speechEnabled } }
     val pickedContacts by lazy { PickedContacts(contentResolver, photoFiles) }

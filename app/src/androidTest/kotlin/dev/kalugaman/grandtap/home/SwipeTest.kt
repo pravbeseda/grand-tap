@@ -16,6 +16,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -58,7 +60,12 @@ class SwipeTest {
     fun show() {
         val images = TileImages(ApplicationProvider.getApplicationContext<Context>()) { null }
         val header = headerState(LocalDateTime.of(2026, 12, 23, 20, 58), Battery(80, false), Locale.US, is24Hour = true)
-        val actions = HomeActions({ done += "clock" }, { done += "hold" }, {}, { done += "missed" }, ::turnTo) { done += it }
+        val actions =
+            HomeActions(
+                HeaderActions({ done += "clock" }, { done += "hold" }, { done += "alarm" }, { done += "missed" }),
+                onSetUp = {},
+                ::turnTo,
+            ) { done += it }
         compose.setContent {
             val phone =
                 DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.Locales(LocaleList("en"))
@@ -100,8 +107,8 @@ class SwipeTest {
     }
 
     @Test
-    fun aSwipeOverTheHeaderNeitherSpeaksNorOpensTheSettings() {
-        for (start in listOf("20:58", "Wednesday")) {
+    fun aSwipeOverTheHeaderNeitherSpeaksNorOpensAnything() {
+        for (start in listOf("20:58", "No alarm is set")) {
             page = HomePage.MAIN
             compose.waitForIdle()
             slide(start, x = -130, millis = HOLD_MILLIS + 500)
@@ -421,7 +428,7 @@ class SwipeTest {
         text: String,
         movement: TouchInjectionScope.() -> Unit,
     ) {
-        compose.onNodeWithText(text).performTouchInput {
+        compose.onNode(hasText(text) or hasContentDescription(text)).performTouchInput {
             down(center)
             movement()
         }
