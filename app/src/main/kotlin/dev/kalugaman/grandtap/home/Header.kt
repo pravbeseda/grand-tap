@@ -28,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.kalugaman.grandtap.R
 import dev.kalugaman.grandtap.ui.Alert
@@ -71,6 +73,7 @@ fun Header(
             Modifier
                 .weight(1 - rowShare - newsShare)
                 .fillMaxWidth()
+                .semantics { stateDescription = state.weekday }
                 .holdable(stringResource(R.string.open_settings), actions.onTap, actions.onHoldClock),
         )
         Row(

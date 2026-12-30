@@ -329,7 +329,7 @@ private fun Context.backHome(
 
 private fun Context.spoken(header: HeaderState): String =
     listOfNotNull(
-        header.time,
+        "${header.time}, ${header.weekday}",
         header.battery?.let { getString(it.phrase, it.percent) },
         header.alarm?.let { getString(it.phrase, it.time, it.day) } ?: getString(R.string.no_alarm),
         header.missed?.let { getString(R.string.missed_call, it.label) },

@@ -93,8 +93,8 @@ Chosen as defaults, open to correction:
 
 ### Header
 
-- Below the clock stand the next alarm and the battery. The alarm took the place of the weekday. The mockup had also shown a row of its own for it, all three in one row, and the alarm beside the clock.
-- Tapping the clock, the battery or the warning speaks the time, the battery level, whether the phone is on the charger, when the next alarm rings and who was missed. Only the alarm and a missed call have a tap of their own. A screen reader is offered only the hold on the clock, because it reads all of it by itself.
+- Below the clock stand the next alarm and the battery. The alarm took the place of the weekday, which is only said now; a screen reader finds it on the clock. The mockup had also shown a row of its own for it, all three in one row, and the alarm beside the clock.
+- Tapping the clock, the battery or the warning speaks the time, the weekday, the battery level, whether the phone is on the charger, when the next alarm rings and who was missed. Only the alarm and a missed call have a tap of their own. A screen reader is offered only the hold on the clock, because it reads all of it by itself.
 - The battery icon stands upright: a lying one takes the width that the alarm needs.
 - While the phone is on the charger, a lightning nearly as tall as the battery stands between the icon and the level.
 - The app says "The phone is charging" when the charger is connected and "Charger disconnected" when it is taken off, but only on the main screen, a side screen and the list of all apps, also under the notification shade. Behind another app, with the screen off, or during a countdown, a question or a notice it says nothing, also not later: the owner chose this over speaking at any time. A loose plug has to hold for a second first.

@@ -21,6 +21,12 @@ class HeaderStateTest {
     }
 
     @Test
+    fun `names the weekday in the language of the phone`() {
+        assertEquals("четверг", headerState(thursday, battery, russian, is24Hour = true).weekday)
+        assertEquals("Monday", headerState(morning, battery, Locale.US, is24Hour = true).weekday)
+    }
+
+    @Test
     fun `asks for the charger at 20 percent and below`() {
         assertEquals(false, needsCharging(Battery(percent = 21, charging = false)))
         assertEquals(true, needsCharging(Battery(percent = 20, charging = false)))

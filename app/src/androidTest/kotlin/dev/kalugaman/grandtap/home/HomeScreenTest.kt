@@ -226,6 +226,14 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals(1 to 0, clockTaps to holds) }
     }
 
+    /** It is not on the screen, and the app says it only without a screen reader. */
+    @Test
+    fun aScreenReaderFindsTheWeekdayOnTheClock() {
+        show(Shown(filled, "ru"))
+
+        compose.onNodeWithText("20:58").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "среда"))
+    }
+
     /** The app is silent with a screen reader, so a tap would do nothing. */
     @Test
     fun aScreenReaderIsNotOfferedTheTapOnTheHeader() {

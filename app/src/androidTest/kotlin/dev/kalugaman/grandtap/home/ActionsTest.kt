@@ -51,6 +51,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle
 import java.util.Date
 
 /** What the tiles and the clock do. The countdown runs on the clock of the test, the first second of a screen on the real one. */
@@ -396,7 +397,7 @@ class ActionsTest {
         }
 
     @Test
-    fun theClockSaysTheTimeTheBatteryAndTheAlarm() =
+    fun theClockSaysTheTimeTheWeekdayTheBatteryAndTheAlarm() =
         withTheCharger(connected = false) {
             onTheHomeScreen {
                 waitFor(hasContentDescription(text(R.string.battery_level, 80)))
@@ -407,7 +408,10 @@ class ActionsTest {
                         .config[SemanticsProperties.Text]
                         .single()
 
-                compose.tapUntil(clock) { "$time. ${text(R.string.battery_level, 80)}. ${text(R.string.no_alarm)}" in speech.said }
+                val weekday = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, app.resources.configuration.locales[0])
+                val phrase = "$time, $weekday. ${text(R.string.battery_level, 80)}. ${text(R.string.no_alarm)}"
+
+                compose.tapUntil(clock) { phrase in speech.said }
             }
         }
 
